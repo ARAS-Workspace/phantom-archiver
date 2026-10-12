@@ -10,7 +10,7 @@ import Foundation
 /// - MACRAR_DEBUG_PASSWORD answers the first password question, MACRAR_DEBUG_PASSWORD_RETRY the one after a wrong
 ///   password; "__cancel__" cancels.
 /// - MACRAR_DEBUG_OVERWRITE=overwrite|rename|skip|cancel answers the overwrite question.
-/// The panels are not answered: they come up.
+/// The RAR tool's questions and the panels are not answered: they come up.
 struct DebugPrompter: Prompter {
     let base: any Prompter
     var environment: () -> [String: String] = { ProcessInfo.processInfo.environment }
@@ -35,6 +35,8 @@ struct DebugPrompter: Prompter {
             case "skip": return Answer(button: 2)
             default: return Answer(button: 1)
             }
+        case .rarToolMissing, .rarToolDownloading:
+            return base.ask(question)
         }
     }
 

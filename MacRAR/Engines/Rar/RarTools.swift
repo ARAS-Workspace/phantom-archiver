@@ -45,41 +45,43 @@ enum RarTools {
     @discardableResult
     static func ensureAvailable() -> Bool {
         if available { return true }
-        Dialogs.activate()
-        let alert = NSAlert()
-        alert.messageText = loc.t("rar_tool_required_title")
-        alert.informativeText = loc.t("rar_tool_required_message")
-        alert.addButton(withTitle: loc.t("rar_tool_choose_downloaded"))
-        alert.addButton(withTitle: loc.t("rar_tool_open_download_page"))
-        alert.addButton(withTitle: loc.t("cancel"))
-        switch alert.runModal() {
-        case .alertFirstButtonReturn:
+        return askForTool()
+    }
+
+    /// The questions that walk the user through downloading RARLAB's rar and choosing it; true once it is installed.
+    static func askForTool() -> Bool {
+        var required = Question(topic: .rarToolMissing)
+        required.title = loc.t("rar_tool_required_title")
+        required.message = loc.t("rar_tool_required_message")
+        required.buttons.append(loc.t("rar_tool_choose_downloaded"))
+        required.buttons.append(loc.t("rar_tool_open_download_page"))
+        required.buttons.append(loc.t("cancel"))
+        switch Dialogs.ask(required).button {
+        case 0:
             return chooseAndInstall()
-        case .alertSecondButtonReturn:
+        case 1:
             NSWorkspace.shared.open(downloadPage)
-            let wait = NSAlert()
-            wait.messageText = loc.t("rar_tool_wait_title")
-            wait.informativeText = loc.t("rar_tool_wait_message")
-            wait.addButton(withTitle: loc.t("rar_tool_choose_file"))
-            wait.addButton(withTitle: loc.t("cancel"))
-            Dialogs.activate()
-            return wait.runModal() == .alertFirstButtonReturn ? chooseAndInstall() : false
+            var wait = Question(topic: .rarToolDownloading)
+            wait.title = loc.t("rar_tool_wait_title")
+            wait.message = loc.t("rar_tool_wait_message")
+            wait.buttons.append(loc.t("rar_tool_choose_file"))
+            wait.buttons.append(loc.t("cancel"))
+            return Dialogs.ask(wait).button == 0 ? chooseAndInstall() : false
         default:
             return false
         }
     }
 
     private static func chooseAndInstall() -> Bool {
-        let panel = NSOpenPanel()
+        var panel = Panel()
         panel.title = loc.t("rar_tool_panel_title")
         panel.message = loc.t("rar_tool_panel_message")
         panel.prompt = loc.t("install")
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
-        Dialogs.activate()
-        guard panel.runModal() == .OK, let url = panel.url else { return false }
+        panel.files = true
+        panel.folders = true
+        panel.multiple = false
+        panel.directory = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+        guard let url = Dialogs.choose(panel).first else { return false }
         do {
             try install(from: url)
             Dialogs.info(loc.t("rar_tool_installed_title"), loc.t("rar_tool_installed_message", version ?? "RAR"))

@@ -139,15 +139,23 @@ struct AppKitPrompter: Prompter {
 
     func choose(_ request: Panel) -> [URL] {
         Dialogs.activate()
-        let panel = NSOpenPanel()
+        let panel = request.kind == .open ? openPanel(request) : NSSavePanel()
         panel.title = request.title
         if let message = request.message { panel.message = message }
         if let prompt = request.prompt { panel.prompt = prompt }
+        if let name = request.name { panel.nameFieldStringValue = name }
+        if request.createFolders { panel.canCreateDirectories = true }
+        if let directory = request.directory { panel.directoryURL = directory }
+        guard panel.runModal() == .OK else { return [] }
+        return (panel as? NSOpenPanel)?.urls ?? panel.url.map { [$0] } ?? []
+    }
+
+    /// An open panel with what it may choose: files, folders, more than one, and the archives the app opens.
+    private func openPanel(_ request: Panel) -> NSOpenPanel {
+        let panel = NSOpenPanel()
         panel.canChooseDirectories = request.folders
         panel.canChooseFiles = request.files
-        if request.createFolders { panel.canCreateDirectories = true }
         panel.allowsMultipleSelection = request.multiple
-        if let directory = request.directory { panel.directoryURL = directory }
         if request.archivesOnly {
             var types: [UTType] = [.archive]
             if let utType = UTType("com.rarlab.rar-archive") { types.append(utType) }
@@ -156,7 +164,7 @@ struct AppKitPrompter: Prompter {
             panel.allowedContentTypes = types
             panel.allowsOtherFileTypes = true
         }
-        return panel.runModal() == .OK ? panel.urls : []
+        return panel
     }
 
     func openInBrowser(_ page: URL) {

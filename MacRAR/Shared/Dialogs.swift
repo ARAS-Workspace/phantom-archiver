@@ -73,6 +73,11 @@ enum Dialogs {
         return prompter.ask(question).button == 0
     }
 
+    /// The files or folder chosen in an open or save panel; none when it is cancelled.
+    static func choose(_ panel: Panel) -> [URL] {
+        prompter.choose(panel)
+    }
+
     static func chooseFolder(title: String, prompt: String, initial: String? = nil) -> String? {
         var panel = Panel()
         panel.title = title

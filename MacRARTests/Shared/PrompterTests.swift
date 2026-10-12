@@ -51,20 +51,34 @@ final class PrompterTests: XCTestCase {
         XCTAssertEqual(question.choices.map(\.warns), Associations.groups.map { $0.warning != nil })
     }
 
-    /// The debug answers are read in DebugPrompter alone: a question that read a variable of its own would come up in
-    /// a test the variable was not set for. MACRAR_DEBUG_PASSWORD is also the password --compress makes an archive with
-    /// under MACRAR_DEBUG_FORMAT, so the scan leaves it out.
-    func testTheDebugAnswersAreReadInOnePlace() throws {
+    /// The debug answers are read in DebugPrompter alone, and alerts and panels are built and run in AppKitPrompter
+    /// alone: a question that read a variable of its own or built its own alert would come up in a test the variable
+    /// was not set for. MACRAR_DEBUG_PASSWORD is also the password --compress makes an archive with under
+    /// MACRAR_DEBUG_FORMAT, so the scan leaves it out; a window run modally, NSApp.runModal(for:), is not an alert.
+    func testTheQuestionsAreAnsweredAndShownInOnePlace() throws {
         let answer = NSRegularExpression(literal: #""MACRAR_DEBUG_(CONFIRM|PASSWORD_RETRY|OVERWRITE|UPDATE)""#)
-        var answering = Set<String>()
+        let shown = NSRegularExpression(literal: #"NSAlert\(|NSOpenPanel\(|NSSavePanel\(|\.runModal\(\)"#)
+        var answering = Set<String>(), showing = Set<String>()
         let files = try XCTUnwrap(FileManager.default.enumerator(at: Repository.sources, includingPropertiesForKeys: nil))
         for case let url as URL in files where url.pathExtension == "swift" {
             let text = try String(contentsOf: url, encoding: .utf8)
-            if answer.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil {
-                answering.insert(url.lastPathComponent)
-            }
+            let range = NSRange(text.startIndex..., in: text)
+            if answer.firstMatch(in: text, range: range) != nil { answering.insert(url.lastPathComponent) }
+            if shown.firstMatch(in: text, range: range) != nil { showing.insert(url.lastPathComponent) }
         }
         XCTAssertEqual(answering, ["DebugPrompter.swift"])
+        XCTAssertEqual(showing, ["AppKitPrompter.swift"])
+    }
+
+    /// Without RARLAB's rar, one question comes first: choose the tool already downloaded, open the download page, or
+    /// cancel. The screen cancels it here, so neither the page nor a panel opens.
+    func testTheRarToolQuestionIsAValue() {
+        let screen = UnseenScreen()
+        withPrompter(screen) { XCTAssertFalse(RarTools.askForTool()) }
+        XCTAssertEqual(screen.reached, [
+            .ask(Question(topic: .rarToolMissing, title: loc.t("rar_tool_required_title"), message: loc.t("rar_tool_required_message"),
+                          buttons: [loc.t("rar_tool_choose_downloaded"), loc.t("rar_tool_open_download_page"), loc.t("cancel")])),
+        ])
     }
 
     func testThePanelsAreValues() {

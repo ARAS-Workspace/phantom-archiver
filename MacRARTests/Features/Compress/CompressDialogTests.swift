@@ -39,4 +39,21 @@ final class CompressDialogTests: XCTestCase {
         XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(format.action), to: format.target, from: format))
         XCTAssertEqual(path.stringValue, "/a/x.7z")
     }
+
+    /// Browse asks for a save panel that starts in the archive's folder with its name; cancelled, it leaves the path
+    /// as it was.
+    func testBrowseAsksForASavePanel() throws {
+        var options = CompressOptions(archivePath: "/a/x.zip")
+        options.format = .zip
+        let dialog = CompressDialog(options: options, itemCount: 1)
+        let content = try XCTUnwrap(dialog.window?.contentView)
+        let path = try XCTUnwrap(views(NSTextField.self, in: content).first { $0.stringValue == "/a/x.zip" })
+        let browse = try XCTUnwrap(views(NSButton.self, in: content).first { $0.title == loc.t("compress_browse") })
+        let screen = UnseenScreen()
+        withPrompter(screen) { browse.performClick(nil) }
+        XCTAssertEqual(screen.reached, [
+            .choose(Panel(kind: .save, title: loc.t("compress_save_panel_title"), directory: URL(fileURLWithPath: "/a"), name: "x.zip")),
+        ])
+        XCTAssertEqual(path.stringValue, "/a/x.zip")
+    }
 }

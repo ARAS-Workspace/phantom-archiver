@@ -14,6 +14,10 @@ struct Question: Equatable {
         case associations
         /// A newer release
         case update
+        /// RARLAB's rar is missing: choose it, or download it first
+        case rarToolMissing
+        /// The download page is open: choose the tool once it is downloaded
+        case rarToolDownloading
     }
 
     enum Style: Equatable { case informational, warning }
