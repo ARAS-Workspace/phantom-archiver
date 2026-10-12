@@ -2,7 +2,7 @@ name: MacRAR - Build Validation
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "dev/phantom-archiver" ]
 
 permissions: {}
 
