@@ -14,7 +14,8 @@ final class LicencesModel: HostedModel {
 
     var text: String { texts[selection] ?? "" }
 
-    /// A text's tab: the names of the app, 7-Zip and the LGPL as they are, the third-party notices in `loc`'s language.
+    /// A text's name in the menu: the app, 7-Zip and the LGPL by their own names, the third-party notices in `loc`'s
+    /// language.
     func title(_ document: LicenceDocument, loc: LocalizationManager) -> String {
         switch document {
         case .app: return AppInfo.name

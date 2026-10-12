@@ -8,8 +8,6 @@ import XCTest
 @MainActor
 final class PreviewCatalogTests: XCTestCase {
     private let suiteName = "MacRARTests-PreviewCatalogTests"
-    /// Entries that draw differently after a live language switch, with the known-issue test that pins each.
-    private let knownIssues = ["Licences": "LicencesTests.testTheTabsFollowALiveLanguageSwitchIsAKnownIssue"]
     private var defaults: UserDefaults!
 
     override func setUpWithError() throws {
@@ -34,12 +32,7 @@ final class PreviewCatalogTests: XCTestCase {
                     let host = Hosting.view(PreviewCatalog.view(entry, loc: switching), scheme: scheme)
                     _ = try Hosting.image(of: host, size: entry.size)
                     switching.current = language
-                    let switched = try Hosting.image(of: host, size: entry.size)
-                    if let issue = knownIssues[entry.id] {
-                        XCTExpectFailure(issue) { assertSameImage(switched, fresh, "\(entry.id), \(language), \(scheme)") }
-                    } else {
-                        assertSameImage(switched, fresh, "\(entry.id), \(language), \(scheme)")
-                    }
+                    assertSameImage(try Hosting.image(of: host, size: entry.size), fresh, "\(entry.id), \(language), \(scheme)")
                 }
                 // A view that ignores the manager it is given draws one language whatever the preview asks for
                 XCTAssertTrue(entry.wordless || !Hosting.same(drawn[0], drawn[1]), "\(entry.id) draws alike in both languages")

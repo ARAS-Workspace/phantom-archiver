@@ -2,8 +2,8 @@ import SwiftUI
 import XCTest
 @testable import MacRAR
 
-/// The Licences window shows the four texts the app carries, as the repository has them, under tabs named in the
-/// app's language, and draws the one chosen. The app's licence keeps the original copyright line, and 7-Zip's carries
+/// The Licences window shows the four texts the app carries, as the repository has them, named in the app's
+/// language, and draws the one chosen. The app's licence keeps the original copyright line, and 7-Zip's carries
 /// the unRAR restriction, which About does not repeat. The language managers save to one suite of the class's own.
 @MainActor
 final class LicencesTests: XCTestCase {
@@ -45,7 +45,7 @@ final class LicencesTests: XCTestCase {
         XCTAssertTrue(sevenZip.contains("unRAR license restriction") && sevenZip.contains("Alexander Roshal"))
     }
 
-    func testTheTabsAreNamedInTheAppsLanguage() throws {
+    func testTheTextsAreNamedInTheAppsLanguage() throws {
         let model = LicencesModel(texts: [:])
         for language in [LocalizationManager.Language.en, .tr] {
             let url = try XCTUnwrap(Bundle.main.url(forResource: language.rawValue, withExtension: "json", subdirectory: "translations"))
@@ -56,7 +56,7 @@ final class LicencesTests: XCTestCase {
         }
     }
 
-    /// Two models that differ only in the chosen text draw differently under the same tabs, and a view whose choice
+    /// Two models that differ only in the chosen text draw differently under the same menu, and a view whose choice
     /// changes draws what a view made with that choice draws.
     func testTheChosenTextReachesTheScreen() throws {
         let english = manager(.en), size = CGSize(width: 640, height: 480)
@@ -75,11 +75,10 @@ final class LicencesTests: XCTestCase {
         assertSameImage(try Hosting.image(of: switching, size: size), made, "Licences switched to the app's licence")
     }
 
-    /// After a live language switch the tabs draw as they do in a view made in that language. SwiftUI keeps the
-    /// segmented control's first width (measured in an unseen window: from Turkish to English it stays 680 pt for
-    /// labels that need 564, from English to Turkish 564 for labels that need 680), so the English tabs spread over
-    /// the width and the Turkish ones are squeezed.
-    func testTheTabsFollowALiveLanguageSwitchIsAKnownIssue() throws {
+    /// After a live language switch the menu of texts draws as it does in a view made in that language. Segmented
+    /// tabs did not: SwiftUI kept the segmented control's first width (measured in an unseen window: from Turkish to
+    /// English 680 pt for labels that need 564, from English to Turkish 564 for labels that need 680).
+    func testTheMenuFollowsALiveLanguageSwitch() throws {
         let size = CGSize(width: 640, height: 120)
         for (from, to) in [(LocalizationManager.Language.tr, LocalizationManager.Language.en), (.en, .tr)] {
             let switching = manager(from)
@@ -88,9 +87,7 @@ final class LicencesTests: XCTestCase {
             switching.current = to
             let switched = try Hosting.image(of: host, size: size)
             let made = try Hosting.image(LicencesView(model: LicencesModel(texts: [:])).environment(manager(to)), size: size)
-            XCTExpectFailure("the segmented tabs keep the width of the language they were made in") {
-                assertSameImage(switched, made, "\(from) to \(to)")
-            }
+            assertSameImage(switched, made, "\(from) to \(to)")
         }
     }
 }
