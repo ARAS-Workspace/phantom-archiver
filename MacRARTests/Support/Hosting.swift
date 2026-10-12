@@ -79,6 +79,29 @@ enum Hosting {
         return true
     }
 
+    /// Turns the run loop for `seconds`.
+    static func spin(_ seconds: TimeInterval) {
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: seconds))
+    }
+
+    /// Runs `body`, which runs a window modally, with `action` done to the modal window once it is up; a run that does
+    /// not end within 3 s fails the test and is aborted. The timers fire in the modal run's mode too (.common).
+    static func whileModal(_ action: @escaping @MainActor (NSWindow) -> Void, run body: () -> Void) {
+        let act = Timer(timeInterval: 0.2, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                guard let window = NSApp.modalWindow else { return XCTFail("no modal window") }
+                action(window)
+            }
+        }
+        let limit = Timer(timeInterval: 3, repeats: false) { _ in
+            XCTFail("the modal run did not end")
+            NSApp.abortModal()
+        }
+        for timer in [act, limit] { RunLoop.main.add(timer, forMode: .common) }
+        defer { for timer in [act, limit] { timer.invalidate() } }
+        body()
+    }
+
     /// Whether two images have the same size and pixels.
     static func same(_ image: NSBitmapImageRep, _ other: NSBitmapImageRep) -> Bool {
         guard image.pixelsWide == other.pixelsWide, image.pixelsHigh == other.pixelsHigh,
