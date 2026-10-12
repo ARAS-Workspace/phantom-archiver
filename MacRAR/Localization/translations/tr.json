@@ -263,6 +263,9 @@
   "update_available_message": "Kullandığınız sürüm: %@. Yeni sürümü GitHub'dan indirip Uygulamalar klasörüne sürükleyerek güncelleyebilirsiniz.",
   "update_open_download_page": "İndirme Sayfasını Aç",
   "update_skip_version": "Bu Sürümü Atla",
-  "about_developer": "Geliştirici: Mesut Çevik\n",
-  "about_third_party": "\n\n7-Zip © Igor Pavlov (GNU LGPL)\nRAR açma: unRAR kodu © Alexander Roshal"
+  "about_version": "Sürüm %@",
+  "about_lgpl": "GNU LGPL 2.1 veya sonrası",
+  "about_licences": "Lisanslar…",
+  "licences_title": "Lisanslar",
+  "licence_third_party": "Üçüncü taraf bildirimleri"
 }

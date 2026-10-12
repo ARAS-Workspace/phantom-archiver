@@ -6,6 +6,8 @@ enum AppInfo {
     /// "1.4.2+ARAS.Patch.1": the original developer's release and the ARAS patch round on top of it
     static let version: String = Bundle.main.object(forInfoDictionaryKey: "ARASDistributionVersion") as? String
         ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    /// The copyright Info.plist names, which About and Finder's Get Info show
+    static let copyright: String = Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as? String ?? ""
     /// The user's home folder, from the user database
     static let realHome: String = {
         if let pw = getpwuid(getuid()), let dir = pw.pointee.pw_dir { return String(cString: dir) }

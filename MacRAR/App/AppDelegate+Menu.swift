@@ -1,6 +1,6 @@
 import AppKit
 
-/// Open Recent, the About panel and the Quick Actions' names in a new language; MenuBar draws the menu bar (MenuSpec).
+/// Open Recent, the About window and the Quick Actions' names in a new language; MenuBar draws the menu bar (MenuSpec).
 extension AppDelegate {
     // MARK: Open Recent menu
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -26,29 +26,8 @@ extension AppDelegate {
 
     // MARK: About
 
-    @objc func showAbout(_ sender: Any?) {
-        let credits = NSMutableAttributedString()
-        let para = NSMutableParagraphStyle(); para.alignment = .center
-        let base: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.labelColor, .paragraphStyle: para,
-        ]
-        credits.append(NSAttributedString(string: loc.t("about_developer"), attributes: base))
-        var link = base
-        link[.link] = URL(string: "https://github.com/mstcvk/MacRAR")!
-        link[.foregroundColor] = NSColor.linkColor
-        credits.append(NSAttributedString(string: "github.com/mstcvk/MacRAR", attributes: link))
-        credits.append(
-            NSAttributedString(
-                string: loc.t("about_third_party"),
-                attributes: [.font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.secondaryLabelColor, .paragraphStyle: para]))
-        NSApp.activate(ignoringOtherApps: true)
-        NSApp.orderFrontStandardAboutPanel(options: [
-            .credits: credits,
-            .applicationVersion: AppInfo.version,
-            .applicationName: AppInfo.name,
-            NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "© 2026 Mesut Çevik",
-        ])
-    }
+    /// Menu items and the debug launch call it on the main thread, where the About window lives.
+    @objc func showAbout(_ sender: Any?) { MainActor.assumeIsolated { AboutWindows.showAbout() } }
 
     // MARK: Language
 
