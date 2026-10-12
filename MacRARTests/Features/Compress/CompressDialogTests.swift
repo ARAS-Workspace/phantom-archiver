@@ -56,4 +56,20 @@ final class CompressDialogTests: XCTestCase {
         ])
         XCTAssertEqual(path.stringValue, "/a/x.zip")
     }
+
+    /// The path chosen in Browse's save panel goes into the path field (MACRAR_DEBUG_CHOOSE answers the panel).
+    func testBrowseTakesThePathChosen() throws {
+        setDebugAnswers()
+        defer { clearDebugAnswers() }
+        var options = CompressOptions(archivePath: "/a/x.zip")
+        options.format = .zip
+        let dialog = CompressDialog(options: options, itemCount: 1)
+        let content = try XCTUnwrap(dialog.window?.contentView)
+        let path = try XCTUnwrap(views(NSTextField.self, in: content).first { $0.stringValue == "/a/x.zip" })
+        let browse = try XCTUnwrap(views(NSButton.self, in: content).first { $0.title == loc.t("compress_browse") })
+        withEnvironment(["MACRAR_DEBUG_CHOOSE": "/b/çıktı.zip"]) {
+            XCTAssertEqual(printed { browse.performClick(nil) }, "choose \(loc.t("compress_save_panel_title"))\n")
+        }
+        XCTAssertEqual(path.stringValue, "/b/çıktı.zip")
+    }
 }

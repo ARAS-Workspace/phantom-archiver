@@ -10,7 +10,9 @@ import Foundation
 /// - MACRAR_DEBUG_PASSWORD answers the first password question, MACRAR_DEBUG_PASSWORD_RETRY the one after a wrong
 ///   password; "__cancel__" cancels.
 /// - MACRAR_DEBUG_OVERWRITE=overwrite|rename|skip|cancel answers the overwrite question.
-/// The RAR tool's questions and the panels are not answered: they come up.
+/// - MACRAR_DEBUG_CONFIRM: an open or save panel prints its title as "choose <title>", and MACRAR_DEBUG_CHOOSE answers
+///   it with a path; without it, the panel is cancelled.
+/// The RAR tool's questions are not answered: they come up.
 struct DebugPrompter: Prompter {
     let base: any Prompter
     var environment: () -> [String: String] = { ProcessInfo.processInfo.environment }
@@ -63,7 +65,10 @@ struct DebugPrompter: Prompter {
     }
 
     func choose(_ panel: Panel) -> [URL] {
-        base.choose(panel)
+        let variables = environment()
+        guard variables["MACRAR_DEBUG_CONFIRM"] != nil else { return base.choose(panel) }
+        print("choose \(panel.title)")
+        return variables["MACRAR_DEBUG_CHOOSE"].map { [URL(fileURLWithPath: $0)] } ?? []
     }
 
     func openInBrowser(_ page: URL) {

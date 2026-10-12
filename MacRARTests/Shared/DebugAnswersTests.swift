@@ -3,9 +3,10 @@ import XCTest
 
 /// The debug variables answer every question the app asks before it comes up, so the tests and the copies of the app
 /// they start never wait at an alert: MACRAR_DEBUG_CONFIRM prints a report, a page and a question instead, answering
-/// a confirmation yes unprinted, a question with its first button and the file associations Not Now;
-/// MACRAR_DEBUG_PASSWORD, MACRAR_DEBUG_PASSWORD_RETRY and MACRAR_DEBUG_OVERWRITE answer their questions with or without
-/// it. The update alert's answers are in LaunchQuestionsTests and UpdateCheckerTests.
+/// a confirmation yes unprinted, a question with its first button and the file associations Not Now, and prints a
+/// panel's title, answered with MACRAR_DEBUG_CHOOSE's path or cancelled; MACRAR_DEBUG_PASSWORD,
+/// MACRAR_DEBUG_PASSWORD_RETRY and MACRAR_DEBUG_OVERWRITE answer their questions with or without it. The update alert's
+/// answers are in LaunchQuestionsTests and UpdateCheckerTests.
 final class DebugAnswersTests: XCTestCase {
     override func setUp() {
         setDebugAnswers()
@@ -96,9 +97,9 @@ final class DebugAnswersTests: XCTestCase {
         }
     }
 
-    /// The open and save panels should print their titles and be answered like the questions. They reach the screen
-    /// instead: Extract To's folder, Open's and Add Files' files, and Create Archive's Browse.
-    func testThePanelsTakeTheDebugAnswersIsAKnownIssue() {
+    /// The open and save panels print their titles and are cancelled: Extract To's folder, Open's and Add Files' files,
+    /// and Create Archive's Browse. They used to come up.
+    func testThePanelsTakeTheDebugAnswers() {
         var reached: [UnseenScreen.Prompt] = []
         let output = printed {
             reached = reachingTheScreen {
@@ -107,9 +108,18 @@ final class DebugAnswersTests: XCTestCase {
                 XCTAssertEqual(Dialogs.choose(Panel(kind: .save, title: "Save", name: "x.zip")), [])
             }
         }
-        XCTExpectFailure("the open and save panels come up even with MACRAR_DEBUG_CONFIRM") {
-            XCTAssertEqual(reached, [])
-            XCTAssertEqual(output, "choose Extract to\nchoose Open\nchoose Save\n")
+        XCTAssertEqual(reached, [])
+        XCTAssertEqual(output, "choose Extract to\nchoose Open\nchoose Save\n")
+    }
+
+    /// MACRAR_DEBUG_CHOOSE answers a panel with the path it gives, a folder or a file alike.
+    func testAPanelTakesThePathItIsGiven() {
+        withEnvironment(["MACRAR_DEBUG_CHOOSE": "/tmp/çıktı"]) {
+            let output = printed {
+                XCTAssertEqual(Dialogs.chooseFolder(title: "Extract to", prompt: "Extract"), "/tmp/çıktı")
+                XCTAssertEqual(Dialogs.chooseFiles(title: "Add", prompt: "Add", archivesOnly: false), ["/tmp/çıktı"])
+            }
+            XCTAssertEqual(output, "choose Extract to\nchoose Add\n")
         }
     }
 }

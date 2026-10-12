@@ -70,7 +70,7 @@ final class PrompterTests: XCTestCase {
     /// was not set for. MACRAR_DEBUG_PASSWORD is also the password --compress makes an archive with under
     /// MACRAR_DEBUG_FORMAT, so the scan leaves it out; a window run modally, NSApp.runModal(for:), is not an alert.
     func testTheQuestionsAreAnsweredAndShownInOnePlace() throws {
-        let answer = NSRegularExpression(literal: #""MACRAR_DEBUG_(CONFIRM|PASSWORD_RETRY|OVERWRITE|UPDATE)""#)
+        let answer = NSRegularExpression(literal: #""MACRAR_DEBUG_(CONFIRM|PASSWORD_RETRY|OVERWRITE|UPDATE|CHOOSE)""#)
         let shown = NSRegularExpression(literal: #"NSAlert\(|NSOpenPanel\(|NSSavePanel\(|\.runModal\(\)"#)
         var answering = Set<String>(), showing = Set<String>()
         let files = try XCTUnwrap(FileManager.default.enumerator(at: Repository.sources, includingPropertiesForKeys: nil))
