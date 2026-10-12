@@ -186,7 +186,7 @@ enum Dialogs {
         alert.alertStyle = destructive ? .warning : .informational
         alert.addButton(withTitle: okTitle)
         alert.addButton(withTitle: loc.t("cancel"))
-        if destructive, #available(macOS 11.0, *) { alert.buttons.first?.hasDestructiveAction = true }
+        if destructive { alert.buttons.first?.hasDestructiveAction = true }
         return alert.runModal() == .alertFirstButtonReturn
     }
 

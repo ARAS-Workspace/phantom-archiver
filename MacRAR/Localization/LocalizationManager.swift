@@ -5,7 +5,7 @@ let loc = LocalizationManager.shared
 /// The interface language and its strings, read from translations/<language>.json, following phantom-wg's
 /// LocalizationManager. Setting `current` saves the choice, loads the new strings and posts `didChange`; the menus,
 /// open windows and Finder Quick Actions observe it and apply the language at once. The notification stands in
-/// for SwiftUI's observation, which these AppKit views on macOS 13 do not have.
+/// for SwiftUI's observation, which these AppKit views do not have.
 final class LocalizationManager: @unchecked Sendable {
 
     enum Language: String, CaseIterable, Identifiable, Sendable {

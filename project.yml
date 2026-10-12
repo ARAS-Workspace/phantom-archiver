@@ -2,7 +2,8 @@ name: MacRAR
 options:
   bundleIdPrefix: com.arasworkspace
   deploymentTarget:
-    macOS: "13.0"
+    # The oldest macOS still getting security updates, and above the 14.0 that Observation needs
+    macOS: "15.0"
   xcodeVersion: "16.0"
   generateEmptyDirectories: true
 
