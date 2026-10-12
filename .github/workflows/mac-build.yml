@@ -51,9 +51,41 @@ jobs:
       - name: SwiftLint
         run: swiftlint lint --strict --quiet
 
+      - name: Build Release and check that no preview ships
+        # Builds the Release configuration for both architectures, unsigned and with warnings as errors, then fails
+        # if the app carries the preview layer: a PreviewSupport file compiled, a preview symbol or string in the
+        # binary, or a link to DeveloperToolsSupport. A missing app or file list fails the step too.
+        run: |
+          set -euo pipefail
+          xcodebuild build \
+            -scheme "MacRAR" \
+            -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath build/release \
+            CODE_SIGNING_ALLOWED=NO \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+            2>&1 | xcpretty --color
+          products=build/release/Build/Products/Release
+          app=$(find "$products" -maxdepth 1 -name '*.app' -print -quit 2>/dev/null || true)
+          [ -n "$app" ] || { echo "::error::No app under $products"; exit 1; }
+          binary="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+          [ -f "$binary" ] || { echo "::error::$binary is missing"; exit 1; }
+          lists=$(find build/release/Build/Intermediates.noindex -path '*/Release/*' -name '*.SwiftFileList')
+          [ -n "$lists" ] || { echo "::error::No Release SwiftFileList under build/release"; exit 1; }
+          pattern='PreviewRegistry|PreviewCatalog|PreviewEntry|PreviewFixtures|PreviewServices|PreviewBindingHost|previewEnvironment'
+          found=$( { cat $lists | grep '/PreviewSupport/' || true
+                     nm -a "$binary" | xcrun swift-demangle | grep -E "$pattern" || true
+                     strings -a "$binary" | grep -E "$pattern" || true
+                     otool -L "$binary" | grep DeveloperToolsSupport || true; } | sort -u)
+          if [ -n "$found" ]; then
+            echo "::error::The Release build carries a preview"
+            printf '%s\n' "$found" | head -20
+            exit 1
+          fi
+          echo "No preview in $binary ($(lipo -archs "$binary"))"
+
       - name: Build and test (unsigned)
-        # A Swift warning in the app or the tests fails the build here, so none slips through; release builds are not
-        # affected
+        # A Swift warning in the app or the tests fails the build here, as it fails the Release build above
         run: |
           set -o pipefail
           xcodebuild test \
