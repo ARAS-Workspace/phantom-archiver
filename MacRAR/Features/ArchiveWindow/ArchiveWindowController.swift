@@ -186,15 +186,7 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
     }
 
     private func buildContextMenu() -> NSMenu {
-        let m = NSMenu()
-        m.addItem(NSMenuItem(.openSelected, title: loc.t("open"), appTarget: nil))
-        m.addItem(NSMenuItem(.quickLook, title: loc.t("action_quick_look"), appTarget: nil))
-        m.addItem(.separator())
-        m.addItem(NSMenuItem(.extractSelectedHere, title: loc.t("action_extract_selected_here"), appTarget: nil))
-        m.addItem(NSMenuItem(.extractSelectedTo, title: loc.t("action_extract_selected_to"), appTarget: nil))
-        m.addItem(.separator())
-        m.addItem(NSMenuItem(.deleteSelected, title: loc.t("action_delete_from_archive"), appTarget: nil))
-        return m
+        MenuSpec.menu("", MenuSpec.archiveContextMenu(loc: loc), appTarget: nil, recent: nil)
     }
 
     // MARK: Toolbar
