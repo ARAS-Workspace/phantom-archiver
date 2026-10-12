@@ -5,7 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     static var shared: AppDelegate!
 
     var windows: [ArchiveWindowController] = []
-    var pendingCommand: Command?
+    var pendingCommand: LaunchCommand?
     var pendingFiles: [String] = []
     private var launched = false
     var headless: Bool { pendingCommand != nil }
