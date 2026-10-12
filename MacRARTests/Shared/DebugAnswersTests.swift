@@ -83,4 +83,33 @@ final class DebugAnswersTests: XCTestCase {
         }
         XCTAssertFalse(UserDefaults.standard.bool(forKey: key))
     }
+
+    /// Without RARLAB's rar, the question that walks the user through getting it should print and be answered like the
+    /// others. It reaches the screen instead, with nothing printed; the screen cancels it, so neither the download page
+    /// nor a panel opens here.
+    func testTheRarToolQuestionsTakeTheDebugAnswersIsAKnownIssue() {
+        var reached: [UnseenScreen.Prompt] = []
+        let output = printed { reached = reachingTheScreen { XCTAssertFalse(RarTools.askForTool()) } }
+        XCTExpectFailure("the RAR tool's questions come up even with MACRAR_DEBUG_CONFIRM") {
+            XCTAssertEqual(reached, [])
+            XCTAssertEqual(output, "\(loc.t("rar_tool_required_title")): \(loc.t("rar_tool_required_message"))\n")
+        }
+    }
+
+    /// The open and save panels should print their titles and be answered like the questions. They reach the screen
+    /// instead: Extract To's folder, Open's and Add Files' files, and Create Archive's Browse.
+    func testThePanelsTakeTheDebugAnswersIsAKnownIssue() {
+        var reached: [UnseenScreen.Prompt] = []
+        let output = printed {
+            reached = reachingTheScreen {
+                XCTAssertNil(Dialogs.chooseFolder(title: "Extract to", prompt: "Extract"))
+                XCTAssertEqual(Dialogs.chooseFiles(title: "Open", prompt: "Open", archivesOnly: true), [])
+                XCTAssertEqual(Dialogs.choose(Panel(kind: .save, title: "Save", name: "x.zip")), [])
+            }
+        }
+        XCTExpectFailure("the open and save panels come up even with MACRAR_DEBUG_CONFIRM") {
+            XCTAssertEqual(reached, [])
+            XCTAssertEqual(output, "choose Extract to\nchoose Open\nchoose Save\n")
+        }
+    }
 }
