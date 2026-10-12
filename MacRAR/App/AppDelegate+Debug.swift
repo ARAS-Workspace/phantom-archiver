@@ -35,13 +35,6 @@ extension AppDelegate {
             var i = 0
             for window in NSApp.windows where window.isVisible {
                 guard let frame = window.contentView?.superview else { continue }
-                func dump(_ v: NSView) {
-                    if let indicator = v as? NSProgressIndicator {
-                        print("progress bar value:", indicator.doubleValue, "indeterminate:", indicator.isIndeterminate)
-                    }
-                    v.subviews.forEach(dump)
-                }
-                dump(frame)
                 guard let rep = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { continue }
                 frame.cacheDisplay(in: frame.bounds, to: rep)
                 if let png = rep.representation(using: .png, properties: [:]) {

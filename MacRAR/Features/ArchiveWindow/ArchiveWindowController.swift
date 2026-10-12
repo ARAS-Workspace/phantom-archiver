@@ -309,15 +309,11 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
     override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) { panel.dataSource = self; panel.delegate = self }
     override func endPreviewPanelControl(_ panel: QLPreviewPanel!) { panel.dataSource = nil; panel.delegate = nil }
 
-    // MARK: Search and selection
+    // MARK: Search
 
     @objc func searchChanged(_ sender: NSSearchField) {
         filterText = sender.stringValue.trimmingCharacters(in: .whitespaces)
         applyFilter()
-    }
-
-    @objc func selectAllItems(_ sender: Any?) {
-        outline.selectAll(nil)
     }
 
     // MARK: Validation
