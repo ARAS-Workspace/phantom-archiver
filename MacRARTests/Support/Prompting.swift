@@ -50,4 +50,12 @@ extension XCTestCase {
         defer { Dialogs.prompter = earlier }
         try body()
     }
+
+    /// What reaches the screen while `body` runs, past the debug answers: an unseen screen stands in for the alerts and
+    /// panels, so that a question no variable answers fails the test instead of coming up.
+    func reachingTheScreen(_ body: () throws -> Void) rethrows -> [UnseenScreen.Prompt] {
+        let screen = UnseenScreen()
+        try withPrompter(DebugPrompter(base: screen), body)
+        return screen.reached
+    }
 }

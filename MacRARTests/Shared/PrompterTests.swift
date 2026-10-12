@@ -9,6 +9,20 @@ final class PrompterTests: XCTestCase {
         XCTAssertTrue(prompter.base is AppKitPrompter)
     }
 
+    /// With the debug answers set, an unseen screen stands behind them: a question they leave unanswered is held there
+    /// and fails the test, rather than coming up as an alert or panel that waits for a click. Clearing them puts the
+    /// alerts and panels back.
+    func testTheTestsHoldBackUnansweredQuestions() throws {
+        setDebugAnswers()
+        // Unwrapped rather than asserted: without the screen, the question below would come up as a real alert
+        let held = try XCTUnwrap(Dialogs.prompter as? DebugPrompter)
+        _ = try XCTUnwrap(held.base as? UnseenScreen)
+        withoutEnvironment(["MACRAR_DEBUG_CONFIRM"]) { XCTAssertFalse(Dialogs.confirm("Delete?", "a.txt")) }
+        XCTExpectFailure("the confirmation no variable answered is reported") { clearDebugAnswers() }
+        let restored = try XCTUnwrap(Dialogs.prompter as? DebugPrompter)
+        XCTAssertTrue(restored.base is AppKitPrompter)
+    }
+
     /// Without the debug variables, everything goes on to the screen, as it is.
     func testWithoutTheVariablesEverythingReachesTheScreen() throws {
         let screen = UnseenScreen()
