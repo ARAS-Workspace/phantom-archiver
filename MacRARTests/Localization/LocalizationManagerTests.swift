@@ -1,3 +1,4 @@
+import Observation
 import XCTest
 @testable import MacRAR
 
@@ -56,13 +57,29 @@ final class LocalizationManagerTests: XCTestCase {
         XCTAssertEqual(announced, ["tr \(try text("menu_file", in: .tr)) tr"])
     }
 
+    /// The same language again is no change: no notification, no Observation, nothing saved.
     func testChoosingTheCurrentLanguageChangesNothing() {
         let manager = LocalizationManager(defaults: defaults, environment: ["MACRAR_LANG": "en"])
         let announced = expectation(forNotification: LocalizationManager.didChange, object: manager)
         announced.isInverted = true
+        let observed = expectation(description: "a view showing a text is drawn again")
+        observed.isInverted = true
+        withObservationTracking { _ = manager.t("menu_file") } onChange: { observed.fulfill() }
         manager.current = .en
-        wait(for: [announced], timeout: 0.2)
+        wait(for: [announced, observed], timeout: 0.2)
         XCTAssertNil(defaults.string(forKey: LocalizationManager.defaultsKey))
+    }
+
+    /// SwiftUI views follow the language through Observation: a body that shows a text, or the language itself, is
+    /// drawn again when the language changes, without a notification or an .id of its own.
+    func testViewsThatShowATextOrTheLanguageAreDrawnAgain() {
+        let manager = LocalizationManager(defaults: defaults, environment: ["MACRAR_LANG": "en"])
+        let text = expectation(description: "a view showing a text is drawn again")
+        let language = expectation(description: "a view showing the language is drawn again")
+        withObservationTracking { _ = manager.t("menu_file") } onChange: { text.fulfill() }
+        withObservationTracking { _ = manager.current } onChange: { language.fulfill() }
+        manager.current = .tr
+        wait(for: [text, language], timeout: 1)
     }
 
     /// Operations read their texts on their own threads, while the main thread may be changing the language.

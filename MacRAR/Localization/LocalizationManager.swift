@@ -1,11 +1,14 @@
 import Foundation
+import Observation
 
 let loc = LocalizationManager.shared
 
 /// The interface language and its strings, read from translations/<language>.json, following phantom-wg's
-/// LocalizationManager. Setting `current` saves the choice, loads the new strings and posts `didChange`; the menus,
-/// open windows and Finder Quick Actions observe it and apply the language at once. The notification stands in
-/// for SwiftUI's observation, which these AppKit views do not have.
+/// LocalizationManager. Setting `current`, on the main thread, loads the new strings, saves the choice and posts
+/// `didChange` once they are in place; the menus, the AppKit windows and the Finder Quick Actions observe it. SwiftUI
+/// views need no notification: `t(_:)` and `current` register the language with Observation, so a view that shows a
+/// text is drawn again in the new language. Texts may be read on any thread.
+@Observable
 final class LocalizationManager: @unchecked Sendable {
 
     enum Language: String, CaseIterable, Identifiable, Sendable {
@@ -37,17 +40,23 @@ final class LocalizationManager: @unchecked Sendable {
 
     private let defaults: UserDefaults
     private let lock = NSLock()
-    private var language: Language
-    private var strings: [String: String]
+    @ObservationIgnored private var language: Language
+    @ObservationIgnored private var strings: [String: String]
 
     var current: Language {
-        get { lock.withLock { language } }
+        get {
+            access(keyPath: \.current)
+            return lock.withLock { language }
+        }
         set {
-            guard newValue != current else { return }
+            dispatchPrecondition(condition: .onQueue(.main))
+            guard newValue != lock.withLock({ language }) else { return }
             let loaded = Self.loadStrings(for: newValue)
-            lock.withLock {
-                language = newValue
-                strings = loaded
+            withMutation(keyPath: \.current) {
+                lock.withLock {
+                    language = newValue
+                    strings = loaded
+                }
             }
             defaults.set(newValue.rawValue, forKey: Self.defaultsKey)
             NotificationCenter.default.post(name: Self.didChange, object: self)
@@ -61,7 +70,8 @@ final class LocalizationManager: @unchecked Sendable {
     }
 
     func t(_ key: String) -> String {
-        lock.withLock { strings[key] } ?? key
+        access(keyPath: \.current)
+        return lock.withLock { strings[key] } ?? key
     }
 
     func t(_ key: String, _ args: CVarArg...) -> String {
