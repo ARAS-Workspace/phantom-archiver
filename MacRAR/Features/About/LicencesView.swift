@@ -26,3 +26,11 @@ struct LicencesView: View {
         }
     }
 }
+
+// MARK: - Previews
+
+#if DEBUG
+#Preview("Licences — Light") { PreviewCatalog.preview("Licences", .light) }
+#Preview("Licences — Dark") { PreviewCatalog.preview("Licences", .dark) }
+#Preview("Licences — Turkish") { PreviewCatalog.preview("Licences", .turkish) }
+#endif

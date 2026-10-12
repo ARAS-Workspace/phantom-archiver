@@ -115,6 +115,12 @@ targets:
           CODE_SIGN_INJECT_BASE_ENTITLEMENTS: YES
         Release:
           CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+          # The preview layer is left out of Release twice over: every file
+          # in PreviewSupport sits in #if DEBUG, and Release does not compile
+          # the folder. The pattern reaches one folder level, so the folder
+          # stays flat; CI's Release check fails if a file in it is compiled.
+          EXCLUDED_SOURCE_FILE_NAMES:
+            - "*/PreviewSupport/*"
     info:
       path: MacRAR/Info.plist
       properties:

@@ -35,3 +35,11 @@ struct AboutView: View {
         }
     }
 }
+
+// MARK: - Previews
+
+#if DEBUG
+#Preview("About — Light") { PreviewCatalog.preview("About", .light) }
+#Preview("About — Dark") { PreviewCatalog.preview("About", .dark) }
+#Preview("About — Turkish") { PreviewCatalog.preview("About", .turkish) }
+#endif
