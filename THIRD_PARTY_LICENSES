@@ -1,0 +1,50 @@
+THIRD PARTY LICENSES
+================================================================================
+
+Phantom-Archiver
+Copyright (c) 2026 Mesut Çevik (github.com/mstcvk)
+Copyright (c) 2026 Rıza Emre ARAS <r.emrearas@proton.me>
+Licensed under MIT - see LICENSE file for details
+
+This document lists third-party material in this repository and its licences.
+
+================================================================================
+APP ICON — MICROSOFT FLUENT EMOJI
+================================================================================
+
+The box in the app icon (MacRAR/AppIcon.icon/Assets/Box.svg) is the "Package"
+emoji of Microsoft's Fluent Emoji, Color style, scaled and placed on the icon
+canvas. The ghost layer (Ghost.svg) and the icon's composition are
+ARAS-Workspace's own.
+
+| Component    | Asset                                  | License | SPDX |
+|--------------|----------------------------------------|---------|------|
+| Fluent Emoji | assets/Package/Color/package_color.svg | MIT     | MIT  |
+
+Provenance:
+- Repository:    https://github.com/microsoft/fluentui-emoji
+- File commit:   e8a613a0baedbca8f144fa70950714f2583318a8 (2022-08-06),
+                 the last commit that changed the asset
+- Fetched from:  main @ 1ffb34c752ecf5d402f04cfb4b392c77f57c54bc, 2026-10-12
+
+MIT License
+
+Copyright (c) Microsoft Corporation.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE
