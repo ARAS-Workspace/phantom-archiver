@@ -1,9 +1,9 @@
 import XCTest
 @testable import MacRAR
 
-/// MACRAR_DEBUG_UNSEEN keeps every window the app builds transparent and deaf to the mouse while the tests run: the
-/// scheme's test action sets it for the test host from its launch on, and launchApp for the copies it starts. Without
-/// it, the windows are the ones a user sees.
+/// MACRAR_DEBUG_UNSEEN keeps every window the app builds transparent and deaf to the mouse while the tests run, and
+/// the archives they open out of Open Recent: the scheme's test action sets it for the test host from its launch on,
+/// and launchApp for the copies it starts. Without it, the windows are the ones a user sees.
 @MainActor
 final class UnseenWindowsTests: XCTestCase {
     private func isUnseen(_ window: NSWindow?) -> Bool { window?.alphaValue == 0 && window?.ignoresMouseEvents == true }
@@ -50,7 +50,7 @@ final class UnseenWindowsTests: XCTestCase {
 
     /// An archive a test opens stays out of the user's Open Recent. The tests had filled it with archives deleted right
     /// after, which the menu leaves out, so it showed nothing.
-    func testTheArchivesATestOpensStayOutOfOpenRecentIsAKnownIssue() throws {
+    func testTheArchivesATestOpensStayOutOfOpenRecent() throws {
         let workspace = try Workspace()
         let archive = workspace.path("recent.zip")
         update(archive, workspace.sources, SevenZipBridge.UpdateOptions(format: "zip"))
@@ -58,8 +58,6 @@ final class UnseenWindowsTests: XCTestCase {
         controller.open(archive)
         XCTAssertNotNil(controller.info)
         let recent = NSDocumentController.shared.recentDocumentURLs.map { $0.resolvingSymlinksInPath().path }
-        XCTExpectFailure("every archive a test opens goes into Open Recent") {
-            XCTAssertFalse(recent.contains(URL(fileURLWithPath: archive).resolvingSymlinksInPath().path), "\(recent)")
-        }
+        XCTAssertFalse(recent.contains(URL(fileURLWithPath: archive).resolvingSymlinksInPath().path), "\(recent)")
     }
 }

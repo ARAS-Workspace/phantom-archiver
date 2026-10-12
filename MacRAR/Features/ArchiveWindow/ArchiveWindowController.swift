@@ -248,7 +248,8 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
             if parts.count == 2 { window?.setContentSize(NSSize(width: parts[0], height: parts[1])) }
         }
         updateStatus()
-        NSDocumentController.shared.noteNewRecentDocumentURL(URL(fileURLWithPath: path))
+        // A test run leaves the user's Open Recent as it was
+        if !UnseenWindows.isOn { NSDocumentController.shared.noteNewRecentDocumentURL(URL(fileURLWithPath: path)) }
         if let dest = ProcessInfo.processInfo.environment["MACRAR_DEBUG_DRAG"] { simulateDrag(to: dest) }
     }
 
