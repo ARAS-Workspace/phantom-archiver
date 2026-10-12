@@ -1,0 +1,104 @@
+import SwiftUI
+import XCTest
+
+/// SwiftUI drawn and driven the way the tests may: without a window where that is enough, otherwise in a window no one
+/// sees. A hosting view with no window draws text, controls and representables, the same state into the same bytes;
+/// the first pass after a change can still show the state before it, so an image is taken once two passes agree.
+@MainActor
+enum Hosting {
+    enum Key {
+        case `return`, escape
+    }
+
+    /// A view that asks for no room draws nothing to compare.
+    struct NothingDrawn: Error {}
+
+    /// A hosting view for `content` in `scheme`, given as the view's appearance: SwiftUI's color scheme and the AppKit
+    /// views inside follow it, whatever appearance the Mac is in. A test keeps it to change the model or the language
+    /// between images.
+    static func view<Content: View>(_ content: Content, scheme: ColorScheme = .light) -> NSView {
+        let host = NSHostingView(rootView: content)
+        host.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+        host.frame = CGRect(origin: .zero, size: host.fittingSize)
+        return host
+    }
+
+    /// What `host` draws now, at `size` or the size it asks for, once two passes agree (at most `passes`).
+    static func image(of host: NSView, size: CGSize? = nil, passes: Int = 5) throws -> NSBitmapImageRep {
+        var last = try draw(host, size: size)
+        for _ in 1..<passes {
+            let next = try draw(host, size: size)
+            if same(next, last) { return next }
+            last = next
+        }
+        return last
+    }
+
+    /// What `content` draws on its own.
+    static func image<Content: View>(_ content: Content, scheme: ColorScheme = .light, size: CGSize? = nil) throws -> NSBitmapImageRep {
+        try image(of: view(content, scheme: scheme), size: size)
+    }
+
+    /// A window no one sees: transparent, deaf to the mouse, out of the Window menu, and ordered in, so AppKit counts
+    /// it as up. The window exists before its content: given its content at creation, a window loses the title
+    /// SwiftUI bridges into it first.
+    static func unseenWindow(_ content: NSViewController) -> NSWindow {
+        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 480, height: 320),
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.alphaValue = 0
+        window.ignoresMouseEvents = true
+        window.isExcludedFromWindowsMenu = true
+        window.contentViewController = content
+        window.orderFront(nil)
+        return window
+    }
+
+    /// Presses Return or Esc in `window` as the keyboard does: the SwiftUI button marked .defaultAction or
+    /// .cancelAction answers, once a layout pass has registered it. Whether a control took the key.
+    @discardableResult
+    static func press(_ key: Key, in window: NSWindow) -> Bool {
+        window.contentView?.layoutSubtreeIfNeeded()
+        let (characters, code): (String, UInt16) = key == .return ? ("\r", 36) : ("\u{1b}", 53)
+        guard let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
+                                           timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                           context: nil, characters: characters, charactersIgnoringModifiers: characters,
+                                           isARepeat: false, keyCode: code)
+        else { return false }
+        return window.performKeyEquivalent(with: event)
+    }
+
+    /// Whether two images have the same size and pixels.
+    static func same(_ image: NSBitmapImageRep, _ other: NSBitmapImageRep) -> Bool {
+        guard image.pixelsWide == other.pixelsWide, image.pixelsHigh == other.pixelsHigh,
+              image.bytesPerRow == other.bytesPerRow, image.bitsPerPixel == other.bitsPerPixel,
+              let bytes = image.bitmapData, let otherBytes = other.bitmapData
+        else { return false }
+        return memcmp(bytes, otherBytes, image.bytesPerRow * image.pixelsHigh) == 0
+    }
+
+    private static func draw(_ host: NSView, size: CGSize?) throws -> NSBitmapImageRep {
+        host.frame = CGRect(origin: .zero, size: size ?? host.fittingSize)
+        host.layoutSubtreeIfNeeded()
+        guard let image = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { throw NothingDrawn() }
+        host.cacheDisplay(in: host.bounds, to: image)
+        return image
+    }
+}
+
+extension XCTestCase {
+    /// The same size and pixels; on a difference both images are attached to the result.
+    @MainActor
+    func assertSameImage(_ image: NSBitmapImageRep, _ expected: NSBitmapImageRep, _ message: String,
+                         file: StaticString = #filePath, line: UInt = #line) {
+        guard !Hosting.same(image, expected) else { return }
+        for (name, rep) in [("drawn", image), ("expected", expected)] {
+            if let png = rep.representation(using: .png, properties: [:]) {
+                let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
+                attachment.name = "\(message) (\(name))"
+                add(attachment)
+            }
+        }
+        XCTFail("\(message): the images differ", file: file, line: line)
+    }
+}
