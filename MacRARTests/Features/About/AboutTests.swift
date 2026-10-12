@@ -55,6 +55,37 @@ final class AboutTests: XCTestCase {
         ])
     }
 
+    /// Info.plist names this distribution's copyright holder, About shows it, and the licence the app carries names the
+    /// same holder.
+    func testTheAppNamesItsCopyrightHolder() throws {
+        let holder = "\u{A9} 2026 R\u{131}za Emre ARAS"
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as? String, holder)
+        XCTAssertEqual(AboutIdentity.bundled.copyright, holder)
+        XCTAssertTrue(try bundledLicence().contains("\nCopyright (c) 2026 R\u{131}za Emre ARAS <"))
+    }
+
+    /// About credits only this distribution's holder and 7-Zip, in both languages. The licence the app carries keeps
+    /// Mesut Çevik's line, which is what lets About leave it out.
+    func testAboutCreditsOnlyTheHolderAnd7ZipWhileTheLicenceKeepsTheOriginalLine() throws {
+        for language in [LocalizationManager.Language.en, .tr] {
+            let shown = model().lines(manager(language)).flatMap { line -> [String] in
+                switch line {
+                case .name(let text), .detail(let text): return [text]
+                case let .link(text, page): return [text, page.absoluteString]
+                case let .notice(text, link, _): return [text, link]
+                }
+            }
+            for text in shown {
+                XCTAssertFalse(text.contains("Mesut") || text.contains("mstcvk"), "\(language): \(text)")
+            }
+        }
+        XCTAssertTrue(try bundledLicence().contains("\nCopyright (c) 2026 Mesut \u{C7}evik (github.com/mstcvk)\n"))
+    }
+
+    private func bundledLicence() throws -> String {
+        try String(contentsOf: try XCTUnwrap(Bundle.main.url(forResource: "LICENSE", withExtension: nil)), encoding: .utf8)
+    }
+
     /// 7-Zip's notice is a whole line of its licence, and the link to the LGPL is in the app's language. Nothing
     /// follows: the unRAR credit is in 7-Zip's licence, under About > Licences.
     func testAboutShows7ZipsNoticeAndALinkToTheLgplInBothLanguages() throws {
