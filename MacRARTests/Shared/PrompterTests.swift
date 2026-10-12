@@ -65,13 +65,15 @@ final class PrompterTests: XCTestCase {
         XCTAssertEqual(question.choices.map(\.warns), Associations.groups.map { $0.warning != nil })
     }
 
-    /// The debug answers are read in DebugPrompter alone, and alerts and panels are built and run in AppKitPrompter
+    /// The debug answers are read in DebugPrompter alone, and alerts, panels and web pages come up in AppKitPrompter
     /// alone: a question that read a variable of its own or built its own alert would come up in a test the variable
     /// was not set for. MACRAR_DEBUG_PASSWORD is also the password --compress makes an archive with under
-    /// MACRAR_DEBUG_FORMAT, so the scan leaves it out; a window run modally, NSApp.runModal(for:), is not an alert.
+    /// MACRAR_DEBUG_FORMAT, so the scan leaves it out; a window run modally, NSApp.runModal(for:), is not an alert, and a
+    /// file opened in its app, NSWorkspace.shared.open(URL(fileURLWithPath:)), is not a page.
     func testTheQuestionsAreAnsweredAndShownInOnePlace() throws {
-        let answer = NSRegularExpression(literal: #""MACRAR_DEBUG_(CONFIRM|PASSWORD_RETRY|OVERWRITE|UPDATE|CHOOSE)""#)
-        let shown = NSRegularExpression(literal: #"NSAlert\(|NSOpenPanel\(|NSSavePanel\(|\.runModal\(\)"#)
+        let answer = NSRegularExpression(literal: #""MACRAR_DEBUG_(CONFIRM|PASSWORD_RETRY|OVERWRITE|UPDATE|CHOOSE|RARTOOL)""#)
+        let shown = NSRegularExpression(
+            literal: #"NSAlert\(|NSOpenPanel\(|NSSavePanel\(|\.runModal\(\)|NSWorkspace\.shared\.open\((?!URL\(fileURLWithPath:)"#)
         var answering = Set<String>(), showing = Set<String>()
         let files = try XCTUnwrap(FileManager.default.enumerator(at: Repository.sources, includingPropertiesForKeys: nil))
         for case let url as URL in files where url.pathExtension == "swift" {

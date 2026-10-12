@@ -1,4 +1,4 @@
-import AppKit
+import Foundation
 
 /// RARLAB's "RAR for macOS" tool. Its licence does not allow shipping it with the app; the user downloads it.
 enum RarTools {
@@ -48,8 +48,9 @@ enum RarTools {
         return askForTool()
     }
 
-    /// The questions that walk the user through downloading RARLAB's rar and choosing it; true once it is installed.
-    static func askForTool() -> Bool {
+    /// The questions that walk the user through downloading RARLAB's rar and choosing it; true once it is installed into
+    /// `directory`, the app's own folder unless a test gives a scratch one.
+    static func askForTool(into directory: String = installDir) -> Bool {
         var required = Question(topic: .rarToolMissing)
         required.title = loc.t("rar_tool_required_title")
         required.message = loc.t("rar_tool_required_message")
@@ -58,21 +59,21 @@ enum RarTools {
         required.buttons.append(loc.t("cancel"))
         switch Dialogs.ask(required).button {
         case 0:
-            return chooseAndInstall()
+            return chooseAndInstall(into: directory)
         case 1:
-            NSWorkspace.shared.open(downloadPage)
+            Dialogs.openInBrowser(downloadPage)
             var wait = Question(topic: .rarToolDownloading)
             wait.title = loc.t("rar_tool_wait_title")
             wait.message = loc.t("rar_tool_wait_message")
             wait.buttons.append(loc.t("rar_tool_choose_file"))
             wait.buttons.append(loc.t("cancel"))
-            return Dialogs.ask(wait).button == 0 ? chooseAndInstall() : false
+            return Dialogs.ask(wait).button == 0 ? chooseAndInstall(into: directory) : false
         default:
             return false
         }
     }
 
-    private static func chooseAndInstall() -> Bool {
+    private static func chooseAndInstall(into directory: String) -> Bool {
         var panel = Panel()
         panel.title = loc.t("rar_tool_panel_title")
         panel.message = loc.t("rar_tool_panel_message")
@@ -83,7 +84,7 @@ enum RarTools {
         panel.directory = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
         guard let url = Dialogs.choose(panel).first else { return false }
         do {
-            try install(from: url)
+            try install(from: url, into: directory)
             Dialogs.info(loc.t("rar_tool_installed_title"), loc.t("rar_tool_installed_message", version ?? "RAR"))
             return true
         } catch {

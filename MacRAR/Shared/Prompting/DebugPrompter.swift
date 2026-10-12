@@ -12,7 +12,8 @@ import Foundation
 /// - MACRAR_DEBUG_OVERWRITE=overwrite|rename|skip|cancel answers the overwrite question.
 /// - MACRAR_DEBUG_CONFIRM: an open or save panel prints its title as "choose <title>", and MACRAR_DEBUG_CHOOSE answers
 ///   it with a path; without it, the panel is cancelled.
-/// The RAR tool's questions are not answered: they come up.
+/// - MACRAR_DEBUG_CONFIRM: the RAR tool's questions print, and are cancelled unless MACRAR_DEBUG_RARTOOL says: choose,
+///   the tool already downloaded, or download, its page (printed), then the tool once downloaded.
 struct DebugPrompter: Prompter {
     let base: any Prompter
     var environment: () -> [String: String] = { ProcessInfo.processInfo.environment }
@@ -37,8 +38,16 @@ struct DebugPrompter: Prompter {
             case "skip": return Answer(button: 2)
             default: return Answer(button: 1)
             }
-        case .rarToolMissing, .rarToolDownloading:
-            return base.ask(question)
+        case .rarToolMissing:
+            print("\(question.title): \(question.message)")
+            switch variables["MACRAR_DEBUG_RARTOOL"] {
+            case "choose": return Answer(button: 0)
+            case "download": return Answer(button: 1)
+            default: return Answer(button: 2)
+            }
+        case .rarToolDownloading:
+            print("\(question.title): \(question.message)")
+            return Answer(button: 0)
         }
     }
 

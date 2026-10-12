@@ -4,7 +4,8 @@ import XCTest
 /// The debug variables answer every question the app asks before it comes up, so the tests and the copies of the app
 /// they start never wait at an alert: MACRAR_DEBUG_CONFIRM prints a report, a page and a question instead, answering
 /// a confirmation yes unprinted, a question with its first button and the file associations Not Now, and prints a
-/// panel's title, answered with MACRAR_DEBUG_CHOOSE's path or cancelled; MACRAR_DEBUG_PASSWORD,
+/// panel's title, answered with MACRAR_DEBUG_CHOOSE's path or cancelled, and the RAR tool's questions, cancelled unless
+/// MACRAR_DEBUG_RARTOOL picks a way; MACRAR_DEBUG_PASSWORD,
 /// MACRAR_DEBUG_PASSWORD_RETRY and MACRAR_DEBUG_OVERWRITE answer their questions with or without it. The update alert's
 /// answers are in LaunchQuestionsTests and UpdateCheckerTests.
 final class DebugAnswersTests: XCTestCase {
@@ -85,15 +86,27 @@ final class DebugAnswersTests: XCTestCase {
         XCTAssertFalse(UserDefaults.standard.bool(forKey: key))
     }
 
-    /// Without RARLAB's rar, the question that walks the user through getting it should print and be answered like the
-    /// others. It reaches the screen instead, with nothing printed; the screen cancels it, so neither the download page
-    /// nor a panel opens here.
-    func testTheRarToolQuestionsTakeTheDebugAnswersIsAKnownIssue() {
-        var reached: [UnseenScreen.Prompt] = []
-        let output = printed { reached = reachingTheScreen { XCTAssertFalse(RarTools.askForTool()) } }
-        XCTExpectFailure("the RAR tool's questions come up even with MACRAR_DEBUG_CONFIRM") {
-            XCTAssertEqual(reached, [])
-            XCTAssertEqual(output, "\(loc.t("rar_tool_required_title")): \(loc.t("rar_tool_required_message"))\n")
+    /// Without RARLAB's rar, its questions print and are cancelled unless MACRAR_DEBUG_RARTOOL picks a way: choose, the
+    /// tool already downloaded, through the panel; or download, the page printed instead of opened, then the tool once
+    /// downloaded, through the panel. With no path to choose nothing is installed, and the questions are told a folder
+    /// that does not exist rather than the app's own. They used to come up.
+    func testTheRarToolQuestionsTakeTheDebugAnswers() {
+        let required = "\(loc.t("rar_tool_required_title")): \(loc.t("rar_tool_required_message"))\n"
+        let waiting = "\(loc.t("rar_tool_wait_title")): \(loc.t("rar_tool_wait_message"))\n"
+        let panel = "choose \(loc.t("rar_tool_panel_title"))\n"
+        let page = "open \(RarTools.downloadPage.absoluteString)\n"
+        let ways: [(way: String?, printed: String)] = [
+            (nil, required), ("choose", required + panel), ("download", required + page + waiting + panel),
+        ]
+        for (way, expected) in ways {
+            var reached: [UnseenScreen.Prompt] = []
+            let output = printed {
+                withEnvironment(way.map { ["MACRAR_DEBUG_RARTOOL": $0] } ?? [:]) {
+                    reached = reachingTheScreen { XCTAssertFalse(RarTools.askForTool(into: "/nonexistent/rar")) }
+                }
+            }
+            XCTAssertEqual(reached, [], way ?? "unanswered")
+            XCTAssertEqual(output, expected, way ?? "unanswered")
         }
     }
 
