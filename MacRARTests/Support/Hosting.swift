@@ -68,6 +68,17 @@ enum Hosting {
         return window.performKeyEquivalent(with: event)
     }
 
+    /// Whether `condition` holds within `timeout`, the run loop turning meanwhile: what SwiftUI bridges into a window
+    /// arrives a few turns later. A static member, so that it is not taken for the test classes' own `eventually`.
+    static func eventually(within timeout: TimeInterval = 2, _ condition: () -> Bool) -> Bool {
+        let deadline = Date(timeIntervalSinceNow: timeout)
+        while !condition() {
+            guard Date() < deadline else { return false }
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.01))
+        }
+        return true
+    }
+
     /// Whether two images have the same size and pixels.
     static func same(_ image: NSBitmapImageRep, _ other: NSBitmapImageRep) -> Bool {
         guard image.pixelsWide == other.pixelsWide, image.pixelsHigh == other.pixelsHigh,
