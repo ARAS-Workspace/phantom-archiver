@@ -2,8 +2,9 @@ import XCTest
 @testable import MacRAR
 
 /// The menu bar and the archive window's context menu as MenuBarTable writes them out, in both languages: every item
-/// in order, its title from the translations, its key and modifiers, and the menus AppKit is told about. The tests
-/// switch the app's own language, so each one puts back the language and the saved choice it found.
+/// in order, its title from the translations, its key and modifiers, and the menus AppKit is told about; and the
+/// pages the Help menu opens. The tests switch the app's own language, so each one puts back the language and the
+/// saved choice it found, and MACRAR_DEBUG_CONFIRM prints a page instead of opening the browser.
 final class MenuBarTests: XCTestCase {
     private var original: LocalizationManager.Language!
     private var saved: Any?
@@ -11,9 +12,11 @@ final class MenuBarTests: XCTestCase {
     override func setUp() {
         original = loc.current
         saved = UserDefaults.standard.object(forKey: LocalizationManager.defaultsKey)
+        setDebugAnswers()
     }
 
     override func tearDown() {
+        clearDebugAnswers()
         loc.current = original
         UserDefaults.standard.set(saved, forKey: LocalizationManager.defaultsKey)
     }
@@ -61,6 +64,25 @@ final class MenuBarTests: XCTestCase {
             let menu = try XCTUnwrap(controller.outline.menu, "\(language)")
             assertInOrder(MenuBarTable.contextMenu, in: menu, text: try strings(language), appName: AppInfo.name,
                           exactly: true, "\(language) context menu")
+        }
+    }
+
+    /// The Help menu opens the README in the app's language and the changelog, on this distribution's repository.
+    /// Adapted from MacRAR 1.4.3, whose menu also opened its releases and a new issue. The items run as AppKit runs
+    /// them.
+    func testTheHelpMenuOpensTheReadmeInTheAppsLanguageAndTheChangelog() throws {
+        let readmes: [LocalizationManager.Language: String] = [.tr: "README_TR.md", .en: "README.md"]
+        for language in languages {
+            loc.current = language
+            let help = try XCTUnwrap(NSApp.helpMenu, "\(language)")
+            let opened = try help.items.map { item in
+                try printed { XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(item.action), to: item.target, from: item), item.title) }
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            XCTAssertEqual(opened, [
+                "open https://github.com/ARAS-Workspace/MacRAR/blob/main/\(readmes[language] ?? "")",
+                "open https://github.com/ARAS-Workspace/MacRAR/blob/main/CHANGELOG",
+            ], "\(language)")
         }
     }
 }
