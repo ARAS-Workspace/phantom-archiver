@@ -45,6 +45,7 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
         window.title = AppInfo.name
         window.minSize = NSSize(width: 560, height: 300)
         window.isReleasedWhenClosed = false
+        UnseenWindows.apply(to: window)
         window.setFrameAutosaveName("ArchiveWindow")
         super.init(window: window)
         window.delegate = self

@@ -41,6 +41,7 @@ final class ProgressPanel: NSWindowController {
                          styleMask: [.titled], backing: .buffered, defer: false)
         window.title = AppInfo.name
         window.isReleasedWhenClosed = false
+        UnseenWindows.apply(to: window)
         super.init(window: window)
         setUpReadout(title: title)
         setUpButtons()

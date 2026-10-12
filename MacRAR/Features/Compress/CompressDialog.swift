@@ -22,6 +22,7 @@ final class CompressDialog: NSWindowController, NSTextFieldDelegate {
                          styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.title = loc.t("compress_title")
         window.isReleasedWhenClosed = false
+        UnseenWindows.apply(to: window)
         super.init(window: window)
         build(itemCount: itemCount)
     }
