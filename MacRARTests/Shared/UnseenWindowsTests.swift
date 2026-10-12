@@ -47,4 +47,19 @@ final class UnseenWindowsTests: XCTestCase {
         XCTAssertTrue(exit.output.contains("alpha 0.0"), exit.output)
         XCTAssertFalse(exit.output.contains("alpha 1.0"), exit.output)
     }
+
+    /// An archive a test opens stays out of the user's Open Recent. The tests had filled it with archives deleted right
+    /// after, which the menu leaves out, so it showed nothing.
+    func testTheArchivesATestOpensStayOutOfOpenRecentIsAKnownIssue() throws {
+        let workspace = try Workspace()
+        let archive = workspace.path("recent.zip")
+        update(archive, workspace.sources, SevenZipBridge.UpdateOptions(format: "zip"))
+        let controller = ArchiveWindowController()
+        controller.open(archive)
+        XCTAssertNotNil(controller.info)
+        let recent = NSDocumentController.shared.recentDocumentURLs.map { $0.resolvingSymlinksInPath().path }
+        XCTExpectFailure("every archive a test opens goes into Open Recent") {
+            XCTAssertFalse(recent.contains(URL(fileURLWithPath: archive).resolvingSymlinksInPath().path), "\(recent)")
+        }
+    }
 }
