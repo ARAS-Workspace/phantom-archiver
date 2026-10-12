@@ -113,7 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ notification: Notification) { TempDirs.cleanupAll() }
 
-    @objc func showPreferences(_ sender: Any?) { PreferencesWindowController.shared.show() }
+    @objc func showSettings(_ sender: Any?) { PreferencesWindowController.shared.show() }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag, !headless { showEmptyWindow() }

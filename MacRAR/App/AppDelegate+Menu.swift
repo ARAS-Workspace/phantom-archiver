@@ -24,10 +24,6 @@ extension AppDelegate {
     @objc func openRecent(_ sender: NSMenuItem) { if let path = sender.representedObject as? String { openArchive(path, reuse: nil) } }
     @objc func clearRecent(_ sender: Any?) { NSDocumentController.shared.clearRecentDocuments(nil) }
 
-    // MARK: Quick Actions
-
-    @objc func installQuickActionsAction(_ sender: Any?) { installQuickActions() }
-
     // MARK: About
 
     @objc func showAbout(_ sender: Any?) {
@@ -79,13 +75,13 @@ extension AppDelegate {
     /// About, updates, Settings, associations and Quick Actions, then hiding and quitting.
     private func appMenu() -> NSMenu {
         let app = NSMenu()
-        app.addItem(withTitle: loc.t("menu_about", AppInfo.name), action: #selector(showAbout(_:)), keyEquivalent: "")
-        app.addItem(withTitle: loc.t("menu_check_for_updates"), action: #selector(checkForUpdates(_:)), keyEquivalent: "")
+        app.addItem(NSMenuItem(.showAbout, title: loc.t("menu_about", AppInfo.name), appTarget: self))
+        app.addItem(NSMenuItem(.checkForUpdates, title: loc.t("menu_check_for_updates"), appTarget: self))
         app.addItem(.separator())
-        app.addItem(withTitle: loc.t("menu_settings"), action: #selector(showPreferences(_:)), keyEquivalent: ",")
+        app.addItem(NSMenuItem(.showSettings, title: loc.t("menu_settings"), keyEquivalent: ",", appTarget: self))
         app.addItem(.separator())
-        app.addItem(withTitle: loc.t("action_file_associations"), action: #selector(showAssociations(_:)), keyEquivalent: "")
-        app.addItem(withTitle: loc.t("menu_install_quick_actions"), action: #selector(installQuickActionsAction(_:)), keyEquivalent: "")
+        app.addItem(NSMenuItem(.showAssociations, title: loc.t("action_file_associations"), appTarget: self))
+        app.addItem(NSMenuItem(.installQuickActions, title: loc.t("menu_install_quick_actions"), appTarget: self))
         app.addItem(.separator())
         app.addItem(withTitle: loc.t("menu_hide_app", AppInfo.name), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         let hideOthers = app.addItem(
@@ -100,40 +96,30 @@ extension AppDelegate {
     /// Opening, creating, extracting, testing and changing archives.
     private func fileMenu() -> NSMenu {
         let file = NSMenu(title: loc.t("menu_file"))
-        file.addItem(
-            withTitle: loc.t("action_open_archive"), action: #selector(ArchiveWindowController.openArchive(_:)), keyEquivalent: "o")
-        file.addItem(withTitle: loc.t("action_new_archive"), action: #selector(ArchiveWindowController.newArchive(_:)), keyEquivalent: "n")
+        file.addItem(NSMenuItem(.openArchive, title: loc.t("action_open_archive"), keyEquivalent: "o", appTarget: self))
+        file.addItem(NSMenuItem(.newArchive, title: loc.t("action_new_archive"), keyEquivalent: "n", appTarget: self))
         let recentItem = file.addItem(withTitle: loc.t("menu_open_recent"), action: nil, keyEquivalent: "")
         let recent = NSMenu(title: loc.t("menu_open_recent"))
         recent.delegate = self
         recentItem.submenu = recent
         file.addItem(.separator())
-        file.addItem(
-            withTitle: loc.t("action_extract_here"), action: #selector(ArchiveWindowController.extractHere(_:)), keyEquivalent: "e")
-        let ef = file.addItem(
-            withTitle: loc.t("action_extract_to_folder"), action: #selector(ArchiveWindowController.extractToFolder(_:)), keyEquivalent: "e"
-        )
+        file.addItem(NSMenuItem(.extractHere, title: loc.t("action_extract_here"), keyEquivalent: "e", appTarget: self))
+        let ef = NSMenuItem(.extractToFolder, title: loc.t("action_extract_to_folder"), keyEquivalent: "e", appTarget: self)
         ef.keyEquivalentModifierMask = [.command, .option]
-        let et = file.addItem(
-            withTitle: loc.t("action_extract_to"), action: #selector(ArchiveWindowController.extractTo(_:)), keyEquivalent: "e")
+        file.addItem(ef)
+        let et = NSMenuItem(.extractTo, title: loc.t("action_extract_to"), keyEquivalent: "e", appTarget: self)
         et.keyEquivalentModifierMask = [.command, .shift]
-        file.addItem(
-            withTitle: loc.t("action_extract_selected_here"), action: #selector(ArchiveWindowController.extractSelectedHere(_:)),
-            keyEquivalent: "")
-        file.addItem(
-            withTitle: loc.t("action_extract_selected_to"), action: #selector(ArchiveWindowController.extractSelectedTo(_:)),
-            keyEquivalent: "")
+        file.addItem(et)
+        file.addItem(NSMenuItem(.extractSelectedHere, title: loc.t("action_extract_selected_here"), appTarget: self))
+        file.addItem(NSMenuItem(.extractSelectedTo, title: loc.t("action_extract_selected_to"), appTarget: self))
         file.addItem(.separator())
-        file.addItem(
-            withTitle: loc.t("action_test_archive"), action: #selector(ArchiveWindowController.testArchive(_:)), keyEquivalent: "t")
-        file.addItem(withTitle: loc.t("action_archive_info"), action: #selector(ArchiveWindowController.showInfo(_:)), keyEquivalent: "i")
+        file.addItem(NSMenuItem(.testArchive, title: loc.t("action_test_archive"), keyEquivalent: "t", appTarget: self))
+        file.addItem(NSMenuItem(.showInfo, title: loc.t("action_archive_info"), keyEquivalent: "i", appTarget: self))
         file.addItem(.separator())
-        let add = file.addItem(
-            withTitle: loc.t("action_add_files"), action: #selector(ArchiveWindowController.addFiles(_:)), keyEquivalent: "a")
+        let add = NSMenuItem(.addFiles, title: loc.t("action_add_files"), keyEquivalent: "a", appTarget: self)
         add.keyEquivalentModifierMask = [.command, .shift]
-        file.addItem(
-            withTitle: loc.t("action_delete_selected"), action: #selector(ArchiveWindowController.deleteSelected(_:)),
-            keyEquivalent: "\u{8}")
+        file.addItem(add)
+        file.addItem(NSMenuItem(.deleteSelected, title: loc.t("action_delete_selected"), keyEquivalent: "\u{8}", appTarget: self))
         file.addItem(.separator())
         file.addItem(withTitle: loc.t("menu_close"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         return file
@@ -156,22 +142,23 @@ extension AppDelegate {
     /// Quick Look, expanding and collapsing the tree, refreshing, and showing the archive in Finder.
     private func viewMenu() -> NSMenu {
         let view = NSMenu(title: loc.t("menu_view"))
-        view.addItem(withTitle: loc.t("action_quick_look"), action: #selector(ArchiveWindowController.quickLook(_:)), keyEquivalent: " ")
-            .keyEquivalentModifierMask = []
+        let ql = NSMenuItem(.quickLook, title: loc.t("action_quick_look"), keyEquivalent: " ", appTarget: self)
+        ql.keyEquivalentModifierMask = []
+        view.addItem(ql)
         view.addItem(.separator())
-        let ea = view.addItem(
-            withTitle: loc.t("action_expand_all"), action: #selector(ArchiveWindowController.expandAll(_:)),
-            keyEquivalent: String(UnicodeScalar(NSRightArrowFunctionKey)!))
+        let ea = NSMenuItem(.expandAll, title: loc.t("action_expand_all"),
+                            keyEquivalent: String(UnicodeScalar(NSRightArrowFunctionKey)!), appTarget: self)
         ea.keyEquivalentModifierMask = [.command, .option]
-        let ca = view.addItem(
-            withTitle: loc.t("action_collapse_all"), action: #selector(ArchiveWindowController.collapseAll(_:)),
-            keyEquivalent: String(UnicodeScalar(NSLeftArrowFunctionKey)!))
+        view.addItem(ea)
+        let ca = NSMenuItem(.collapseAll, title: loc.t("action_collapse_all"),
+                            keyEquivalent: String(UnicodeScalar(NSLeftArrowFunctionKey)!), appTarget: self)
         ca.keyEquivalentModifierMask = [.command, .option]
+        view.addItem(ca)
         view.addItem(.separator())
-        view.addItem(withTitle: loc.t("action_refresh"), action: #selector(ArchiveWindowController.refresh(_:)), keyEquivalent: "r")
-        let rv = view.addItem(
-            withTitle: loc.t("action_show_in_finder"), action: #selector(ArchiveWindowController.revealArchive(_:)), keyEquivalent: "r")
+        view.addItem(NSMenuItem(.refresh, title: loc.t("action_refresh"), keyEquivalent: "r", appTarget: self))
+        let rv = NSMenuItem(.revealArchive, title: loc.t("action_show_in_finder"), keyEquivalent: "r", appTarget: self)
         rv.keyEquivalentModifierMask = [.command, .shift]
+        view.addItem(rv)
         return view
     }
 
@@ -188,8 +175,34 @@ extension AppDelegate {
     /// The README in the app's language and the changelog (Help.swift).
     private func helpMenu() -> NSMenu {
         let help = NSMenu(title: loc.t("menu_help"))
-        help.addItem(withTitle: loc.t("menu_help_app", AppInfo.name), action: #selector(openHelp(_:)), keyEquivalent: "?")
-        help.addItem(withTitle: loc.t("menu_release_notes"), action: #selector(openReleaseNotes(_:)), keyEquivalent: "")
+        help.addItem(NSMenuItem(.openHelp, title: loc.t("menu_help_app", AppInfo.name), keyEquivalent: "?", appTarget: self))
+        help.addItem(NSMenuItem(.openReleaseNotes, title: loc.t("menu_release_notes"), appTarget: self))
         return help
+    }
+}
+
+/// The app delegate answers the app's commands, sent to it from the menu bar; a window's command reaches it only
+/// when no archive window is in front, and it refuses it, so the item stays disabled.
+extension AppDelegate: CommandResponder, NSMenuItemValidation {
+    @objc func performCommand(_ sender: Any?) { performCommand(from: sender) }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool { canPerformCommand(of: item) }
+
+    func canPerform(_ command: Command) -> Bool { command.scope == .app }
+
+    func perform(_ command: Command) {
+        switch command {
+        case .showAbout: showAbout(nil)
+        case .checkForUpdates: checkForUpdates(nil)
+        case .showSettings: showSettings(nil)
+        case .showAssociations: showAssociations(nil)
+        case .installQuickActions: installQuickActions()
+        case .openHelp: openHelp(nil)
+        case .openReleaseNotes: openReleaseNotes(nil)
+        case .openArchive, .newArchive, .extractHere, .extractToFolder, .extractTo, .extractSelectedHere, .extractSelectedTo,
+             .testArchive, .showInfo, .addFiles, .deleteSelected, .openSelected, .quickLook, .expandAll, .collapseAll, .refresh,
+             .revealArchive:
+            break
+        }
     }
 }
