@@ -25,6 +25,8 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
     // Drag-to-Finder session (the question is asked once, the items are extracted in one go)
     var dragNodes: [Node] = []
     var dragDecision: Bool?
+    /// What to do with the dragged items already at the destination, asked with the drag's first promise.
+    var dragOverwrite: Dialogs.OverwriteMode?
     var dragTempDir: String?
     var dragExtracted = false
     var dragExtractOK = false

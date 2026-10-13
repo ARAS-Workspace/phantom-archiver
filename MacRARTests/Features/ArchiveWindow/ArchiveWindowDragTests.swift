@@ -182,20 +182,45 @@ final class ArchiveWindowDragTests: XCTestCase {
         }
     }
 
-    /// An item already at the destination is asked about before anything replaces it, and left as it is when the
-    /// answer is Cancel. It was replaced without a word: a 3-byte a.txt by the archive's, and a folder of the same name
-    /// with a file the archive does not have, file and all.
-    func testAnItemAlreadyThereIsAskedAboutIsAKnownIssue() throws {
-        let controller = try opened()
+    /// A destination holding a.txt (3 B) and a folder dir with old.txt in it, which the archive does not have.
+    private func crowded() throws -> URL {
         let destination = try folder()
         try Data("old".utf8).write(to: destination.appendingPathComponent("a.txt"))
         try FileManager.default.createDirectory(at: destination.appendingPathComponent("dir"), withIntermediateDirectories: true)
         try Data("old".utf8).write(to: destination.appendingPathComponent("dir/old.txt"))
+        return destination
+    }
+
+    /// Items already at the destination are asked about once, together, before anything is extracted, and Cancel
+    /// leaves the destination as it was. They were replaced without a word: the 3-byte a.txt by the archive's, and the
+    /// folder dir together with old.txt.
+    func testItemsAlreadyThereAreAskedAboutOnce() throws {
+        let controller = try opened()
+        let destination = try crowded()
         let prompter = Answering(overwrite: .cancel)
-        _ = try drag(["a.txt", "dir"], from: controller, to: destination, answering: prompter)
-        XCTExpectFailure("the destination is replaced without a question") {
-            XCTAssertEqual(prompter.asked.filter { $0.hasPrefix("overwrite") }, ["overwrite [\"a.txt\", \"dir\"]"])
-            XCTAssertEqual(contents(destination), ["a.txt 3", "dir/", "dir/old.txt 3"])
+        let results = try drag(["a.txt", "dir", "dir/c.txt"], from: controller, to: destination, answering: prompter)
+        let cancelled = "\(CocoaError.Code.userCancelled.rawValue)"
+        XCTAssertEqual(results, ["a.txt": cancelled, "dir": cancelled, "dir/c.txt": cancelled])
+        XCTAssertEqual(prompter.asked, [loc.t("drag_extract_confirm_multiple", 3, destination.lastPathComponent),
+                                        "overwrite [\"a.txt\", \"dir\"]"])
+        XCTAssertEqual(Set(contents(destination)), ["a.txt 3", "dir/", "dir/old.txt 3"])
+    }
+
+    /// Replace puts the archive's items in place of those there, as Finder's Replace does; Keep Both puts them beside
+    /// under a new name; Skip leaves those there alone. An item not there arrives whatever the answer.
+    func testReplaceKeepBothAndSkip() throws {
+        let controller = try opened()
+        let expected: [(Dialogs.OverwriteMode, Set<String>)] = [
+            (.overwrite, ["a.txt 100", "c.txt 300", "dir/", "dir/b.txt 200", "dir/c.txt 300"]),
+            (.rename, ["a.txt 3", "a 2.txt 100", "c.txt 300", "dir/", "dir/old.txt 3", "dir 2/", "dir 2/b.txt 200", "dir 2/c.txt 300"]),
+            (.skip, ["a.txt 3", "c.txt 300", "dir/", "dir/old.txt 3"]),
+        ]
+        for (answer, after) in expected {
+            let destination = try crowded()
+            let prompter = Answering(overwrite: answer)
+            let results = try drag(["a.txt", "dir", "dir/c.txt"], from: controller, to: destination, answering: prompter)
+            XCTAssertEqual(results, ["a.txt": "ok", "dir": "ok", "dir/c.txt": "ok"], "\(answer)")
+            XCTAssertEqual(Set(contents(destination)), after, "\(answer)")
         }
     }
 }
