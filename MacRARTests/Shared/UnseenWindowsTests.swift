@@ -60,4 +60,24 @@ final class UnseenWindowsTests: XCTestCase {
         let recent = NSDocumentController.shared.recentDocumentURLs.map { $0.resolvingSymlinksInPath().path }
         XCTAssertFalse(recent.contains(URL(fileURLWithPath: archive).resolvingSymlinksInPath().path), "\(recent)")
     }
+
+    /// An archive window a test opens leaves the frame, columns and sort order the user's windows saved as they were.
+    /// AppKit saves them in the app's own defaults under the window's and the outline's autosave names, and an archive
+    /// window comes up taller than the frame it restores, so every test that opened one rewrote the user's saved frame
+    /// (measured: 990 × 1187 became 990 × 1202 in one run). The test puts the keys back.
+    func testTheWindowsATestOpensLeaveTheSavedWindowStateAsItWasIsAKnownIssue() throws {
+        let keys = ["NSWindow Frame ArchiveWindow", "NSTableView Sort Ordering v2 ArchiveOutline",
+                    "NSTableView Columns v3 ArchiveOutline", "NSTableView Supports v2 ArchiveOutline"]
+        let domain = try XCTUnwrap(Bundle.main.bundleIdentifier)
+        let before = UserDefaults.standard.persistentDomain(forName: domain) ?? [:]
+        defer { for key in keys { UserDefaults.standard.set(before[key], forKey: key) } }
+        let controller = ArchiveWindowController()
+        controller.showWindow(nil)
+        controller.outline.sortDescriptors = [NSSortDescriptor(key: "size", ascending: false)]
+        controller.close()
+        let after = UserDefaults.standard.persistentDomain(forName: domain) ?? [:]
+        XCTExpectFailure("AppKit saves a test's archive windows in the user's defaults, and each one grows") {
+            for key in keys { XCTAssertEqual(after[key] as? NSObject, before[key] as? NSObject, key) }
+        }
+    }
 }
