@@ -37,7 +37,7 @@ final class SettingsWindowTests: XCTestCase {
         let tool = RarToolService(isInstalled: { [unowned self] in version != nil }, version: { [unowned self] in version },
                                   install: { [unowned self] in installs += 1; version = "7.23" },
                                   remove: { [unowned self] in version = nil })
-        return SettingsModel(store: store, localization: manager, tool: tool, showAssociations: { [unowned self] in associations += 1 })
+        return SettingsModel(store: store, tool: tool, showAssociations: { [unowned self] in associations += 1 })
     }
 
     /// A Settings window up and unseen, its accessibility tree woken.

@@ -14,8 +14,9 @@ struct RarToolService {
 }
 
 /// What Settings shows and changes: the defaults Quick Compress and Create Archive start from, what happens after an
-/// operation, the update check, the language, the RAR tool and the file associations. The settings go to the store it
-/// is given and the language to the manager it is given: the app's own for the user, their own for tests and previews.
+/// operation, the update check, the RAR tool and the file associations. The settings go to the store it is given: the
+/// app's own for the user, a suite of their own for tests and previews. The language is the view's, set on the
+/// language manager it is drawn with.
 @MainActor
 @Observable
 final class SettingsModel: HostedModel {
@@ -30,17 +31,15 @@ final class SettingsModel: HostedModel {
     private(set) var rarVersion: String?
     private(set) var rarInstalled: Bool
     @ObservationIgnored private let store: PrefsStore
-    @ObservationIgnored private let localization: LocalizationManager
     @ObservationIgnored private let tool: RarToolService
     @ObservationIgnored private let showAssociations: () -> Void
     /// While the settings are read again, nothing is saved: a format the store works out, RAR 5 when the tool is
     /// there and ZIP otherwise, stays worked out instead of being saved as chosen.
     @ObservationIgnored private var reloading = false
 
-    init(store: PrefsStore = Prefs.store, localization: LocalizationManager = loc, tool: RarToolService = .installed,
+    init(store: PrefsStore = Prefs.store, tool: RarToolService = .installed,
          showAssociations: @escaping () -> Void = { Associations.show() }) {
         self.store = store
-        self.localization = localization
         self.tool = tool
         self.showAssociations = showAssociations
         defaultFormat = store.defaultFormat
@@ -52,12 +51,6 @@ final class SettingsModel: HostedModel {
         checkUpdates = store.checkUpdates
         rarVersion = tool.version()
         rarInstalled = tool.isInstalled()
-    }
-
-    /// The language chosen applies at once: the manager saves it and every window and menu follows.
-    var language: LocalizationManager.Language {
-        get { localization.current }
-        set { localization.current = newValue }
     }
 
     /// Reads everything again, as the window does each time it is shown: the settings may have changed elsewhere, by

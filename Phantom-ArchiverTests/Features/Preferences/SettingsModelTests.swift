@@ -2,8 +2,7 @@ import XCTest
 @testable import PhantomArchiver
 
 /// Settings without its window: each setting read from the store and saved as it changes, read again without being
-/// saved, the language given to its manager, the RAR tool's row and the file associations, all on a store, a language
-/// manager and a RAR tool of the class's own.
+/// saved, the RAR tool's row and the file associations, all on a store and a RAR tool of the class's own.
 @MainActor
 final class SettingsModelTests: XCTestCase {
     /// A RAR tool that is only a flag and a version.
@@ -37,9 +36,8 @@ final class SettingsModelTests: XCTestCase {
         tool = nil
     }
 
-    private func model(_ language: LocalizationManager.Language = .en, associations: @escaping () -> Void = {}) -> SettingsModel {
-        SettingsModel(store: store, localization: LocalizationManager.preview(language, defaults: defaults), tool: tool.service,
-                      showAssociations: associations)
+    private func model(associations: @escaping () -> Void = {}) -> SettingsModel {
+        SettingsModel(store: store, tool: tool.service, showAssociations: associations)
     }
 
     func testItReadsTheStore() {
@@ -90,16 +88,6 @@ final class SettingsModelTests: XCTestCase {
         tool.version = nil
         model.reload()
         XCTAssertEqual(model.defaultFormat, .zip)
-    }
-
-    /// The language goes to the model's manager, which saves it in its own defaults; the app's stays as it was.
-    func testTheLanguageGoesToItsManager() {
-        let app = loc.current
-        let model = model(.en)
-        model.language = .tr
-        XCTAssertEqual(model.language, .tr)
-        XCTAssertEqual(defaults.string(forKey: LocalizationManager.defaultsKey), "tr")
-        XCTAssertEqual(loc.current, app)
     }
 
     /// Without a tool the row offers to install one; installed, it names its version and offers to remove it.
