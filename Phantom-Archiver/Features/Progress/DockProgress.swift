@@ -8,7 +8,8 @@ import Observation
 @MainActor
 enum DockProgress {
     struct State: Equatable {
-        /// Rounded to a hundredth, so that the Dock is drawn again only when the bar moves
+        /// Rounded down to a hundredth, as the window reads it: the bar is full only once all is done, and the Dock is
+        /// drawn again only when it moves
         let fraction: Double
         let operations: Int
 
@@ -50,7 +51,7 @@ enum DockProgress {
             let reported = operations.compactMap(\.fraction)
             fraction = reported.isEmpty ? 0 : reported.reduce(0, +) / Double(reported.count)
         }
-        return State(fraction: (fraction * 100).rounded() / 100, operations: operations.count)
+        return State(fraction: Double(OperationProgress.percent(fraction)) / 100, operations: operations.count)
     }
 
     /// Draws the state, and again whenever it changes: an operation moving, starting or ending.

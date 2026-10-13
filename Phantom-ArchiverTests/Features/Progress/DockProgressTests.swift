@@ -66,8 +66,7 @@ final class DockProgressTests: XCTestCase {
 
     /// The bar is full only once every operation is done, and reads as the window does, down to the hundredth: 99.5%
     /// filled the bar.
-    func testTheBarIsFullOnlyWhenEveryOperationIsDoneIsAKnownIssue() {
-        XCTExpectFailure("the bar is rounded to the nearest hundredth")
+    func testTheBarIsFullOnlyWhenEveryOperationIsDone() {
         let nearly = operation()
         nearly.reached(done: 995, of: 1000)
         XCTAssertEqual(DockProgress.state(of: [nearly]), state(0.99, 1))

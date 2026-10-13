@@ -82,12 +82,18 @@ final class OperationProgress: HostedModel {
     func detail(_ loc: LocalizationManager) -> String {
         guard let fraction else { return "" }
         var text = size.map { loc.t("progress_size_of", Fmt.size(Int64($0.done)), Fmt.size(Int64($0.total))) }
-            ?? loc.t("progress_percent", Int(fraction * 100))
+            ?? loc.t("progress_percent", Self.percent(fraction))
         let elapsed = now().timeIntervalSince(started)
-        guard fraction >= 0.02, fraction < 1, elapsed > 2 else { return text }
+        guard fraction >= 0.02, elapsed > 2 else { return text }
         let left = elapsed * (1 - fraction) / fraction
         if left.rounded() >= 1 { text += " · " + loc.t("progress_left", Self.duration(left, loc)) }
         return text
+    }
+
+    /// The whole percentage `fraction` has reached, never rounded up: 99.9% is 99. The margin keeps a percentage that
+    /// floating point leaves just under a whole one, as 0.29 × 100 = 28.999…, at that whole one.
+    static func percent(_ fraction: Double) -> Int {
+        Int((fraction * 100 + 1e-9).rounded(.down))
     }
 
     static func duration(_ interval: TimeInterval, _ loc: LocalizationManager) -> String {

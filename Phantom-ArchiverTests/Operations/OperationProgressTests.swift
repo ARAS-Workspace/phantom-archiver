@@ -116,8 +116,7 @@ final class OperationProgressTests: XCTestCase {
     }
 
     /// Every percentage rar prints reads as printed: 0.29 × 100 is 28.999… in floating point, and the window read 28%.
-    func testEveryPercentageRarPrintsReadsAsPrintedIsAKnownIssue() {
-        XCTExpectFailure("29%, 57% and 58% read one less")
+    func testEveryPercentageRarPrintsReadsAsPrinted() {
         var misread: [Int] = []
         for percent in 0...100 {
             let progress = progress()
@@ -125,6 +124,16 @@ final class OperationProgressTests: XCTestCase {
             if progress.detail(loc) != loc.t("progress_percent", percent) { misread.append(percent) }
         }
         XCTAssertEqual(misread, [])
+    }
+
+    /// A percentage is rounded down, so 100% means done, while one that floating point leaves just under a whole one
+    /// stays at it.
+    func testThePercentageIsRoundedDownWithAMargin() {
+        XCTAssertEqual(OperationProgress.percent(0.999), 99)
+        XCTAssertEqual(OperationProgress.percent(2_999_999_999.0 / 3_000_000_000), 99)
+        XCTAssertEqual(OperationProgress.percent(0.29), 29)
+        XCTAssertEqual(OperationProgress.percent(1), 100)
+        XCTAssertEqual(OperationProgress.percent(0), 0)
     }
 
     func testCancelStopsTheOperationOnce() {
