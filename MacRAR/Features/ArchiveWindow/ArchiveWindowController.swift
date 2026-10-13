@@ -295,9 +295,7 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
         if info.headersEncrypted, !det.contains("encrypted headers") { det += ", encrypted headers" }
         det = det.replacingOccurrences(of: "encrypted headers", with: loc.t("status_flag_encrypted_headers"))
             .replacingOccurrences(of: "solid", with: loc.t("status_flag_solid"))
-            .replacingOccurrences(of: "recovery record", with: loc.t("status_flag_recovery_record"))
             .replacingOccurrences(of: "volume", with: loc.t("status_flag_volume"))
-            .replacingOccurrences(of: "lock", with: loc.t("status_flag_locked"))
         if info.hasEncryptedFiles && !info.headersEncrypted { det += loc.t("status_flag_encrypted_files") }
         parts.append(det)
         statusLabel.stringValue = parts.joined(separator: "   •   ")
