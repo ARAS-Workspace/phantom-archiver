@@ -38,7 +38,11 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
     static let crcCol = NSUserInterfaceItemIdentifier("crc")
     static let lockCol = NSUserInterfaceItemIdentifier("lock")
 
-    init() {
+    /// The name AppKit saves the archive windows' frame under, in the app's defaults.
+    static let frameName = "ArchiveWindow"
+
+    /// `savedFrame` is a frame as AppKit writes one, which a test gives in place of the one the user's windows saved.
+    init(savedFrame: NSWindow.PersistableFrameDescriptor? = nil) {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 560),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable],
                          backing: .buffered, defer: false)
@@ -46,18 +50,30 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
         window.minSize = NSSize(width: 560, height: 300)
         window.isReleasedWhenClosed = false
         UnseenWindows.apply(to: window)
-        // A test run leaves the frame, columns, sort order and toolbar the user's windows saved as they were
-        if !UnseenWindows.isOn { window.setFrameAutosaveName("ArchiveWindow") }
         super.init(window: window)
         window.delegate = self
         buildUI()
         buildToolbar()
         applyLanguage()
-        window.center()
+        place(savedFrame: savedFrame)
         NotificationCenter.default.addObserver(
             self, selector: #selector(languageDidChange), name: LocalizationManager.didChange, object: loc)
     }
     required init?(coder: NSCoder) { fatalError() }
+
+    /// Puts the window where the user's archive windows saved their frame, or in the middle when none is saved, and
+    /// one step down and right of the archive window in front when one is up. It takes the saved frame once it has its
+    /// toolbar: given it before, the toolbar made the window taller every time it opened. A test run leaves the frame,
+    /// columns, sort order and toolbar the user's windows saved as they were (MACRAR_DEBUG_UNSEEN).
+    private func place(savedFrame: NSWindow.PersistableFrameDescriptor?) {
+        guard let window else { return }
+        let front = NSApp.orderedWindows.first { $0 !== window && $0.isVisible && $0.windowController is ArchiveWindowController }
+        let saved = savedFrame ?? (UnseenWindows.isOn ? nil : UserDefaults.standard.string(forKey: "NSWindow Frame \(Self.frameName)"))
+        if let saved { window.setFrame(from: saved) } else { window.center() }
+        // The first archive window up takes the name and saves its frame from then on
+        if !UnseenWindows.isOn { window.setFrameAutosaveName(Self.frameName) }
+        if let front { window.setFrameTopLeftPoint(window.cascadeTopLeft(from: NSPoint(x: front.frame.minX, y: front.frame.maxY))) }
+    }
 
     // MARK: UI
 
@@ -122,6 +138,7 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
             column.sortDescriptorPrototype = NSSortDescriptor(key: column.identifier.rawValue, ascending: true)
         }
         outline.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
+        // A test run leaves the columns and sort order the user's windows saved as they were
         if !UnseenWindows.isOn {
             outline.autosaveName = "ArchiveOutline"
             outline.autosaveTableColumns = true
