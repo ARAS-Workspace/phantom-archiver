@@ -1,0 +1,116 @@
+import XCTest
+@testable import PhantomArchiver
+
+/// What an operation shows while it runs, on a clock of the test's own: "Preparing…" until it reaches an item, the size
+/// done of the total from the 7-Zip library or rar's percentage, the time left once it has run 2 s and come 2% of the
+/// way, each item logged once, and Cancel acting once. Each test puts back the language it found.
+@MainActor
+final class OperationProgressTests: XCTestCase {
+    private var language: LocalizationManager.Language!
+    private var savedLanguage: Any?
+    private var clock = Date(timeIntervalSince1970: 1_000_000)
+
+    override func setUp() {
+        language = loc.current
+        savedLanguage = UserDefaults.standard.object(forKey: LocalizationManager.defaultsKey)
+        loc.current = .en
+    }
+
+    override func tearDown() {
+        loc.current = language
+        UserDefaults.standard.set(savedLanguage, forKey: LocalizationManager.defaultsKey)
+    }
+
+    private func progress() -> OperationProgress {
+        OperationProgress(title: "Extracting a.zip", archive: "/tmp/a.zip") { [unowned self] in clock }
+    }
+
+    private func pass(_ seconds: TimeInterval) { clock += seconds }
+
+    private func sizeOf(_ done: Int64, _ total: Int64) -> String {
+        loc.t("progress_size_of", Fmt.size(done), Fmt.size(total))
+    }
+
+    private func left(_ seconds: TimeInterval) -> String { " · " + loc.t("progress_left", OperationProgress.duration(seconds)) }
+
+    func testBeforeAnyProgressItPrepares() {
+        let progress = progress()
+        XCTAssertEqual(progress.status, loc.t("progress_preparing"))
+        XCTAssertEqual(progress.detail, "")
+        XCTAssertNil(progress.fraction)
+        XCTAssertEqual(progress.log, [])
+    }
+
+    func testEachItemIsShownAndLoggedOnce() {
+        let progress = progress()
+        for item in ["a.txt", "a.txt", "dir/b.txt", "a.txt"] { progress.reached(item: item) }
+        XCTAssertEqual(progress.status, "a.txt")
+        XCTAssertEqual(progress.log, ["a.txt", "dir/b.txt", "a.txt"])
+    }
+
+    /// The 7-Zip library counts bytes: the size done of the total, then the time left once 2 s have passed and 2% is
+    /// done, worked out from the pace so far; none at the end, and a total of 0 says nothing.
+    func testTheSizeDoneAndTheTimeLeft() {
+        let progress = progress()
+        progress.reached(done: 0, of: 0)
+        XCTAssertNil(progress.fraction)
+        pass(1)
+        progress.reached(done: 500, of: 1000)
+        XCTAssertEqual(progress.fraction, 0.5)
+        XCTAssertEqual(progress.size, OperationProgress.Size(done: 500, total: 1000))
+        XCTAssertEqual(progress.detail, sizeOf(500, 1000), "a time left before 2 s")
+        pass(3)
+        XCTAssertEqual(progress.detail, sizeOf(500, 1000) + left(4))
+        progress.reached(done: 10, of: 1000)
+        XCTAssertEqual(progress.detail, sizeOf(10, 1000), "a time left before 2%")
+        progress.reached(done: 20, of: 1000)
+        XCTAssertEqual(progress.detail, sizeOf(20, 1000) + left(196))
+        progress.reached(done: 1500, of: 1000)
+        XCTAssertEqual(progress.fraction, 1)
+        XCTAssertEqual(progress.detail, sizeOf(1000, 1000), "a time left at the end")
+    }
+
+    /// rar prints a percentage alone, kept between 0 and 100.
+    func testRarGivesAPercentage() {
+        let progress = progress()
+        progress.reached(percent: 42)
+        XCTAssertNil(progress.size)
+        XCTAssertEqual(progress.detail, loc.t("progress_percent", 42))
+        pass(10)
+        XCTAssertEqual(progress.detail, loc.t("progress_percent", 42) + left(10 * 0.58 / 0.42))
+        progress.reached(percent: 150)
+        XCTAssertEqual(progress.fraction, 1)
+        progress.reached(percent: -5)
+        XCTAssertEqual(progress.fraction, 0)
+    }
+
+    func testCancelStopsTheOperationOnce() {
+        let progress = progress()
+        var stopped = 0
+        progress.onCancel = { stopped += 1 }
+        progress.reached(item: "a.txt")
+        progress.cancel()
+        progress.cancel()
+        XCTAssertEqual(stopped, 1)
+        XCTAssertTrue(progress.isCancelling)
+        XCTAssertEqual(progress.status, loc.t("progress_cancelling"))
+    }
+
+    func testDurationsAreRoundedToTheirUnits() {
+        XCTAssertEqual(OperationProgress.duration(59.4), loc.t("duration_seconds", 59))
+        XCTAssertEqual(OperationProgress.duration(59.6), loc.t("duration_minutes_seconds", 1, 0))
+        XCTAssertEqual(OperationProgress.duration(3599), loc.t("duration_minutes_seconds", 59, 59))
+        XCTAssertEqual(OperationProgress.duration(3600 + 125), loc.t("duration_hours_minutes", 1, 2))
+    }
+
+    /// The texts are read in the app's language when they are drawn, so a window open during a switch follows it.
+    func testTheTextsFollowTheLanguage() {
+        let progress = progress()
+        progress.reached(percent: 42)
+        let english = (progress.status, progress.detail)
+        loc.current = .tr
+        XCTAssertEqual(progress.status, loc.t("progress_preparing"))
+        XCTAssertNotEqual(progress.status, english.0)
+        XCTAssertNotEqual(progress.detail, english.1)
+    }
+}

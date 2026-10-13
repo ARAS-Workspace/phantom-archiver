@@ -174,11 +174,13 @@ final class SevenZipBridgeTests: XCTestCase {
 
     func testProgressAndItemsReachTheMainQueue() throws {
         let job = SevenZipBridge.Job()
-        var fractions: [Double] = []
+        var counted: [UInt64] = []
+        var totals: Set<UInt64> = []
         var items: [String] = []
-        job.onProgress = { fraction in
+        job.onProgress = { bytes, total in
             XCTAssertTrue(Thread.isMainThread)
-            fractions.append(fraction)
+            counted.append(bytes)
+            totals.insert(total)
         }
         job.onItem = { items.append($0) }
         let done = expectation(description: "finished")
@@ -186,8 +188,11 @@ final class SevenZipBridgeTests: XCTestCase {
             done.fulfill()
         }
         wait(for: [done], timeout: 60)
-        XCTAssertFalse(fractions.isEmpty)
-        XCTAssertEqual(fractions, fractions.sorted())
+        XCTAssertFalse(counted.isEmpty)
+        XCTAssertEqual(counted, counted.sorted())
+        XCTAssertEqual(totals.count, 1, "the total changed: \(totals)")
+        XCTAssertTrue(counted.allSatisfy { $0 <= totals.first ?? 0 })
+        XCTAssertLessThan(counted.first ?? 0, totals.first ?? 0, "the first report is the whole")
         XCTAssertTrue(items.contains { $0.hasSuffix("b.bin") }, "\(items)")
     }
 }

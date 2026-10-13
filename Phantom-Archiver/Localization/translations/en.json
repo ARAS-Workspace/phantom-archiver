@@ -121,6 +121,8 @@
   "progress_percent": "%d%%",
   "progress_remaining_elapsed": "  •  remaining ~%@  •  elapsed %@",
   "progress_elapsed": "  •  elapsed %@",
+  "progress_size_of": "%@ of %@",
+  "progress_left": "about %@ left",
   "duration_seconds": "%ds",
   "duration_minutes_seconds": "%dm %ds",
   "duration_hours_minutes": "%dh %dm",

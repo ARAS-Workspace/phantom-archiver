@@ -121,6 +121,8 @@
   "progress_percent": "%%%d",
   "progress_remaining_elapsed": "  •  kalan ~%@  •  geçen %@",
   "progress_elapsed": "  •  geçen %@",
+  "progress_size_of": "%@ / %@",
+  "progress_left": "yaklaşık %@ kaldı",
   "duration_seconds": "%d sn",
   "duration_minutes_seconds": "%d dk %d sn",
   "duration_hours_minutes": "%d sa %d dk",

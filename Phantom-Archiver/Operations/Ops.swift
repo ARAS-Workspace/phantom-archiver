@@ -11,7 +11,7 @@ enum Ops {
         let panel = ProgressPanel(title: title)
         let job = SevenZipBridge.Job()
         job.onItem = { panel.setFile($0) }
-        job.onProgress = { panel.setFraction($0) }
+        job.onProgress = { done, total in panel.setFraction(Double(done) / Double(total)) }
         panel.onCancel = { job.cancel() }
         panel.show(on: host)
         job.start(operation) { outcome in

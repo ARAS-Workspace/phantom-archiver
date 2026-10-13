@@ -149,9 +149,10 @@ enum SevenZipBridge {
 
     // MARK: - Job
 
-    /// Runs one operation off the main thread; progress, items and the outcome arrive on the main queue.
+    /// Runs one operation off the main thread; progress, items and the outcome arrive on the main queue. Progress is
+    /// the bytes done of the total, as 7-Zip counts them, at most once for each thousandth of the way.
     final class Job {
-        var onProgress: ((Double) -> Void)?
+        var onProgress: ((_ done: UInt64, _ total: UInt64) -> Void)?
         var onItem: ((String) -> Void)?
 
         private let lock = NSLock()
@@ -228,7 +229,7 @@ enum SevenZipBridge {
             let permille = Int(min(1000, completed * 1000 / total))
             if permille != lastPermille, let onProgress {
                 lastPermille = permille
-                DispatchQueue.main.async { onProgress(Double(permille) / 1000) }
+                DispatchQueue.main.async { onProgress(completed, total) }
             }
             return stop
         }
