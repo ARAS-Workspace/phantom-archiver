@@ -46,7 +46,8 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
         window.minSize = NSSize(width: 560, height: 300)
         window.isReleasedWhenClosed = false
         UnseenWindows.apply(to: window)
-        window.setFrameAutosaveName("ArchiveWindow")
+        // A test run leaves the frame, columns, sort order and toolbar the user's windows saved as they were
+        if !UnseenWindows.isOn { window.setFrameAutosaveName("ArchiveWindow") }
         super.init(window: window)
         window.delegate = self
         buildUI()
@@ -121,8 +122,10 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
             column.sortDescriptorPrototype = NSSortDescriptor(key: column.identifier.rawValue, ascending: true)
         }
         outline.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
-        outline.autosaveName = "ArchiveOutline"
-        outline.autosaveTableColumns = true
+        if !UnseenWindows.isOn {
+            outline.autosaveName = "ArchiveOutline"
+            outline.autosaveTableColumns = true
+        }
         outline.onReturn = { [weak self] in self?.openSelected(nil) }
         outline.onSpace = { [weak self] in self?.quickLook(nil) }
         outline.outlineTableColumn = outline.tableColumns[0]
@@ -196,7 +199,7 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
         tb.delegate = self
         tb.displayMode = .iconAndLabel
         tb.allowsUserCustomization = true
-        tb.autosavesConfiguration = true
+        tb.autosavesConfiguration = !UnseenWindows.isOn
         window?.toolbar = tb
         window?.toolbarStyle = .expanded
     }

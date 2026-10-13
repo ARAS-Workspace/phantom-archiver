@@ -3,34 +3,27 @@ import XCTest
 
 /// What an archive window shows as the user browses it: the tree sorted by any column, folders first, in either
 /// direction and all the way down; the filter's flat list of matching paths; and the status line for no archive, an
-/// archive, a filter and a selection, with the archive's flags in the app's language. The windows are never shown.
-/// AppKit saves a window's frame, columns and sort order in the app's defaults as they change, so each test puts back
-/// the ones it found, and the language with them.
+/// archive, a filter and a selection, with the archive's flags in the app's language. The windows are never shown, and
+/// the test run keeps AppKit from saving their frames, columns and sort order (MACRAR_DEBUG_UNSEEN); each test puts
+/// back the language it found.
 final class ArchiveWindowBrowsingTests: XCTestCase {
-    private static let savedKeys = [
-        "NSWindow Frame ArchiveWindow", "NSTableView Sort Ordering v2 ArchiveOutline", "NSTableView Columns v3 ArchiveOutline",
-        "NSTableView Supports v2 ArchiveOutline", LocalizationManager.defaultsKey,
-    ]
     private var workspace: Workspace!
-    private var saved: [String: Any] = [:]
     private var language: LocalizationManager.Language!
+    private var savedLanguage: Any?
 
     override func setUpWithError() throws {
         workspace = try Workspace()
-        saved = [:]
-        for key in Self.savedKeys { saved[key] = UserDefaults.standard.persistentDomain(forName: Self.domain)?[key] }
         language = loc.current
+        savedLanguage = UserDefaults.standard.object(forKey: LocalizationManager.defaultsKey)
         setDebugAnswers()
     }
 
     override func tearDown() {
         clearDebugAnswers()
         loc.current = language
-        for key in Self.savedKeys { UserDefaults.standard.set(saved[key], forKey: key) }
+        UserDefaults.standard.set(savedLanguage, forKey: LocalizationManager.defaultsKey)
         workspace = nil
     }
-
-    private static var domain: String { Bundle.main.bundleIdentifier ?? "" }
 
     // MARK: Archives
 
