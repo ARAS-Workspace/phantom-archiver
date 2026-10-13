@@ -2,7 +2,8 @@ import XCTest
 @testable import MacRAR
 
 /// The Create Archive dialog names the file that will be written: rar writes a self-extracting archive as .sfx, so the
-/// path field follows the SFX box as well as the format.
+/// path field follows the SFX box as well as the format. Left with Esc or its close button, it creates nothing. Create
+/// is not pressed here: it saves the choices in the user's settings.
 final class CompressDialogTests: XCTestCase {
     func testArchiveNameFollowsTheFormatAndSfx() {
         XCTAssertEqual(CompressOptions.archivePath("/a/x.rar", format: .rar5, sfx: true), "/a/x.sfx")
@@ -71,5 +72,32 @@ final class CompressDialogTests: XCTestCase {
             XCTAssertEqual(printed { browse.performClick(nil) }, "choose \(loc.t("compress_save_panel_title"))\n")
         }
         XCTAssertEqual(path.stringValue, "/b/çıktı.zip")
+    }
+
+    /// Runs a Create Archive window modally, unseen, with `action` done to it once it is up: what it returned, if the
+    /// run ended by itself.
+    @MainActor
+    private func leave(by action: @escaping @MainActor (NSWindow) -> Void) -> CompressOptions?? {
+        let dialog = CompressDialog(options: CompressOptions(archivePath: NSTemporaryDirectory() + "unwritten.zip"), itemCount: 1)
+        defer { dialog.close() }
+        var returned: CompressOptions??
+        Hosting.whileModal(action, run: { returned = .some(dialog.run()) })
+        return returned
+    }
+
+    @MainActor
+    func testEscCancels() {
+        let returned = leave { _ = Hosting.press(.escape, in: $0) }
+        XCTAssertEqual(returned.map { $0 == nil }, true)
+    }
+
+    /// The close button cancels, as Esc does. It took the window off the screen and left the app in its modal run,
+    /// with no window to answer.
+    @MainActor
+    func testTheCloseButtonCancelsIsAKnownIssue() {
+        XCTExpectFailure("the window goes and the modal run goes on") {
+            let returned = leave { $0.performClose(nil) }
+            XCTAssertEqual(returned.map { $0 == nil }, true)
+        }
     }
 }
