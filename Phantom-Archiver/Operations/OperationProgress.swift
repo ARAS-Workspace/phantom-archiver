@@ -77,15 +77,16 @@ final class OperationProgress: HostedModel {
     }
 
     /// The size done of the total, or the percentage where the size is unknown, and the time left once the operation
-    /// has run 2 s and come 2% of the way: "1.2 GB of 2.9 GB · about 1m 5s left". Empty before it says how far it is.
+    /// has run 2 s and come 2% of the way, while it is a second or more: "1.2 GB of 2.9 GB · about 1m 5s left". Empty
+    /// before it says how far it is.
     func detail(_ loc: LocalizationManager) -> String {
         guard let fraction else { return "" }
         var text = size.map { loc.t("progress_size_of", Fmt.size(Int64($0.done)), Fmt.size(Int64($0.total))) }
             ?? loc.t("progress_percent", Int(fraction * 100))
         let elapsed = now().timeIntervalSince(started)
-        if fraction >= 0.02, fraction < 1, elapsed > 2 {
-            text += " · " + loc.t("progress_left", Self.duration(elapsed * (1 - fraction) / fraction, loc))
-        }
+        guard fraction >= 0.02, fraction < 1, elapsed > 2 else { return text }
+        let left = elapsed * (1 - fraction) / fraction
+        if left.rounded() >= 1 { text += " · " + loc.t("progress_left", Self.duration(left, loc)) }
         return text
     }
 

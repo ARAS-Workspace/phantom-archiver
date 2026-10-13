@@ -77,6 +77,16 @@ final class OperationProgressTests: XCTestCase {
         XCTAssertEqual(progress.detail(loc), sizeOf(1000, 1000), "a time left at the end")
     }
 
+    /// A time left that rounds to no seconds is not shown: "about 0s left" stood beside 1.83 GB of 1.85 GB.
+    func testNoTimeLeftUnderASecond() {
+        let progress = progress()
+        pass(3)
+        progress.reached(done: 999, of: 1000)
+        XCTAssertEqual(progress.detail(loc), sizeOf(999, 1000))
+        progress.reached(done: 750, of: 1000)
+        XCTAssertEqual(progress.detail(loc), sizeOf(750, 1000) + left(1))
+    }
+
     /// rar prints a percentage alone, kept between 0 and 100.
     func testRarGivesAPercentage() {
         let progress = progress()
