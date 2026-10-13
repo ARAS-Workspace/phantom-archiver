@@ -14,10 +14,10 @@ final class CompressDialog: NSWindowController, NSTextFieldDelegate, NSWindowDel
     private let volumeField = NSTextField()
     private let hintLabel = NSTextField(labelWithString: "")
     private var result: CompressOptions?
-    private var options: CompressOptions
+    private let model: CompressFormModel
 
     init(options: CompressOptions, itemCount: Int) {
-        self.options = options
+        model = CompressFormModel(options: options, itemCount: itemCount)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 470),
                          styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.title = loc.t("compress_title")
@@ -65,7 +65,7 @@ final class CompressDialog: NSWindowController, NSTextFieldDelegate, NSWindowDel
 
     /// The archive's path, with Browse… beside it.
     private func makePathRow() -> NSStackView {
-        pathField.stringValue = CompressOptions.archivePath(options.archivePath, format: options.format, sfx: options.sfx)
+        pathField.stringValue = model.path
         pathField.placeholderString = loc.t("compress_path_placeholder")
         pathField.usesSingleLineMode = true
         pathField.cell?.wraps = false
@@ -81,14 +81,14 @@ final class CompressDialog: NSWindowController, NSTextFieldDelegate, NSWindowDel
     /// The format, level, password, split and option controls, set from the options the dialog opens with.
     private func setUpChoices() {
         formatPopup.addItems(withTitles: ArchiveFormat.allCases.map { $0.title })
-        formatPopup.selectItem(at: ArchiveFormat.allCases.firstIndex(of: options.format) ?? 0)
+        formatPopup.selectItem(at: ArchiveFormat.allCases.firstIndex(of: model.format) ?? 0)
         formatPopup.target = self
         formatPopup.action = #selector(formatChanged)
         levelPopup.addItems(withTitles: [
             loc.t("level_store"), loc.t("level_fastest"), loc.t("level_fast"), loc.t("level_normal"), loc.t("level_good"),
             loc.t("level_best"),
         ])
-        levelPopup.selectItem(at: options.level)
+        levelPopup.selectItem(at: model.level)
         pwField.placeholderString = loc.t("compress_password_placeholder")
         pw2Field.placeholderString = loc.t("compress_password_repeat_placeholder")
         pwField.delegate = self
@@ -98,13 +98,13 @@ final class CompressDialog: NSWindowController, NSTextFieldDelegate, NSWindowDel
             f.cell?.wraps = false
             f.cell?.isScrollable = true
         }
-        encryptNamesBox.state = options.encryptNames ? .on : .off
-        solidBox.state = options.solid ? .on : .off
-        rrBox.state = options.recoveryRecord ? .on : .off
-        sfxBox.state = options.sfx ? .on : .off
+        encryptNamesBox.state = model.encryptNames ? .on : .off
+        solidBox.state = model.solid ? .on : .off
+        rrBox.state = model.recoveryRecord ? .on : .off
+        sfxBox.state = model.sfx ? .on : .off
         sfxBox.target = self
         sfxBox.action = #selector(sfxChanged)
-        deleteBox.state = options.deleteAfter ? .on : .off
+        deleteBox.state = model.deleteAfter ? .on : .off
         hintLabel.font = .systemFont(ofSize: 10)
         hintLabel.textColor = .secondaryLabelColor
         hintLabel.lineBreakMode = .byTruncatingTail
@@ -152,40 +152,33 @@ final class CompressDialog: NSWindowController, NSTextFieldDelegate, NSWindowDel
     }
 
     @objc private func formatChanged() {
-        refreshPath()
+        model.path = pathField.stringValue
+        model.format = selectedFormat
+        pathField.stringValue = model.path
         applyFormatRules()
     }
 
-    @objc private func sfxChanged() { refreshPath() }
-
-    /// The path field shows the file that will be written, following the format and the SFX choice.
-    private func refreshPath() {
-        let path = pathField.stringValue.trimmingCharacters(in: .whitespaces)
-        guard !path.isEmpty else { return }
-        pathField.stringValue = CompressOptions.archivePath(path, format: selectedFormat, sfx: sfxChosen)
+    @objc private func sfxChanged() {
+        model.path = pathField.stringValue
+        model.sfx = sfxBox.state == .on
+        pathField.stringValue = model.path
     }
 
-    private var sfxChosen: Bool { selectedFormat.supportsSFX && sfxBox.state == .on }
-
-    func controlTextDidChange(_ obj: Notification) { applyFormatRules() }
+    func controlTextDidChange(_ obj: Notification) {
+        model.password = pwField.stringValue
+        applyFormatRules()
+    }
 
     private func applyFormatRules() {
-        let f = selectedFormat
-        levelPopup.isEnabled = f.supportsLevel
-        pwField.isEnabled = f.supportsPassword
-        pw2Field.isEnabled = f.supportsPassword
-        encryptNamesBox.isEnabled = f.supportsEncryptNames && !pwField.stringValue.isEmpty
-        solidBox.isEnabled = f.supportsSolid
-        rrBox.isEnabled = f.supportsRecovery
-        sfxBox.isEnabled = f.supportsSFX
-        volumeField.isEnabled = f.supportsVolumes
-        switch f {
-        case .rar5: hintLabel.stringValue = RarTools.available ? loc.t("format_hint_rar5") : loc.t("format_hint_rar_tool_required")
-        case .sevenZip: hintLabel.stringValue = loc.t("format_hint_7z")
-        case .zip: hintLabel.stringValue = loc.t("format_hint_zip")
-        case .tar: hintLabel.stringValue = loc.t("format_hint_tar")
-        case .tgz, .txz, .tbz2: hintLabel.stringValue = loc.t("format_hint_tar_compressed")
-        }
+        levelPopup.isEnabled = model.takesLevel
+        pwField.isEnabled = model.takesPassword
+        pw2Field.isEnabled = model.takesPassword
+        encryptNamesBox.isEnabled = model.takesEncryptNames
+        solidBox.isEnabled = model.takesSolid
+        rrBox.isEnabled = model.takesRecoveryRecord
+        sfxBox.isEnabled = model.takesSfx
+        volumeField.isEnabled = model.takesVolumes
+        hintLabel.stringValue = model.hint(loc)
     }
 
     @objc private func browse() {
@@ -197,34 +190,25 @@ final class CompressDialog: NSWindowController, NSTextFieldDelegate, NSWindowDel
     }
 
     @objc private func okPressed() {
-        var path = pathField.stringValue.trimmingCharacters(in: .whitespaces)
-        guard !path.isEmpty else { NSSound.beep(); return }
-        let f = selectedFormat
-        path = CompressOptions.archivePath(path, format: f, sfx: sfxChosen)
-        if f.isRar, !RarTools.ensureAvailable() { return }
-        if f.supportsPassword, pwField.stringValue != pw2Field.stringValue {
+        model.path = pathField.stringValue
+        model.level = levelPopup.indexOfSelectedItem
+        model.password = pwField.stringValue
+        model.passwordRepeat = pw2Field.stringValue
+        model.encryptNames = encryptNamesBox.state == .on
+        model.solid = solidBox.state == .on
+        model.recoveryRecord = rrBox.state == .on
+        model.sfx = sfxBox.state == .on
+        model.deleteAfter = deleteBox.state == .on
+        model.volumeSize = volumeField.stringValue
+        switch model.create() {
+        case .noPath: NSSound.beep()
+        case .noRarTool: break
+        case .passwordsDiffer:
             Dialogs.error(loc.t("compress_password_mismatch_title"), loc.t("compress_password_mismatch_message"))
-            return
+        case .create(let chosen):
+            result = chosen
+            NSApp.stopModal(withCode: .OK)
         }
-        var chosen = options
-        chosen.archivePath = path
-        chosen.format = f
-        chosen.level = levelPopup.indexOfSelectedItem
-        chosen.password = (f.supportsPassword && !pwField.stringValue.isEmpty) ? pwField.stringValue : nil
-        chosen.encryptNames = f.supportsEncryptNames && encryptNamesBox.state == .on
-        chosen.solid = f.supportsSolid && solidBox.state == .on
-        chosen.recoveryRecord = f.supportsRecovery && rrBox.state == .on
-        chosen.sfx = sfxChosen
-        chosen.deleteAfter = deleteBox.state == .on
-        let v = volumeField.stringValue.trimmingCharacters(in: .whitespaces)
-        chosen.volumeSize = (f.supportsVolumes && !v.isEmpty) ? v : nil
-        // Remember the last used settings
-        Prefs.defaultFormat = chosen.format
-        Prefs.defaultLevel = chosen.level
-        Prefs.solid = chosen.solid
-        Prefs.recoveryRecord = chosen.recoveryRecord
-        result = chosen
-        NSApp.stopModal(withCode: .OK)
     }
 
     @objc private func cancelPressed() { NSApp.stopModal(withCode: .cancel) }

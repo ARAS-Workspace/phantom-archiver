@@ -62,7 +62,7 @@ enum ArchiveFormat: Int, CaseIterable {
     }
 }
 
-struct CompressOptions {
+struct CompressOptions: Equatable {
     var archivePath: String
     var format: ArchiveFormat = .rar5
     var level: Int = 3                 // 0-5
