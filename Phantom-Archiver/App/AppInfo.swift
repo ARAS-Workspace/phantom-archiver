@@ -3,9 +3,8 @@ import Foundation
 /// App identity
 enum AppInfo {
     static let name: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "Phantom-Archiver"
-    /// "1.4.2+ARAS.Patch.1": the original developer's release and the ARAS patch round on top of it
-    static let version: String = Bundle.main.object(forInfoDictionaryKey: "ARASDistributionVersion") as? String
-        ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    /// "1.0.0": the app's version, plain SemVer
+    static let version: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
     /// The copyright Info.plist names, which About and Finder's Get Info show
     static let copyright: String = Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as? String ?? ""
     /// The user's home folder, from the user database

@@ -155,34 +155,34 @@ final class LaunchQuestionsTests: XCTestCase {
     /// here, so that it shows when the alert came.
     func testTheUpdateAlertWaitsForAnOpenSheet() {
         UserDefaults.standard.removeObject(forKey: UpdateChecker.skipKey)
-        withEnvironment([.version: "1.0.0+ARAS.Patch.1", .update: "skip"]) {
+        withEnvironment([.version: "1.0.0", .update: "skip"]) {
             _ = openSheet()
-            UpdateChecker.handle(release: ["tag_name": "mac-v9.9.9+ARAS.Patch.1"], manual: false)
+            UpdateChecker.handle(release: ["tag_name": "mac-v9.9.1"], manual: false)
             spin(2)
             XCTAssertNil(UserDefaults.standard.string(forKey: UpdateChecker.skipKey), "the alert came over the sheet")
             closeSheets()
-            XCTAssertTrue(eventually { UserDefaults.standard.string(forKey: UpdateChecker.skipKey) == "9.9.9+ARAS.Patch.1" })
+            XCTAssertTrue(eventually { UserDefaults.standard.string(forKey: UpdateChecker.skipKey) == "9.9.1" })
         }
     }
 
     /// Asked for from the menu, the check answers at once, open sheet or not.
     func testAnUpdateCheckFromTheMenuAnswersAtOnce() {
-        withEnvironment([.version: "1.0.0+ARAS.Patch.1", .update: "skip"]) {
-            UserDefaults.standard.set("9.9.9+ARAS.Patch.1", forKey: UpdateChecker.skipKey)
-            UpdateChecker.handle(release: ["tag_name": "mac-v9.9.9+ARAS.Patch.2"], manual: false)
-            XCTAssertTrue(eventually(timeout: 1) { UserDefaults.standard.string(forKey: UpdateChecker.skipKey) == "9.9.9+ARAS.Patch.2" })
+        withEnvironment([.version: "1.0.0", .update: "skip"]) {
+            UserDefaults.standard.set("9.9.1", forKey: UpdateChecker.skipKey)
+            UpdateChecker.handle(release: ["tag_name": "mac-v9.9.2"], manual: false)
+            XCTAssertTrue(eventually(timeout: 1) { UserDefaults.standard.string(forKey: UpdateChecker.skipKey) == "9.9.2" })
             _ = openSheet()
-            UpdateChecker.handle(release: ["tag_name": "mac-v9.9.9+ARAS.Patch.3"], manual: true)
-            XCTAssertEqual(UserDefaults.standard.string(forKey: UpdateChecker.skipKey), "9.9.9+ARAS.Patch.3")
+            UpdateChecker.handle(release: ["tag_name": "mac-v9.9.3"], manual: true)
+            XCTAssertEqual(UserDefaults.standard.string(forKey: UpdateChecker.skipKey), "9.9.3")
         }
     }
 
     /// A version the user skipped stays away from the daily check and still comes when the user asks from the menu.
     func testASkippedVersionStaysAwayOnlyFromTheDailyCheck() {
-        let release: [String: Any] = ["tag_name": "mac-v9.9.9+ARAS.Patch.1"]
-        let title = loc.t("update_available_title", "9.9.9+ARAS.Patch.1")
-        UserDefaults.standard.set("9.9.9+ARAS.Patch.1", forKey: UpdateChecker.skipKey)
-        withEnvironment([.version: "1.0.0+ARAS.Patch.1"]) {
+        let release: [String: Any] = ["tag_name": "mac-v9.9.1"]
+        let title = loc.t("update_available_title", "9.9.1")
+        UserDefaults.standard.set("9.9.1", forKey: UpdateChecker.skipKey)
+        withEnvironment([.version: "1.0.0"]) {
             XCTAssertFalse(printed { UpdateChecker.handle(release: release, manual: false) }.contains(title), "the daily check showed it")
             XCTAssertTrue(printed { UpdateChecker.handle(release: release, manual: true) }.contains(title), "the menu's check hid it")
         }
@@ -192,10 +192,10 @@ final class LaunchQuestionsTests: XCTestCase {
     /// or only says Later, the waiting alert stays away: it used to come as well.
     func testAWaitingUpdateAlertStaysAwayOnceTheMenuShowedIt() {
         UserDefaults.standard.removeObject(forKey: UpdateChecker.skipKey)
-        for (answer, version) in [("skip", "9.9.9+ARAS.Patch.1"), ("later", "9.9.9+ARAS.Patch.2")] {
+        for (answer, version) in [("skip", "9.9.1"), ("later", "9.9.2")] {
             let release: [String: Any] = ["tag_name": "mac-v" + version]
             let title = loc.t("update_available_title", version)
-            withEnvironment([.version: "1.0.0+ARAS.Patch.1", .update: answer]) {
+            withEnvironment([.version: "1.0.0", .update: answer]) {
                 let output = printed {
                     _ = openSheet()
                     UpdateChecker.handle(release: release, manual: false)

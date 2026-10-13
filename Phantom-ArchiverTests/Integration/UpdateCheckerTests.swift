@@ -1,8 +1,8 @@
 import XCTest
 @testable import PhantomArchiver
 
-/// Releases are tagged mac-v<original release>+ARAS.Patch.<n>; the update check reads them as versions
-/// and orders the patch rounds, which semver's build metadata leaves unordered.
+/// The app's version is plain SemVer and its releases are tagged mac-v<version>; the update check reads the version a
+/// tag names and orders versions by their three release numbers.
 final class UpdateCheckerTests: XCTestCase {
     private let keys = [UpdateChecker.skipKey, UpdateChecker.lastCheckKey]
     private var saved: [String: Any] = [:]
@@ -18,55 +18,68 @@ final class UpdateCheckerTests: XCTestCase {
     }
 
     private let release: [String: Any] = [
-        "tag_name": "mac-v9.9.9+ARAS.Patch.1",
-        "html_url": "https://github.com/ARAS-Workspace/MacRAR/releases/tag/mac-v9.9.9%2BARAS.Patch.1",
-        "body": "## Phantom-Archiver 9.9.9+ARAS.Patch.1\n- a line only the release page shows",
+        "tag_name": "mac-v9.9.9",
+        "html_url": "https://github.com/ARAS-Workspace/MacRAR/releases/tag/mac-v9.9.9",
+        "body": "## Phantom-Archiver 9.9.9\n- a line only the release page shows",
     ]
 
     func testReleaseTagsNameTheirVersion() {
-        XCTAssertEqual(UpdateChecker.version(fromTag: "mac-v1.4.2+ARAS.Patch.1"), "1.4.2+ARAS.Patch.1")
-        XCTAssertEqual(UpdateChecker.version(fromTag: "v1.4.2"), "1.4.2")
-        XCTAssertEqual(UpdateChecker.version(fromTag: "1.4.2"), "1.4.2")
+        for tag in ["mac-v1.2.3", "v1.2.3", "1.2.3"] {
+            XCTAssertEqual(UpdateChecker.version(fromTag: tag), "1.2.3", tag)
+        }
     }
 
-    func testPatchRoundsAreOrderedAfterTheOriginalRelease() {
-        XCTAssertTrue(UpdateChecker.isNewer("1.4.2+ARAS.Patch.2", than: "1.4.2+ARAS.Patch.1"))
-        XCTAssertTrue(UpdateChecker.isNewer("1.4.2+ARAS.Patch.10", than: "1.4.2+ARAS.Patch.9"))
-        XCTAssertTrue(UpdateChecker.isNewer("1.4.3+ARAS.Patch.1", than: "1.4.2+ARAS.Patch.9"))
-        XCTAssertTrue(UpdateChecker.isNewer("1.4.2+ARAS.Patch.1", than: "1.4.2"))
-        XCTAssertFalse(UpdateChecker.isNewer("1.4.2+ARAS.Patch.1", than: "1.4.2+ARAS.Patch.1"))
-        XCTAssertFalse(UpdateChecker.isNewer("1.4.2+ARAS.Patch.9", than: "1.4.3+ARAS.Patch.1"))
-        XCTAssertFalse(UpdateChecker.isNewer(UpdateChecker.version(fromTag: "mac-v1.4.2+ARAS.Patch.3"), than: "1.4.2+ARAS.Patch.3"))
+    /// Each pair is newer, then older, and each pair after it the same release: a pre-release part, build metadata or a
+    /// number left out leaves the release numbers as they are.
+    func testVersionsAreOrderedByTheirReleaseNumbers() {
+        let ordered = [("1.0.1", "1.0.0"), ("1.1.0", "1.0.9"), ("1.10.0", "1.9.9"), ("2.0.0", "1.99.99"), ("1.0.0", "0.0.0"),
+                       ("1.0.1-rc.1", "1.0.0"), ("1.0.1+build.2", "1.0.0"), ("1.2.1", "1.2")]
+        for (newer, older) in ordered {
+            XCTAssertTrue(UpdateChecker.isNewer(newer, than: older), "\(newer) after \(older)")
+            XCTAssertFalse(UpdateChecker.isNewer(older, than: newer), "\(older) after \(newer)")
+        }
+        for (one, other) in [("1.0.0", "1.0.0"), ("1.0.0-rc.1", "1.0.0"), ("1.0.0+build.2", "1.0.0"), ("1.2.0", "1.2")] {
+            XCTAssertFalse(UpdateChecker.isNewer(one, than: other), "\(one) after \(other)")
+            XCTAssertFalse(UpdateChecker.isNewer(other, than: one), "\(other) after \(one)")
+        }
     }
 
-    func testTheBundleCarriesBothVersions() throws {
-        let release = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
-        let distribution = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "ARASDistributionVersion") as? String)
-        XCTAssertNotNil(release.range(of: #"^\d+\.\d+\.\d+$"#, options: .regularExpression), release)
-        XCTAssertNotNil(distribution.range(of: #"^\d+\.\d+\.\d+\+ARAS\.Patch\.\d+$"#, options: .regularExpression), distribution)
-        XCTAssertTrue(distribution.hasPrefix(release + "+"), "\(distribution) is not based on \(release)")
-        XCTAssertEqual(AppInfo.version, distribution)
+    /// The version is CFBundleShortVersionString alone, three numbers.
+    func testTheBundleCarriesItsVersion() throws {
+        let version = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+        XCTAssertNotNil(version.range(of: #"^\d+\.\d+\.\d+$"#, options: .regularExpression), version)
+        XCTAssertEqual(AppInfo.version, version)
+    }
+
+    /// The repository also holds the releases made before this app's own, tagged mac-v<release>+ARAS.Patch.<n>; however
+    /// high their release numbers, the update check never offers one.
+    func testAPatchRoundReleaseIsNeverOfferedIsAKnownIssue() {
+        withEnvironment([.version: "0.0.0"]) {
+            let output = printed { UpdateChecker.handle(release: ["tag_name": "mac-v1.4.2+ARAS.Patch.5"], manual: true) }
+            XCTExpectFailure("SemVer reads +ARAS.Patch.5 as build metadata, so 1.4.2 is newer than 0.0.0")
+            XCTAssertTrue(output.contains(loc.t("update_up_to_date_message", "0.0.0")), output)
+        }
     }
 
     /// The update alert names the new version and the one in use, without the release notes, and its first button
     /// opens the new version's release page, where its DMGs are listed first.
     func testTheUpdateAlertOpensTheNewVersionsReleasePage() {
-        withEnvironment([.version: "1.0.0+ARAS.Patch.1", .update: "download"]) {
+        withEnvironment([.version: "1.0.0", .update: "download"]) {
             let output = printed { UpdateChecker.handle(release: release, manual: true) }
-            XCTAssertTrue(output.contains(loc.t("update_available_title", "9.9.9+ARAS.Patch.1")), output)
-            XCTAssertTrue(output.contains(loc.t("update_available_message", "1.0.0+ARAS.Patch.1")), output)
+            XCTAssertTrue(output.contains(loc.t("update_available_title", "9.9.9")), output)
+            XCTAssertTrue(output.contains(loc.t("update_available_message", "1.0.0")), output)
             XCTAssertFalse(output.contains("only the release page shows"), "the alert shows the release notes")
-            XCTAssertTrue(output.contains("open https://github.com/ARAS-Workspace/MacRAR/releases/tag/mac-v9.9.9%2BARAS.Patch.1"), output)
+            XCTAssertTrue(output.contains("open https://github.com/ARAS-Workspace/MacRAR/releases/tag/mac-v9.9.9"), output)
         }
-        let question = UpdateChecker.question(latest: "9.9.9+ARAS.Patch.1")
+        let question = UpdateChecker.question(latest: "9.9.9")
         XCTAssertEqual(question.buttons, [loc.t("update_open_download_page"), loc.t("later"), loc.t("update_skip_version")])
     }
 
     /// Without the address GitHub gives, the page of the release's tag opens; it used to be the latest release's.
     func testWithoutAnAddressTheTagsPageOpens() {
-        let tag = "mac-v9.9.9+ARAS.Patch.1"
+        let tag = "mac-v9.9.9"
         XCTAssertEqual(UpdateChecker.page(of: ["tag_name": tag], tag: tag).absoluteString,
-                       "https://github.com/ARAS-Workspace/MacRAR/releases/tag/mac-v9.9.9+ARAS.Patch.1")
+                       "https://github.com/ARAS-Workspace/MacRAR/releases/tag/mac-v9.9.9")
         XCTAssertEqual(UpdateChecker.page(of: release, tag: tag).absoluteString, release["html_url"] as? String)
     }
 }

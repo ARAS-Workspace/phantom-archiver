@@ -62,8 +62,7 @@ enum UpdateChecker {
         }
     }
 
-    /// The version a release tag names: "mac-v1.4.2+ARAS.Patch.1" (what .github/scripts/release.sh pushes),
-    /// "v1.4.2" or "1.4.2".
+    /// The version a release tag names: "mac-v1.0.0", "v1.0.0" or "1.0.0".
     static func version(fromTag tag: String) -> String {
         for prefix in ["mac-v", "v"] where tag.hasPrefix(prefix) {
             return String(tag.dropFirst(prefix.count))
@@ -71,25 +70,17 @@ enum UpdateChecker {
         return tag
     }
 
-    /// Orders "1.4.2+ARAS.Patch.2" after "1.4.2+ARAS.Patch.1" and "1.4.3+ARAS.Patch.1" after both:
-    /// the original release first, then the patch round, which semver's build metadata leaves unordered.
+    /// SemVer's order of the three release numbers: "1.10.0" after "1.9.9", "2.0.0" after both. A pre-release part
+    /// ("-rc.1") and build metadata ("+…") play no part.
     static func isNewer(_ version: String, than other: String) -> Bool {
-        let mine = orderKey(version), theirs = orderKey(other)
-        for i in 0..<max(mine.count, theirs.count) {
-            let lhs = i < mine.count ? mine[i] : 0
-            let rhs = i < theirs.count ? theirs[i] : 0
-            if lhs != rhs { return lhs > rhs }
-        }
-        return false
+        releaseNumbers(other).lexicographicallyPrecedes(releaseNumbers(version))
     }
 
-    /// Three release components, then the patch round (0 when the version has none).
-    private static func orderKey(_ version: String) -> [Int] {
-        let parts = version.split(separator: "+", maxSplits: 1)
-        var release = (parts.first ?? "").split(separator: ".").map { Int($0) ?? 0 }
-        while release.count < 3 { release.append(0) }
-        let round = parts.count > 1 ? parts[1].split(separator: ".").last.flatMap { Int($0) } ?? 0 : 0
-        return Array(release.prefix(3)) + [round]
+    /// Major, minor and patch, 0 for a number the version leaves out.
+    private static func releaseNumbers(_ version: String) -> [Int] {
+        var numbers = version.prefix { $0 != "-" && $0 != "+" }.split(separator: ".").compactMap { Int($0) }
+        while numbers.count < 3 { numbers.append(0) }
+        return numbers
     }
 
     /// The new version's release page, where its DMGs are: the address GitHub gives, or else the page of its tag.

@@ -106,11 +106,11 @@ targets:
         CODE_SIGN_IDENTITY: "Developer ID Application"
         DEVELOPMENT_TEAM: GZUHTM7439
         SWIFT_VERSION: "5.0"
-        # The original developer's release this build is based on, and the
-        # ARAS patch round on top of it: 1.4.2+ARAS.Patch.<n>.
-        MARKETING_VERSION: "1.4.2"
-        DISTRIBUTION_PATCH: 5
-        CURRENT_PROJECT_VERSION: 7
+        # The app's version, plain SemVer, written here alone: Info.plist and
+        # the app read it from here, and .github/scripts/bump.sh rewrites it.
+        # The build number counts builds of any version.
+        MARKETING_VERSION: "0.0.0"
+        CURRENT_PROJECT_VERSION: 1
       configs:
         Debug:
           CODE_SIGN_INJECT_BASE_ENTITLEMENTS: YES
@@ -129,7 +129,6 @@ targets:
         CFBundleDisplayName: Phantom-Archiver
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
-        ARASDistributionVersion: "$(MARKETING_VERSION)+ARAS.Patch.$(DISTRIBUTION_PATCH)"
         CFBundleLocalizations:
           - en
           - tr
