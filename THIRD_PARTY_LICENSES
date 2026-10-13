@@ -17,9 +17,9 @@ This document lists third-party material in this repository and its licences.
 APP ICON — MICROSOFT FLUENT EMOJI
 ================================================================================
 
-The box in the app icon (MacRAR/AppIcon.icon/Assets/Box.svg) is the "Package"
-emoji of Microsoft's Fluent Emoji, Color style, scaled and placed on the icon
-canvas. The ghost layer (Ghost.svg) and the icon's composition are
+The box in the app icon (Phantom-Archiver/AppIcon.icon/Assets/Box.svg) is the
+"Package" emoji of Microsoft's Fluent Emoji, Color style, scaled and placed on
+the icon canvas. The ghost layer (Ghost.svg) and the icon's composition are
 ARAS-Workspace's own.
 
 | Component    | Asset                                  | License | SPDX |

@@ -1,4 +1,4 @@
-name: MacRAR - Build Validation
+name: Phantom-Archiver - Build Validation
 
 on:
   push:
@@ -46,7 +46,7 @@ jobs:
           set -euo pipefail
           xcodegen generate
           # Info.plist is generated from project.yml and committed; the two must agree.
-          git diff --exit-code -- MacRAR/Info.plist
+          git diff --exit-code -- Phantom-Archiver/Info.plist
 
       - name: SwiftLint
         run: swiftlint lint --strict --quiet
@@ -58,7 +58,7 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild build \
-            -scheme "MacRAR" \
+            -scheme "Phantom-Archiver" \
             -configuration Release \
             -destination 'generic/platform=macOS' \
             -derivedDataPath build/release \
@@ -89,7 +89,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test \
-            -scheme "MacRAR" \
+            -scheme "Phantom-Archiver" \
             -destination 'platform=macOS' \
             CODE_SIGNING_ALLOWED=NO \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \

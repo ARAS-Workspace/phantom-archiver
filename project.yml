@@ -1,4 +1,4 @@
-name: MacRAR
+name: Phantom-Archiver
 options:
   bundleIdPrefix: com.arasworkspace
   deploymentTarget:
@@ -11,22 +11,22 @@ targets:
 
   # ── Main App ──────────────────────────────────────────────
 
-  MacRAR:
+  Phantom-Archiver:
     type: application
     platform: macOS
     sources:
-      - path: MacRAR
+      - path: Phantom-Archiver
         excludes:
           - "**/.DS_Store"
           - Localization/translations
           - AppIcon.icon
-      - path: MacRAR/Localization/translations
+      - path: Phantom-Archiver/Localization/translations
         type: folder
         buildPhase: resources
       # Icon Composer package — xcodegen does not know the .icon
       # bundle, so it must enter the project as a single file or its
       # contents get flattened into loose resources.
-      - path: MacRAR/AppIcon.icon
+      - path: Phantom-Archiver/AppIcon.icon
         type: file
         buildPhase: resources
     dependencies:
@@ -65,7 +65,7 @@ targets:
         script: |
           set -eu
           for language in en tr; do
-            json="${SRCROOT}/MacRAR/Localization/translations/${language}.json"
+            json="${SRCROOT}/Phantom-Archiver/Localization/translations/${language}.json"
             folder="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/${language}.lproj"
             strings="${folder}/InfoPlist.strings"
             # Read before written: a missing or empty text stops the build instead of naming a kind ""
@@ -81,8 +81,8 @@ targets:
             plutil -insert "Archive" -string "${archive}" "${strings}"
           done
         inputFiles:
-          - $(SRCROOT)/MacRAR/Localization/translations/en.json
-          - $(SRCROOT)/MacRAR/Localization/translations/tr.json
+          - $(SRCROOT)/Phantom-Archiver/Localization/translations/en.json
+          - $(SRCROOT)/Phantom-Archiver/Localization/translations/tr.json
         outputFiles:
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/en.lproj/InfoPlist.strings
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/tr.lproj/InfoPlist.strings
@@ -90,17 +90,18 @@ targets:
       base:
         ARCHS: "$(ARCHS_STANDARD)"
         ENABLE_HARDENED_RUNTIME: YES
-        SWIFT_OBJC_BRIDGING_HEADER: MacRAR/BridgingHeader.h
+        SWIFT_OBJC_BRIDGING_HEADER: Phantom-Archiver/BridgingHeader.h
         HEADER_SEARCH_PATHS:
           - "$(PROJECT_DIR)/Libraries/SevenZipKit/include"
         LIBRARY_SEARCH_PATHS:
           - "$(PROJECT_DIR)/Libraries/SevenZipKit"
         OTHER_LDFLAGS:
           - "-lc++"
-        PRODUCT_NAME: MacRAR
-        PRODUCT_BUNDLE_IDENTIFIER: com.arasworkspace.MacRAR
-        INFOPLIST_FILE: MacRAR/Info.plist
-        CODE_SIGN_ENTITLEMENTS: MacRAR/MacRAR.entitlements
+        PRODUCT_NAME: Phantom-Archiver
+        PRODUCT_MODULE_NAME: PhantomArchiver
+        PRODUCT_BUNDLE_IDENTIFIER: com.arasworkspace.Phantom-Archiver
+        INFOPLIST_FILE: Phantom-Archiver/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Phantom-Archiver/Phantom-Archiver.entitlements
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "Developer ID Application"
         DEVELOPMENT_TEAM: GZUHTM7439
@@ -122,10 +123,10 @@ targets:
           EXCLUDED_SOURCE_FILE_NAMES:
             - "*/PreviewSupport/*"
     info:
-      path: MacRAR/Info.plist
+      path: Phantom-Archiver/Info.plist
       properties:
         CFBundleDevelopmentRegion: en
-        CFBundleDisplayName: MacRAR
+        CFBundleDisplayName: Phantom-Archiver
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         ARASDistributionVersion: "$(MARKETING_VERSION)+ARAS.Patch.$(DISTRIBUTION_PATCH)"
@@ -142,7 +143,7 @@ targets:
             LSHandlerRank: Owner
             LSItemContentTypes:
               - com.rarlab.rar-archive
-              - com.arasworkspace.MacRAR.rar-volume
+              - com.arasworkspace.Phantom-Archiver.rar-volume
           - CFBundleTypeName: Archive
             CFBundleTypeRole: Editor
             LSHandlerRank: Alternate
@@ -155,7 +156,7 @@ targets:
               - public.bzip2-archive
               - org.tukaani.xz-archive
               - public.archive
-              - com.arasworkspace.MacRAR.archive
+              - com.arasworkspace.Phantom-Archiver.archive
               - com.microsoft.cab-archive
               - public.iso-image
               - com.sun.java-archive
@@ -175,7 +176,7 @@ targets:
           # volumes are a type of the app's own: LaunchServices takes one
           # app's declaration of com.rarlab.rar-archive, often another
           # archiver's, which may name only rar.
-          - UTTypeIdentifier: com.arasworkspace.MacRAR.rar-volume
+          - UTTypeIdentifier: com.arasworkspace.Phantom-Archiver.rar-volume
             UTTypeDescription: RAR Volume
             UTTypeConformsTo:
               - com.rarlab.rar-archive
@@ -194,7 +195,7 @@ targets:
                   r80, r81, r82, r83, r84, r85, r86, r87, r88, r89,
                   r90, r91, r92, r93, r94, r95, r96, r97, r98, r99
                 ]
-          - UTTypeIdentifier: com.arasworkspace.MacRAR.archive
+          - UTTypeIdentifier: com.arasworkspace.Phantom-Archiver.archive
             UTTypeDescription: Archive
             UTTypeConformsTo:
               - public.data
@@ -236,7 +237,7 @@ targets:
                 - msi
                 - nupkg
     entitlements:
-      path: MacRAR/MacRAR.entitlements
+      path: Phantom-Archiver/Phantom-Archiver.entitlements
       properties:
         # Developer ID distribution outside the Mac App Store. The
         # Finder Quick Actions are written to ~/Library/Services and
@@ -246,22 +247,23 @@ targets:
 
   # ── Tests ─────────────────────────────────────────────────
 
-  MacRARTests:
+  Phantom-ArchiverTests:
     type: bundle.unit-test
     platform: macOS
     sources:
-      - path: MacRARTests
+      - path: Phantom-ArchiverTests
         excludes:
           - "**/.DS_Store"
     dependencies:
-      - target: MacRAR
+      - target: Phantom-Archiver
     settings:
       base:
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/MacRAR.app/Contents/MacOS/MacRAR"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Phantom-Archiver.app/Contents/MacOS/Phantom-Archiver"
         BUNDLE_LOADER: "$(TEST_HOST)"
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.arasworkspace.MacRARTests
-        # @testable import MacRAR reads the app's bridging header
+        PRODUCT_BUNDLE_IDENTIFIER: com.arasworkspace.Phantom-ArchiverTests
+        PRODUCT_MODULE_NAME: PhantomArchiverTests
+        # @testable import PhantomArchiver reads the app's bridging header
         HEADER_SEARCH_PATHS:
           - "$(PROJECT_DIR)/Libraries/SevenZipKit/include"
         CODE_SIGN_STYLE: Manual
@@ -273,24 +275,24 @@ targets:
 
 # A project scheme rather than the target's: XcodeGen gives a target
 # scheme's variables to the run, test and profile actions alike, and
-# MACRAR_DEBUG_UNSEEN belongs to the test action alone. It keeps every
+# PHANTOM_ARCHIVER_DEBUG_UNSEEN belongs to the test action alone. It keeps every
 # window the test host opens unseen, from its launch on; the app run
 # from Xcode shows its windows.
 schemes:
-  MacRAR:
+  Phantom-Archiver:
     build:
       targets:
-        MacRAR: all
+        Phantom-Archiver: all
     run:
       environmentVariables:
-        MACRAR_NO_UPDATE_CHECK: "1"
+        PHANTOM_ARCHIVER_NO_UPDATE_CHECK: "1"
     test:
       targets:
-        - name: MacRARTests
+        - name: Phantom-ArchiverTests
           parallelizable: false
       environmentVariables:
-        MACRAR_NO_UPDATE_CHECK: "1"
-        MACRAR_DEBUG_UNSEEN: "1"
+        PHANTOM_ARCHIVER_NO_UPDATE_CHECK: "1"
+        PHANTOM_ARCHIVER_DEBUG_UNSEEN: "1"
     profile:
       environmentVariables:
-        MACRAR_NO_UPDATE_CHECK: "1"
+        PHANTOM_ARCHIVER_NO_UPDATE_CHECK: "1"
