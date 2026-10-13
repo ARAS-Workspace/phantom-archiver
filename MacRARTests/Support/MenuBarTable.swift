@@ -2,7 +2,8 @@ import AppKit
 import XCTest
 
 /// One item the user meets in a menu: a separator, or a title from translations/<language>.json, with `%@` standing
-/// for the app's name, and its key and modifiers. An item without a key keeps NSMenuItem's default mask, .command.
+/// for the app's name, and its key and modifiers. An item without a key is matched whatever its mask: AppKit clears
+/// the mask of an item it gives a ⌥ alternate, as it does in the Window menu with a second display.
 struct MenuRow {
     let titleKey: String?
     let key: String
@@ -93,7 +94,7 @@ extension XCTestCase {
             let match = remaining.firstIndex { item in
                 guard let title else { return item.isSeparatorItem }
                 return !item.isSeparatorItem && item.title == title && appKey(of: item) == row.key
-                    && item.keyEquivalentModifierMask.intersection(.deviceIndependentFlagsMask) == row.modifiers
+                    && (row.key.isEmpty || item.keyEquivalentModifierMask.intersection(.deviceIndependentFlagsMask) == row.modifiers)
             }
             guard let match, !exactly || match == remaining.startIndex else {
                 let wanted = title.map { "\(describe($0, row.key, row.modifiers))" } ?? "a separator"

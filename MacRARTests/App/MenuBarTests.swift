@@ -45,6 +45,20 @@ final class MenuBarTests: XCTestCase {
         }
     }
 
+    /// A row without a key matches its item whatever mask the item holds: AppKit clears a keyless item's mask when it
+    /// gives the item a ⌥ alternate, as it does in the Window menu with a second display. A row with a key still needs
+    /// its modifiers.
+    func testAKeylessItemMatchesWhateverItsMask() {
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Zoom", action: nil, keyEquivalent: "").keyEquivalentModifierMask = []
+        menu.addItem(withTitle: "Close", action: nil, keyEquivalent: "w").keyEquivalentModifierMask = [.command, .option]
+        let text = ["menu_zoom": "Zoom", "menu_close": "Close"]
+        assertInOrder([.item("menu_zoom")], in: menu, text: text, appName: "", "keyless")
+        XCTExpectFailure("a key's modifiers count") {
+            assertInOrder([.item("menu_close", "w")], in: menu, text: text, appName: "", "keyed")
+        }
+    }
+
     func testTheWindowHelpAndServicesMenusAndOpenRecentAreWired() throws {
         for language in languages {
             loc.current = language
