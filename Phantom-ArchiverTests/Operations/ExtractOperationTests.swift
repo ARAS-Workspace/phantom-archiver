@@ -53,6 +53,33 @@ final class ExtractOperationTests: XCTestCase {
         }
     }
 
+    /// The app stays busy (Dialogs.isBusy) until the extraction has carried the quarantine over, so the questions it
+    /// asks on its own wait for it. The step runs once the job has ended; for 4000 items it took about 80 ms, during
+    /// which the app counted as idle.
+    func testTheAppStaysBusyWhileTheQuarantineIsCarriedOverIsAKnownIssue() throws {
+        let many = try workspace.makeDirectory("many")
+        for index in 0..<4000 { try Data("\(index)".utf8).write(to: URL(fileURLWithPath: "\(many)/\(index).txt")) }
+        var options = SevenZipBridge.UpdateOptions(format: "7z")
+        options.level = 0
+        let archive = workspace.path("many.7z")
+        update(archive, [many], options)
+        let quarantine = Data("0083;66f1a2b3;Safari;".utf8)
+        _ = quarantine.withUnsafeBytes { setxattr(archive, "com.apple.quarantine", $0.baseAddress, quarantine.count, 0, 0) }
+        guard case .ok(let info) = ArchiveReader.list(archive, password: nil) else { return XCTFail("not listed") }
+        let destination = try workspace.makeDirectory("out")
+
+        var done = false, idle = 0
+        let deadline = Date(timeIntervalSinceNow: 60)
+        Ops.extract(.init(info: info, names: nil, dest: destination), password: nil, host: nil) { _, _ in done = true }
+        while !done, Date() < deadline {
+            if !Dialogs.isBusy { idle += 1 }
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.002))
+        }
+        XCTAssertTrue(done)
+        XCTExpectFailure("The quarantine step runs after the progress window has gone, while nothing counts as busy")
+        XCTAssertEqual(idle, 0, "the app was idle while the extraction ran")
+    }
+
     func testExtractingOverExistingItemsFollowsTheAnswer() throws {
         let info = try makeArchive("plain.7z")
         XCTAssertTrue(try extract(info, into: "out"))
