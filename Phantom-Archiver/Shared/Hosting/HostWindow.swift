@@ -88,6 +88,7 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, @M
                     host.beginSheet(window)
                 } else {
                     self.orderIn()
+                    Dialogs.activate()
                 }
             }
             pending = show

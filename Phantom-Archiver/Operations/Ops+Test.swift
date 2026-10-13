@@ -13,7 +13,7 @@ extension Ops {
 
     private static func runTest(info: ArchiveInfo, password: String?, host: NSWindow?, completion: @escaping (Bool, String?) -> Void) {
         let operation = SevenZipBridge.Operation.test(archive: info.path, password: password)
-        runJob(title: loc.t("progress_testing", name(info.path)), operation: operation, host: host) { result in
+        runJob(OperationProgress(action: "progress_testing", archive: info.path), operation: operation, host: host) { result in
             if result.cancelled { completion(false, password); return }
             if result.wrongPassword {
                 guard let pw = Ops.password(after: password, archive: info.path) else { completion(false, password); return }

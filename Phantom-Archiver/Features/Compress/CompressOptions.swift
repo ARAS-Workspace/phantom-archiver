@@ -81,7 +81,8 @@ struct CompressOptions {
     }
 
     struct Step {
-        let title: String
+        /// The key of the progress window's title, which takes the archive's name
+        let action: String
         let work: StepWork
         var cleanup: (() -> Void)?
     }
@@ -142,26 +143,26 @@ struct CompressOptions {
             if sfx { args.append("-sfx" + (RarTools.sfxModule?.path ?? "")) }
             if deleteAfter { args.append("-df") }
             args += RarRunner.passwordSwitch(password, encryptHeaders: encryptNames)
-            return [Step(title: loc.t("progress_compressing"), work: .rar(args + ["--", writtenPath] + items, password: password))]
+            return [Step(action: "progress_compressing", work: .rar(args + ["--", writtenPath] + items, password: password))]
 
         case .sevenZip:
             var sevenZip = SevenZipBridge.UpdateOptions(format: "7z", level: mx, solid: solid ? 1 : 0, password: password)
             sevenZip.encryptHeaders = password != nil && encryptNames
             sevenZip.volumeSize = split
             sevenZip.deleteSources = deleteAfter
-            return [Step(title: loc.t("progress_compressing"), work: update(archivePath, items, sevenZip))]
+            return [Step(action: "progress_compressing", work: update(archivePath, items, sevenZip))]
 
         case .zip:
             var zip = SevenZipBridge.UpdateOptions(format: "zip", level: mx, password: password)
             zip.zipAES256 = password != nil
             zip.volumeSize = split
             zip.deleteSources = deleteAfter
-            return [Step(title: loc.t("progress_compressing"), work: update(archivePath, items, zip))]
+            return [Step(action: "progress_compressing", work: update(archivePath, items, zip))]
 
         case .tar:
             var tar = SevenZipBridge.UpdateOptions(format: "tar")
             tar.deleteSources = deleteAfter
-            return [Step(title: loc.t("progress_packing"), work: update(archivePath, items, tar))]
+            return [Step(action: "progress_packing", work: update(archivePath, items, tar))]
 
         case .tgz, .txz, .tbz2:
             let outer: String = format == .tgz ? "gzip" : (format == .txz ? "xz" : "bzip2")
@@ -174,9 +175,9 @@ struct CompressOptions {
             tar.deleteSources = deleteAfter
             let stream = SevenZipBridge.UpdateOptions(format: outer, level: mx)
             return [
-                Step(title: loc.t("progress_packing"), work: update(tmpTar, items, tar)),
+                Step(action: "progress_packing", work: update(tmpTar, items, tar)),
                 Step(
-                    title: loc.t("progress_compressing"), work: update(archivePath, [tmpTar], stream),
+                    action: "progress_compressing", work: update(archivePath, [tmpTar], stream),
                     cleanup: { try? FileManager.default.removeItem(atPath: folder) }),
             ]
         }

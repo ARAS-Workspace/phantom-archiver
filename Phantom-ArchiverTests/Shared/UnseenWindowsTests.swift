@@ -31,7 +31,8 @@ final class UnseenWindowsTests: XCTestCase {
     /// The archive, progress and Create Archive windows as the app builds them, none of them shown. The controllers
     /// are returned with their windows, which they are the delegates of.
     private func builtWindows() -> [(name: String, controller: NSWindowController)] {
-        [("archive", ArchiveWindowController()), ("progress", ProgressPanel(title: "unseen")),
+        [("archive", ArchiveWindowController()),
+         ("progress", ProgressWindow.make(OperationProgress(action: "progress_testing", archive: "/a/unseen.zip"))),
          ("Create Archive", CompressDialog(options: CompressOptions(archivePath: "/a/x.zip"), itemCount: 1))]
     }
 

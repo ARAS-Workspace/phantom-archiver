@@ -32,7 +32,7 @@ struct PreviewEntry: Identifiable {
 /// Every state the previews show, in one list the tests walk.
 @MainActor
 enum PreviewCatalog {
-    static let entries: [PreviewEntry] = about
+    static let entries: [PreviewEntry] = about + progress
 
     /// The entry in `loc`'s language, at the entry's size.
     static func view(_ entry: PreviewEntry, loc: LocalizationManager) -> some View {
@@ -55,5 +55,19 @@ extension PreviewCatalog {
         PreviewEntry("About") { AboutView(model: PreviewFixtures.aboutModel()) },
         PreviewEntry("Licences", size: CGSize(width: 640, height: 520)) { LicencesView(model: PreviewFixtures.licencesModel()) },
     ]
+
+    static let progress: [PreviewEntry] = [
+        PreviewEntry("Progress 7-Zip") { progressView(PreviewFixtures.extracting()) },
+        PreviewEntry("Progress rar") { progressView(PreviewFixtures.compressingWithRar()) },
+        PreviewEntry("Progress preparing") { progressView(PreviewFixtures.preparing()) },
+        PreviewEntry("Progress cancelling") { progressView(PreviewFixtures.cancelling()) },
+        PreviewEntry("Progress details") { progressView(PreviewFixtures.extracting(), showsDetails: true) },
+    ]
+
+    /// The icon of the archive's type, as for an archive still to be made: nothing is read from the disk.
+    private static func progressView(_ model: OperationProgress, showsDetails: Bool = false) -> some View {
+        OperationProgressView(model: model, icon: ProgressWindow.icon(ofType: (model.archive as NSString).pathExtension),
+                              showsDetails: showsDetails)
+    }
 }
 #endif

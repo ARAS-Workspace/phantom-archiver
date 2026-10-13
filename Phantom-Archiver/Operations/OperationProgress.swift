@@ -3,18 +3,22 @@ import Observation
 
 /// What an operation shows while it runs: its title and archive, the item it is on, how far it has come and how long it
 /// has left, and the items it has done, for the progress window to draw. The 7-Zip library counts bytes, so its
-/// operations know their size; rar prints only a percentage. The clock is given, so that the times can be tested.
+/// operations know their size; rar prints only a percentage. The texts are read in the language they are drawn in, so
+/// an open window follows a switch. The clock is given, so that the times can be tested.
 @MainActor
 @Observable
-final class OperationProgress {
+final class OperationProgress: HostedModel {
     struct Size: Equatable {
         let done: UInt64
         let total: UInt64
     }
 
-    let title: String
-    /// The archive the operation reads or makes, whose icon the window shows
-    let archive: String?
+    /// The key of the title's text, which takes the archive's name: "progress_extracting" reads "Extracting: a.zip".
+    let action: String
+    /// The archive the operation reads or makes, whose name the title carries and whose icon the window shows
+    let archive: String
+    /// The step the operation is on, when it takes more than one: " (1/2)"
+    let step: String
     private(set) var item: String?
     /// How far the operation has come, from 0 to 1; nil until it says
     private(set) var fraction: Double?
@@ -25,11 +29,14 @@ final class OperationProgress {
     private(set) var isCancelling = false
     @ObservationIgnored var onCancel: (() -> Void)?
     @ObservationIgnored private let started: Date
-    @ObservationIgnored private let now: () -> Date
+    /// Set once, by the nonisolated init, and read on the main actor alone
+    @ObservationIgnored nonisolated(unsafe) private let now: () -> Date
 
-    init(title: String, archive: String? = nil, now: @escaping () -> Date = Date.init) {
-        self.title = title
+    /// Nonisolated, so that an operation can be described wherever it is set up.
+    nonisolated init(action: String, archive: String, step: String = "", now: @escaping () -> Date = Date.init) {
+        self.action = action
         self.archive = archive
+        self.step = step
         self.now = now
         started = now()
     }
@@ -58,27 +65,31 @@ final class OperationProgress {
         onCancel?()
     }
 
+    func title(_ loc: LocalizationManager) -> String {
+        loc.t(action, (archive as NSString).lastPathComponent) + step
+    }
+
     /// The line under the title: "Cancelling…" once cancelled, the item the operation is on, "Preparing…" before it
     /// reaches one.
-    var status: String {
+    func status(_ loc: LocalizationManager) -> String {
         if isCancelling { return loc.t("progress_cancelling") }
         return item ?? loc.t("progress_preparing")
     }
 
     /// The size done of the total, or the percentage where the size is unknown, and the time left once the operation
     /// has run 2 s and come 2% of the way: "1.2 GB of 2.9 GB · about 1m 5s left". Empty before it says how far it is.
-    var detail: String {
+    func detail(_ loc: LocalizationManager) -> String {
         guard let fraction else { return "" }
         var text = size.map { loc.t("progress_size_of", Fmt.size(Int64($0.done)), Fmt.size(Int64($0.total))) }
             ?? loc.t("progress_percent", Int(fraction * 100))
         let elapsed = now().timeIntervalSince(started)
         if fraction >= 0.02, fraction < 1, elapsed > 2 {
-            text += " · " + loc.t("progress_left", Self.duration(elapsed * (1 - fraction) / fraction))
+            text += " · " + loc.t("progress_left", Self.duration(elapsed * (1 - fraction) / fraction, loc))
         }
         return text
     }
 
-    static func duration(_ interval: TimeInterval) -> String {
+    static func duration(_ interval: TimeInterval, _ loc: LocalizationManager) -> String {
         let seconds = Int(interval.rounded())
         if seconds < 60 { return loc.t("duration_seconds", seconds) }
         if seconds < 3600 { return loc.t("duration_minutes_seconds", seconds / 60, seconds % 60) }

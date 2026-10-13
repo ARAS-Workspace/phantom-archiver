@@ -91,7 +91,7 @@ extension Ops {
             }
             completion(true, password)
         }
-        runJob(title: loc.t("progress_extracting", name(info.path)), operation: operation, host: host) { result in
+        runJob(OperationProgress(action: "progress_extracting", archive: info.path), operation: operation, host: host) { result in
             // Every item written, including by an interrupted extraction, gets the archive's quarantine (before the result is handled or anything is opened)
             guard let quarantine else { finish(result); return }
             let tops = topLevelNames(info: info, names: extraction.names)

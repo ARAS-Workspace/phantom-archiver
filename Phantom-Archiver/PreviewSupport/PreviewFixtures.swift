@@ -40,5 +40,44 @@ enum PreviewFixtures {
                 """,
         ])
     }
+
+    /// An operation on a clock of its own, which `run` moves on.
+    private static func progress(_ action: String, _ archive: String, run: (OperationProgress, () -> Void) -> Void) -> OperationProgress {
+        var clock = Date(timeIntervalSince1970: 1_000_000)
+        let progress = OperationProgress(action: action, archive: archive) { clock }
+        run(progress) { clock += 45 }
+        return progress
+    }
+
+    private static let photos = ["DCIM/2025/07/IMG_2038.HEIC", "DCIM/2025/07/IMG_2039.HEIC", "DCIM/2025/07/IMG_2040.MOV",
+                                 "DCIM/2025/07/IMG_2041.HEIC"]
+
+    /// 7-Zip counting bytes, 45 s in.
+    static func extracting() -> OperationProgress {
+        progress("progress_extracting", "/Previews/Fotoğraflar 2025.zip") { progress, pass in
+            for photo in photos { progress.reached(item: photo) }
+            pass()
+            progress.reached(done: 1_288_490_188, of: 3_113_851_290)
+        }
+    }
+
+    /// rar printing a percentage, 45 s in.
+    static func compressingWithRar() -> OperationProgress {
+        progress("progress_compressing", "/Previews/Projeler.rar") { progress, pass in
+            progress.reached(item: "Projeler/Bütçe 2026.numbers")
+            pass()
+            progress.reached(percent: 42)
+        }
+    }
+
+    static func preparing() -> OperationProgress {
+        progress("progress_testing", "/Previews/Yedek.7z") { _, _ in }
+    }
+
+    static func cancelling() -> OperationProgress {
+        let progress = extracting()
+        progress.cancel()
+        return progress
+    }
 }
 #endif

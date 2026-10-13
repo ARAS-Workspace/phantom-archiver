@@ -5,43 +5,55 @@ enum Ops {
 
     // MARK: Shared job runners (with progress window)
 
-    /// An operation of the 7-Zip library.
-    static func runJob(title: String, operation: SevenZipBridge.Operation, host: NSWindow?,
+    /// An operation of the 7-Zip library, which counts bytes.
+    static func runJob(_ progress: OperationProgress, operation: SevenZipBridge.Operation, host: NSWindow?,
                        completion: @escaping (RarResult) -> Void) {
-        let end = OperationCenter.begin()
-        let panel = ProgressPanel(title: title)
-        let job = SevenZipBridge.Job()
-        job.onItem = { panel.setFile($0) }
-        job.onProgress = { done, total in panel.setFraction(Double(done) / Double(total)) }
-        panel.onCancel = { job.cancel() }
-        panel.show(on: host)
-        job.start(operation) { outcome in
-            panel.dismiss()
-            completion(RarResult(outcome))
-            end()
+        // Operations start on the main thread, and the job reports there
+        MainActor.assumeIsolated {
+            let end = OperationCenter.begin()
+            let window = ProgressWindow.present(progress, on: host)
+            let job = SevenZipBridge.Job()
+            job.onItem = { progress.reached(item: $0) }
+            job.onProgress = { done, total in progress.reached(done: done, of: total) }
+            progress.onCancel = { job.cancel() }
+            job.start(operation) { outcome in
+                finish(progress, window)
+                completion(RarResult(outcome))
+                end()
+            }
         }
     }
 
     /// The user's RAR tool.
-    static func runRar(title: String, args: [String], password: String? = nil, cwd: String? = nil, host: NSWindow?,
+    static func runRar(_ progress: OperationProgress, args: [String], password: String? = nil, cwd: String? = nil, host: NSWindow?,
                        completion: @escaping (RarResult) -> Void) {
-        let end = OperationCenter.begin()
-        let panel = ProgressPanel(title: title)
-        let job = RarJob()
-        job.onEvent = { event in
-            switch event {
-            case .file(let name): panel.setFile(name)
-            // rar's percentage is the overall progress of the archive
-            case .progress(let pct): panel.setFraction(Double(pct) / 100.0)
+        MainActor.assumeIsolated {
+            let end = OperationCenter.begin()
+            let window = ProgressWindow.present(progress, on: host)
+            let job = RarJob()
+            job.onEvent = { event in
+                switch event {
+                case .file(let name): progress.reached(item: name)
+                // rar's percentage is the overall progress of the archive
+                case .progress(let percent): progress.reached(percent: percent)
+                }
+            }
+            progress.onCancel = { job.cancel() }
+            job.start(args, cwd: cwd, password: password) { result in
+                finish(progress, window)
+                completion(result)
+                end()
             }
         }
-        panel.onCancel = { job.cancel() }
-        panel.show(on: host)
-        job.start(args, cwd: cwd, password: password) { result in
-            panel.dismiss()
-            completion(result)
-            end()
-        }
+    }
+
+    /// Takes the window down, or keeps it from coming up, and lets go of what Cancel would stop: the job holds the
+    /// progress while it runs, so holding the job back kept both, with the name of every item, once the operation had
+    /// ended.
+    @MainActor
+    private static func finish(_ progress: OperationProgress, _ window: HostWindow) {
+        window.dismiss()
+        progress.onCancel = nil
     }
 
     static func name(_ path: String) -> String { (path as NSString).lastPathComponent }

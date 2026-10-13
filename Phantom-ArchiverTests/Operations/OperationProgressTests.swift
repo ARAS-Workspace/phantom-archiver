@@ -22,7 +22,7 @@ final class OperationProgressTests: XCTestCase {
     }
 
     private func progress() -> OperationProgress {
-        OperationProgress(title: "Extracting a.zip", archive: "/tmp/a.zip") { [unowned self] in clock }
+        OperationProgress(action: "progress_extracting", archive: "/tmp/a.zip") { [unowned self] in clock }
     }
 
     private func pass(_ seconds: TimeInterval) { clock += seconds }
@@ -31,12 +31,19 @@ final class OperationProgressTests: XCTestCase {
         loc.t("progress_size_of", Fmt.size(done), Fmt.size(total))
     }
 
-    private func left(_ seconds: TimeInterval) -> String { " · " + loc.t("progress_left", OperationProgress.duration(seconds)) }
+    private func left(_ seconds: TimeInterval) -> String { " · " + loc.t("progress_left", OperationProgress.duration(seconds, loc)) }
+
+    /// The title takes the archive's name, and the step the operation is on when it takes more than one.
+    func testTheTitleNamesTheArchiveAndTheStep() {
+        XCTAssertEqual(progress().title(loc), loc.t("progress_extracting", "a.zip"))
+        let packing = OperationProgress(action: "progress_packing", archive: "/tmp/b.tar.gz", step: " (1/2)")
+        XCTAssertEqual(packing.title(loc), loc.t("progress_packing", "b.tar.gz") + " (1/2)")
+    }
 
     func testBeforeAnyProgressItPrepares() {
         let progress = progress()
-        XCTAssertEqual(progress.status, loc.t("progress_preparing"))
-        XCTAssertEqual(progress.detail, "")
+        XCTAssertEqual(progress.status(loc), loc.t("progress_preparing"))
+        XCTAssertEqual(progress.detail(loc), "")
         XCTAssertNil(progress.fraction)
         XCTAssertEqual(progress.log, [])
     }
@@ -44,7 +51,7 @@ final class OperationProgressTests: XCTestCase {
     func testEachItemIsShownAndLoggedOnce() {
         let progress = progress()
         for item in ["a.txt", "a.txt", "dir/b.txt", "a.txt"] { progress.reached(item: item) }
-        XCTAssertEqual(progress.status, "a.txt")
+        XCTAssertEqual(progress.status(loc), "a.txt")
         XCTAssertEqual(progress.log, ["a.txt", "dir/b.txt", "a.txt"])
     }
 
@@ -58,16 +65,16 @@ final class OperationProgressTests: XCTestCase {
         progress.reached(done: 500, of: 1000)
         XCTAssertEqual(progress.fraction, 0.5)
         XCTAssertEqual(progress.size, OperationProgress.Size(done: 500, total: 1000))
-        XCTAssertEqual(progress.detail, sizeOf(500, 1000), "a time left before 2 s")
+        XCTAssertEqual(progress.detail(loc), sizeOf(500, 1000), "a time left before 2 s")
         pass(3)
-        XCTAssertEqual(progress.detail, sizeOf(500, 1000) + left(4))
+        XCTAssertEqual(progress.detail(loc), sizeOf(500, 1000) + left(4))
         progress.reached(done: 10, of: 1000)
-        XCTAssertEqual(progress.detail, sizeOf(10, 1000), "a time left before 2%")
+        XCTAssertEqual(progress.detail(loc), sizeOf(10, 1000), "a time left before 2%")
         progress.reached(done: 20, of: 1000)
-        XCTAssertEqual(progress.detail, sizeOf(20, 1000) + left(196))
+        XCTAssertEqual(progress.detail(loc), sizeOf(20, 1000) + left(196))
         progress.reached(done: 1500, of: 1000)
         XCTAssertEqual(progress.fraction, 1)
-        XCTAssertEqual(progress.detail, sizeOf(1000, 1000), "a time left at the end")
+        XCTAssertEqual(progress.detail(loc), sizeOf(1000, 1000), "a time left at the end")
     }
 
     /// rar prints a percentage alone, kept between 0 and 100.
@@ -75,9 +82,9 @@ final class OperationProgressTests: XCTestCase {
         let progress = progress()
         progress.reached(percent: 42)
         XCTAssertNil(progress.size)
-        XCTAssertEqual(progress.detail, loc.t("progress_percent", 42))
+        XCTAssertEqual(progress.detail(loc), loc.t("progress_percent", 42))
         pass(10)
-        XCTAssertEqual(progress.detail, loc.t("progress_percent", 42) + left(10 * 0.58 / 0.42))
+        XCTAssertEqual(progress.detail(loc), loc.t("progress_percent", 42) + left(10 * 0.58 / 0.42))
         progress.reached(percent: 150)
         XCTAssertEqual(progress.fraction, 1)
         progress.reached(percent: -5)
@@ -93,24 +100,26 @@ final class OperationProgressTests: XCTestCase {
         progress.cancel()
         XCTAssertEqual(stopped, 1)
         XCTAssertTrue(progress.isCancelling)
-        XCTAssertEqual(progress.status, loc.t("progress_cancelling"))
+        XCTAssertEqual(progress.status(loc), loc.t("progress_cancelling"))
     }
 
     func testDurationsAreRoundedToTheirUnits() {
-        XCTAssertEqual(OperationProgress.duration(59.4), loc.t("duration_seconds", 59))
-        XCTAssertEqual(OperationProgress.duration(59.6), loc.t("duration_minutes_seconds", 1, 0))
-        XCTAssertEqual(OperationProgress.duration(3599), loc.t("duration_minutes_seconds", 59, 59))
-        XCTAssertEqual(OperationProgress.duration(3600 + 125), loc.t("duration_hours_minutes", 1, 2))
+        XCTAssertEqual(OperationProgress.duration(59.4, loc), loc.t("duration_seconds", 59))
+        XCTAssertEqual(OperationProgress.duration(59.6, loc), loc.t("duration_minutes_seconds", 1, 0))
+        XCTAssertEqual(OperationProgress.duration(3599, loc), loc.t("duration_minutes_seconds", 59, 59))
+        XCTAssertEqual(OperationProgress.duration(3600 + 125, loc), loc.t("duration_hours_minutes", 1, 2))
     }
 
-    /// The texts are read in the app's language when they are drawn, so a window open during a switch follows it.
+    /// The texts are read in the language they are drawn in, so a window open during a switch follows it.
     func testTheTextsFollowTheLanguage() {
         let progress = progress()
         progress.reached(percent: 42)
-        let english = (progress.status, progress.detail)
+        let english = (progress.title(loc), progress.status(loc), progress.detail(loc))
         loc.current = .tr
-        XCTAssertEqual(progress.status, loc.t("progress_preparing"))
-        XCTAssertNotEqual(progress.status, english.0)
-        XCTAssertNotEqual(progress.detail, english.1)
+        XCTAssertEqual(progress.title(loc), loc.t("progress_extracting", "a.zip"))
+        XCTAssertEqual(progress.status(loc), loc.t("progress_preparing"))
+        XCTAssertNotEqual(progress.title(loc), english.0)
+        XCTAssertNotEqual(progress.status(loc), english.1)
+        XCTAssertNotEqual(progress.detail(loc), english.2)
     }
 }

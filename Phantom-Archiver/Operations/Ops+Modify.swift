@@ -37,7 +37,7 @@ extension Ops {
 
     private static func write(_ items: [String], into info: ArchiveInfo, password: String?, host: NSWindow?,
                               completion: @escaping (Bool, String?) -> Void) {
-        let title = loc.t("progress_adding", name(info.path))
+        let progress = OperationProgress(action: "progress_adding", archive: info.path)
         let finish: (RarResult) -> Void = { result in
             if result.cancelled { completion(false, password); return }
             if result.wrongPassword {
@@ -54,11 +54,11 @@ extension Ops {
                 + ["--", info.path] + items
             // rar writes its temporary archive in its working directory, which is / when Finder opens the app
             let folder = (info.path as NSString).deletingLastPathComponent
-            runRar(title: title, args: args, password: password, cwd: folder, host: host, completion: finish)
+            runRar(progress, args: args, password: password, cwd: folder, host: host, completion: finish)
         case .other:
             var options = SevenZipBridge.UpdateOptions(format: info.type, password: password)
             options.encryptHeaders = password != nil && info.headersEncrypted
-            runJob(title: title, operation: .update(archive: info.path, sources: items, options: options), host: host, completion: finish)
+            runJob(progress, operation: .update(archive: info.path, sources: items, options: options), host: host, completion: finish)
         }
     }
 
@@ -76,7 +76,7 @@ extension Ops {
             guard let entered = Dialogs.askPassword(archiveName: name(info.path)) else { completion(false, nil); return }
             pw = entered
         }
-        let title = loc.t("progress_deleting", name(info.path))
+        let progress = OperationProgress(action: "progress_deleting", archive: info.path)
         let finish: (RarResult) -> Void = { result in
             if result.cancelled { completion(false, pw); return }
             if result.wrongPassword {
@@ -95,14 +95,14 @@ extension Ops {
                 completion(false, pw); return
             }
             let args = ["d", "-y", "-scfl"] + RarRunner.passwordSwitch(pw) + ["--", info.path, list.argument]
-            runRar(title: title, args: args, password: pw, cwd: folder, host: host) { result in
+            runRar(progress, args: args, password: pw, cwd: folder, host: host) { result in
                 try? FileManager.default.removeItem(atPath: list.folder)
                 finish(result)
             }
         case .other:
             let operation = SevenZipBridge.Operation.delete(archive: info.path, items: names, password: pw,
                                                             encryptHeaders: info.headersEncrypted)
-            runJob(title: title, operation: operation, host: host, completion: finish)
+            runJob(progress, operation: operation, host: host, completion: finish)
         }
     }
 }

@@ -6,6 +6,7 @@ import XCTest
 /// for byte, a cancelled run stops at once and leaves nothing behind, and the Finder Quick Action packs them in a
 /// second copy of the app. They take minutes on CI, the price of seeing what a long run looks like. The RAR parts use
 /// RarTool through the RarPath setting in the argument domain (never saved), as RARTests does.
+@MainActor
 final class LargeFileTests: XCTestCase {
     private var files: [String] = []
     private var rar: RarTool?
@@ -47,7 +48,7 @@ final class LargeFileTests: XCTestCase {
         var named: TimeInterval?
         /// Each percentage it showed, in order, without repeats
         var percents: [Int] = []
-        /// Seconds from Cancel being clicked to the operation completing
+        /// Seconds from Esc being pressed to the operation completing
         var stopped: TimeInterval?
         /// Seconds the window was on screen
         var visible: TimeInterval = 0
@@ -58,7 +59,7 @@ final class LargeFileTests: XCTestCase {
     private var names: [String] { files.map { ($0 as NSString).lastPathComponent } }
 
     /// Runs an operation the way the app does and reads its progress window every 0.1 s until it completes; with
-    /// `cancelWhen`, clicks the window's Cancel button once what it has shown satisfies it.
+    /// `cancelWhen`, presses Esc in the window once what it has shown satisfies it.
     private func watch(cancelWhen: ((Run) -> Bool)? = nil, _ operation: (@escaping (Bool) -> Void) -> Void) -> Run {
         let quiet = [loc.t("progress_preparing"), loc.t("progress_cancelling"), ""]
         var run = Run()
@@ -72,35 +73,27 @@ final class LargeFileTests: XCTestCase {
         }
         while !finished, Date().timeIntervalSince(started) < 900 {
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
-            guard !finished, let panel = NSApp.windows.lazy.compactMap({ $0.windowController as? ProgressPanel })
+            guard !finished, let window = NSApp.windows.lazy
+                .compactMap({ $0.windowController as? Hosted<OperationProgress, OperationProgressView> })
                 .first(where: { $0.window?.isVisible == true }) else { continue }
             let appearedAt = appeared ?? Date()
             appeared = appearedAt
             run.visible = Date().timeIntervalSince(appearedAt)
-            let (file, detail) = panel.readout
+            let file = window.model.status(loc)
             if !quiet.contains(file), run.shown.last != file {
                 run.shown.append(file)
                 run.named = run.named ?? Date().timeIntervalSince(appearedAt)
             }
-            if let percent = Int(detail.drop { !$0.isNumber }.prefix { $0.isNumber }), run.percents.last != percent {
+            if let fraction = window.model.fraction, case let percent = Int(fraction * 100), run.percents.last != percent {
                 run.percents.append(percent)
             }
-            if clicked == nil, let cancelWhen, cancelWhen(run), let cancel = cancelButton(in: panel.window?.contentView) {
-                cancel.performClick(nil)
+            if clicked == nil, let cancelWhen, cancelWhen(run), let shown = window.window, Hosting.press(.escape, in: shown) {
                 clicked = Date()
             }
         }
         XCTAssertTrue(finished, "the operation did not finish")
         run.stopped = clicked.map { Date().timeIntervalSince($0) }
         return run
-    }
-
-    private func cancelButton(in view: NSView?) -> NSButton? {
-        for sub in view?.subviews ?? [] {
-            if let button = sub as? NSButton, button.keyEquivalent == "\u{1b}" { return button }
-            if let button = cancelButton(in: sub) { return button }
-        }
-        return nil
     }
 
     private func compress(_ format: ArchiveFormat, to archive: String, cancelWhen: ((Run) -> Bool)? = nil) -> Run {
@@ -281,7 +274,7 @@ final class LargeFileTests: XCTestCase {
                 format == .tgz ? run.shownNames.last?.hasSuffix(".tar") == true : (run.percents.last ?? 0) >= 5
             }
             XCTAssertFalse(run.ok, format.ext)
-            XCTAssertLessThan(try XCTUnwrap(run.stopped, "Cancel was never clicked: \(format.ext)"), 3, format.ext)
+            XCTAssertLessThan(try XCTUnwrap(run.stopped, "Esc was never pressed: \(format.ext)"), 3, format.ext)
             XCTAssertFalse(stillRunning(writing: archive), format.ext)
             XCTAssertEqual(try fm.contentsOfDirectory(atPath: workspace.root.path).filter { $0.hasPrefix("cancelled") }, [],
                            "\(format.ext): a partial archive was left")

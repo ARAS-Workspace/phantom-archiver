@@ -53,8 +53,7 @@ extension Ops {
         let scratch = TempDirs.make("password")
         let operation = SevenZipBridge.Operation.extract(archive: info.path, destination: scratch, items: [sample.name],
                                                          overwrite: .overwrite, password: password)
-        let title = loc.t("progress_checking_password", (info.path as NSString).lastPathComponent)
-        runJob(title: title, operation: operation, host: host) { result in
+        runJob(OperationProgress(action: "progress_checking_password", archive: info.path), operation: operation, host: host) { result in
             try? FileManager.default.removeItem(atPath: scratch)
             if result.cancelled { completion(nil); return }
             // Anything but a refused password, such as a damaged file, is the operation's to report

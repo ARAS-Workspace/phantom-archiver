@@ -105,7 +105,7 @@ final class LaunchQuestionsTests: XCTestCase {
     }
 
     /// An operation under way is waited for from its start, before its progress window comes up after
-    /// ProgressPanel.showDelay, to its end, whether a window shows it or not: a question that came up as it started sat
+    /// ProgressWindow.showDelay, to its end, whether a window shows it or not: a question that came up as it started sat
     /// over it, and with runModal called from a queued block, the operation's own main-queue updates waited for the
     /// question to be answered. Ending an operation twice ends it once.
     func testAnOperationIsWaitedFor() {

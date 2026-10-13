@@ -102,7 +102,7 @@ extension Ops {
         guard index < steps.count else { completion(true, firstVolume(of: archive)); return }
         let step = steps[index]
         let suffix = steps.count > 1 ? " (\(index + 1)/\(steps.count))" : ""
-        let title = "\(step.title): \(name(archive))\(suffix)"
+        let progress = OperationProgress(action: step.action, archive: archive, step: suffix)
         let next: (RarResult) -> Void = { result in
             step.cleanup?()
             if result.cancelled {
@@ -118,8 +118,8 @@ extension Ops {
             runSteps(steps, index: index + 1, archive: archive, host: host, completion: completion)
         }
         switch step.work {
-        case .rar(let args, let password): runRar(title: title, args: args, password: password, cwd: cwd, host: host, completion: next)
-        case .sevenZip(let operation): runJob(title: title, operation: operation, host: host, completion: next)
+        case .rar(let args, let password): runRar(progress, args: args, password: password, cwd: cwd, host: host, completion: next)
+        case .sevenZip(let operation): runJob(progress, operation: operation, host: host, completion: next)
         }
     }
 }
