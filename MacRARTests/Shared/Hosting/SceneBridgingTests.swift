@@ -31,8 +31,8 @@ final class SceneBridgingTests: XCTestCase {
             Color.clear.frame(width: 320, height: 200)
                 .navigationTitle(loc.t("prefs_title"))
                 .navigationSubtitle(loc.t("toolbar_test"))
-                .toolbar(id: "SceneBridgingTests") {
-                    ToolbarItem(id: "extract") {
+                .toolbar {
+                    ToolbarItem {
                         Button {} label: { Label(loc.t("toolbar_extract"), systemImage: "arrow.up.bin") }
                     }
                 }
@@ -72,5 +72,7 @@ final class SceneBridgingTests: XCTestCase {
         XCTAssertTrue(Hosting.eventually { labels(window) == [english] }, "\(labels(window))")
         manager.current = .tr
         XCTAssertTrue(Hosting.eventually { labels(window) == [turkish] }, "\(labels(window))")
+        // A toolbar the user could rearrange would save its arrangement in the app's own defaults
+        XCTAssertEqual(window.toolbar?.autosavesConfiguration, false)
     }
 }
