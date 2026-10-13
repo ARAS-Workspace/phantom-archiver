@@ -12,6 +12,7 @@ enum Ops {
         MainActor.assumeIsolated {
             let end = OperationCenter.begin()
             let window = ProgressWindow.present(progress, on: host)
+            DockProgress.track(progress)
             let job = SevenZipBridge.Job()
             job.onItem = { progress.reached(item: $0) }
             job.onProgress = { done, total in progress.reached(done: done, of: total) }
@@ -30,6 +31,7 @@ enum Ops {
         MainActor.assumeIsolated {
             let end = OperationCenter.begin()
             let window = ProgressWindow.present(progress, on: host)
+            DockProgress.track(progress)
             let job = RarJob()
             job.onEvent = { event in
                 switch event {
@@ -47,12 +49,13 @@ enum Ops {
         }
     }
 
-    /// Takes the window down, or keeps it from coming up, and lets go of what Cancel would stop: the job holds the
-    /// progress while it runs, so holding the job back kept both, with the name of every item, once the operation had
-    /// ended.
+    /// Takes the window down, or keeps it from coming up, takes the operation off the Dock, and lets go of what Cancel
+    /// would stop: the job holds the progress while it runs, so holding the job back kept both, with the name of every
+    /// item, once the operation had ended.
     @MainActor
     private static func finish(_ progress: OperationProgress, _ window: HostWindow) {
         window.dismiss()
+        DockProgress.untrack(progress)
         progress.onCancel = nil
     }
 
