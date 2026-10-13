@@ -94,10 +94,8 @@ final class CompressDialogTests: XCTestCase {
     /// The close button cancels, as Esc does. It took the window off the screen and left the app in its modal run,
     /// with no window to answer.
     @MainActor
-    func testTheCloseButtonCancelsIsAKnownIssue() {
-        XCTExpectFailure("the window goes and the modal run goes on") {
-            let returned = leave { $0.performClose(nil) }
-            XCTAssertEqual(returned.map { $0 == nil }, true)
-        }
+    func testTheCloseButtonCancels() {
+        let returned = leave { $0.performClose(nil) }
+        XCTAssertEqual(returned.map { $0 == nil }, true)
     }
 }

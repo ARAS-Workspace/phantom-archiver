@@ -1,6 +1,6 @@
 import AppKit
 
-final class CompressDialog: NSWindowController, NSTextFieldDelegate {
+final class CompressDialog: NSWindowController, NSTextFieldDelegate, NSWindowDelegate {
     private let pathField = NSTextField()
     private let formatPopup = NSPopUpButton()
     private let levelPopup = NSPopUpButton()
@@ -24,6 +24,7 @@ final class CompressDialog: NSWindowController, NSTextFieldDelegate {
         window.isReleasedWhenClosed = false
         UnseenWindows.apply(to: window)
         super.init(window: window)
+        window.delegate = self
         build(itemCount: itemCount)
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -227,6 +228,13 @@ final class CompressDialog: NSWindowController, NSTextFieldDelegate {
     }
 
     @objc private func cancelPressed() { NSApp.stopModal(withCode: .cancel) }
+
+    /// The close button cancels, as Cancel and Esc do, and leaves the window to run(), which takes it away once the
+    /// modal run has ended. Closed, the window went and left the app in its modal run, with no window to answer.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        cancelPressed()
+        return false
+    }
 
     /// Shows modally; returns nil on cancel.
     func run() -> CompressOptions? {
