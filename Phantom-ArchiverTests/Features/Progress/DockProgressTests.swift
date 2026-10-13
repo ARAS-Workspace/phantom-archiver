@@ -53,6 +53,46 @@ final class DockProgressTests: XCTestCase {
         XCTAssertEqual(DockProgress.state(of: [silent]), state(0, 1))
     }
 
+    /// Every percentage rar prints puts the bar there, whatever floating point makes of it.
+    func testEveryPercentageRarPrintsPutsTheBarThere() {
+        var misplaced: [Int] = []
+        for percent in 0...100 {
+            let rar = operation("/tmp/a.rar")
+            rar.reached(percent: percent)
+            if DockProgress.state(of: [rar]) != state(Double(percent) / 100, 1) { misplaced.append(percent) }
+        }
+        XCTAssertEqual(misplaced, [])
+    }
+
+    /// The bar is full only once every operation is done, and reads as the window does, down to the hundredth: 99.5%
+    /// filled the bar.
+    func testTheBarIsFullOnlyWhenEveryOperationIsDoneIsAKnownIssue() {
+        XCTExpectFailure("the bar is rounded to the nearest hundredth")
+        let nearly = operation()
+        nearly.reached(done: 995, of: 1000)
+        XCTAssertEqual(DockProgress.state(of: [nearly]), state(0.99, 1))
+        let third = operation("/tmp/a.rar"), half = operation("/tmp/b.rar")
+        third.reached(percent: 33)
+        half.reached(percent: 34)
+        XCTAssertEqual(DockProgress.state(of: [third, half]), state(0.33, 2), "33.5% in all")
+        let large = operation(), byte = operation()
+        large.reached(done: 3_000_000_000, of: 3_000_000_000)
+        byte.reached(done: 0, of: 1)
+        XCTAssertEqual(DockProgress.state(of: [large, byte]), state(0.99, 2), "one byte in three billion left")
+        nearly.reached(done: 1000, of: 1000)
+        XCTAssertEqual(DockProgress.state(of: [nearly]), state(1, 1))
+    }
+
+    /// Bytes weigh the same whichever operation counts them: a large operation done and a small one not reads as the
+    /// large one's share, in either order.
+    func testBytesWeighAlike() {
+        let large = operation(), small = operation()
+        large.reached(done: 3_000_000_000, of: 3_000_000_000)
+        small.reached(done: 0, of: 1_000_000_000)
+        XCTAssertEqual(DockProgress.state(of: [large, small]), state(0.75, 2))
+        XCTAssertEqual(DockProgress.state(of: [small, large]), state(0.75, 2), "in either order")
+    }
+
     /// The Dock is drawn on the next turn of the run loop, once for the changes made before it, and only when the bar
     /// or the number moves; the app follows the operations from its launch.
     func testTheDockFollowsTheOperationsAndIsDrawnWhenTheBarMoves() {

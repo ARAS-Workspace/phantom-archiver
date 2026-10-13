@@ -101,6 +101,32 @@ final class OperationProgressTests: XCTestCase {
         XCTAssertEqual(progress.fraction, 0)
     }
 
+    /// The time left appears once the operation has run more than 2 s and come 2% or more of the way.
+    func testTheTimeLeftsThresholds() {
+        let progress = progress()
+        progress.reached(done: 50, of: 100)
+        pass(2)
+        XCTAssertEqual(progress.detail(loc), sizeOf(50, 100), "a time left at 2 s")
+        pass(0.5)
+        XCTAssertEqual(progress.detail(loc), sizeOf(50, 100) + left(2.5))
+        progress.reached(done: 2, of: 100)
+        XCTAssertEqual(progress.detail(loc), sizeOf(2, 100) + left(2.5 * 0.98 / 0.02), "no time left at 2%")
+        progress.reached(done: 199, of: 10_000)
+        XCTAssertEqual(progress.detail(loc), sizeOf(199, 10_000), "a time left under 2%")
+    }
+
+    /// Every percentage rar prints reads as printed: 0.29 × 100 is 28.999… in floating point, and the window read 28%.
+    func testEveryPercentageRarPrintsReadsAsPrintedIsAKnownIssue() {
+        XCTExpectFailure("29%, 57% and 58% read one less")
+        var misread: [Int] = []
+        for percent in 0...100 {
+            let progress = progress()
+            progress.reached(percent: percent)
+            if progress.detail(loc) != loc.t("progress_percent", percent) { misread.append(percent) }
+        }
+        XCTAssertEqual(misread, [])
+    }
+
     func testCancelStopsTheOperationOnce() {
         let progress = progress()
         var stopped = 0
@@ -117,6 +143,7 @@ final class OperationProgressTests: XCTestCase {
         XCTAssertEqual(OperationProgress.duration(59.4, loc), loc.t("duration_seconds", 59))
         XCTAssertEqual(OperationProgress.duration(59.6, loc), loc.t("duration_minutes_seconds", 1, 0))
         XCTAssertEqual(OperationProgress.duration(3599, loc), loc.t("duration_minutes_seconds", 59, 59))
+        XCTAssertEqual(OperationProgress.duration(3599.6, loc), loc.t("duration_hours_minutes", 1, 0))
         XCTAssertEqual(OperationProgress.duration(3600 + 125, loc), loc.t("duration_hours_minutes", 1, 2))
     }
 
