@@ -2,12 +2,16 @@ import AppKit
 import Quartz
 
 final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMenuItemValidation {
-    private(set) var archivePath: String?
-    private(set) var info: ArchiveInfo?
-    var password: String?
-    private(set) var root = Node(name: "", path: "", isDir: true)
-    private(set) var filtered: [Node]?
-    private var filterText = ""
+    /// What the window shows; the properties below read it, for the extensions and the tests
+    let model = ArchiveWindowModel()
+    var archivePath: String? { model.archivePath }
+    var info: ArchiveInfo? { model.info }
+    var password: String? {
+        get { model.password }
+        set { model.password = newValue }
+    }
+    var root: Node { model.root }
+    var filtered: [Node]? { model.filtered }
 
     let outline = ArchiveOutlineView()
     private let scroll = NSScrollView()
@@ -16,8 +20,8 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
     private lazy var openButton = NSButton(title: "", target: self, action: #selector(openArchive(_:)))
     private lazy var newButton = NSButton(title: "", target: self, action: #selector(newArchive(_:)))
     private let emptyView = EmptyStateView()
-    var sortKey = "name"
-    var sortAscending = true
+    var sortKey: String { model.sortKey }
+    var sortAscending: Bool { model.sortAscending }
     var previewURLs: [URL] = []
     let promiseQueue: OperationQueue = {
         let queue = OperationQueue(); queue.maxConcurrentOperationCount = 1; return queue
@@ -226,25 +230,19 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
     // MARK: Archive loading
 
     func open(_ path: String) {
-        archivePath = path
-        password = nil
+        model.open(path)
         reload()
     }
 
     func reload() {
-        guard let path = archivePath else { return }
-        guard let info = Ops.listInteractive(archive: path, password: &password) else {
-            // could not be opened: leave the window empty
-            if self.info == nil { archivePath = nil }
+        // could not be opened: leave the window empty
+        guard model.reload(), let path = archivePath else {
             updateStatus()
             return
         }
-        self.info = info
-        root = Node.buildTree(info.entries)
-        root.sortRecursively(key: sortKey, ascending: sortAscending)
         applyFilter()
-        window?.title = (path as NSString).lastPathComponent
-        window?.subtitle = AppInfo.abbreviate((path as NSString).deletingLastPathComponent)
+        window?.title = model.title ?? ""
+        window?.subtitle = model.subtitle ?? ""
         window?.representedURL = URL(fileURLWithPath: path)
         outline.reloadData()
         if root.children.count == 1, let only = root.children.first, only.isDir {
@@ -256,51 +254,15 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
     }
 
     func applyFilter() {
-        if filterText.isEmpty {
-            filtered = nil
-        } else {
-            var all: [Node] = []
-            root.flatten(into: &all)
-            filtered = all.filter { Self.matches($0.path, filterText) }
-                .sorted { Node.compare($0, $1, key: sortKey, ascending: sortAscending) }
-        }
+        model.applyFilter()
         outline.reloadData()
         updateStatus()
     }
 
-    /// Whether `path` holds `text` whatever the case, by the default rules or by Turkish ones, in any language and
-    /// region: "istanbul" finds "İstanbul", and "I" finds "ılık" as well as "IRMAK".
-    static func matches(_ path: String, _ text: String) -> Bool {
-        path.range(of: text, options: .caseInsensitive) != nil
-            || path.range(of: text, options: .caseInsensitive, locale: turkish) != nil
-    }
-
-    private static let turkish = Locale(identifier: "tr")
-
     func updateStatus() {
+        syncSelection()
         emptyView.isHidden = info != nil
-        guard let info else {
-            statusLabel.stringValue = loc.t("status_no_archive")
-            return
-        }
-        var parts: [String] = []
-        let sel = selectedNodes()
-        if !sel.isEmpty {
-            let size = Self.outermost(sel).reduce(0) { $0 + $1.totalSize }
-            parts.append(loc.t("status_selection", sel.count, Fmt.size(size)))
-        } else if let f = filtered {
-            parts.append(loc.t("status_matches", f.count))
-        } else {
-            parts.append(loc.t("status_summary", info.fileCount, Fmt.size(info.totalSize), Fmt.size(info.totalPacked)))
-        }
-        var det = info.details
-        if info.headersEncrypted, !det.contains("encrypted headers") { det += ", encrypted headers" }
-        det = det.replacingOccurrences(of: "encrypted headers", with: loc.t("status_flag_encrypted_headers"))
-            .replacingOccurrences(of: "solid", with: loc.t("status_flag_solid"))
-            .replacingOccurrences(of: "volume", with: loc.t("status_flag_volume"))
-        if info.hasEncryptedFiles && !info.headersEncrypted { det += loc.t("status_flag_encrypted_files") }
-        parts.append(det)
-        statusLabel.stringValue = parts.joined(separator: "   •   ")
+        statusLabel.stringValue = model.status(loc)
     }
 
     // MARK: Selection helpers
@@ -309,13 +271,10 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
         outline.selectedRowIndexes.compactMap { outline.item(atRow: $0) as? Node }
     }
 
-    /// The nodes no other one of `nodes` holds: a file inside a selected folder is in the folder already.
-    static func outermost(_ nodes: [Node]) -> [Node] {
-        let dirs = nodes.filter { $0.isDir }.map { $0.path + "/" }
-        return nodes.filter { node in !dirs.contains { node.path.hasPrefix($0) } }
+    /// The model reads the selection the list has now.
+    func syncSelection() {
+        model.selection = selectedNodes()
     }
-
-    static func paths(for nodes: [Node]) -> [String] { outermost(nodes).map { $0.path } }
 
     // MARK: Quick Look
 
@@ -326,7 +285,7 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
     // MARK: Search
 
     @objc func searchChanged(_ sender: NSSearchField) {
-        filterText = sender.stringValue.trimmingCharacters(in: .whitespaces)
+        model.filterText = sender.stringValue.trimmingCharacters(in: .whitespaces)
         applyFilter()
     }
 

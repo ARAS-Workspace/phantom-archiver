@@ -10,25 +10,8 @@ extension ArchiveWindowController: CommandResponder {
     }
 
     func canPerform(_ command: Command) -> Bool {
-        switch command {
-        case .openArchive, .newArchive:
-            return true
-        case .extractHere, .extractToFolder, .extractTo, .testArchive, .showInfo:
-            return info != nil
-        case .addFiles:
-            return info == nil || info?.supportsModification == true
-        case .deleteSelected:
-            return info?.supportsModification == true && !outline.selectedRowIndexes.isEmpty
-        case .extractSelectedHere, .extractSelectedTo, .openSelected:
-            return info != nil && !outline.selectedRowIndexes.isEmpty
-        case .quickLook:
-            return info != nil && selectedNodes().contains { !$0.isDir }
-        case .expandAll, .collapseAll, .refresh, .revealArchive:
-            return info != nil
-        case .showAbout, .checkForUpdates, .showSettings, .showAssociations, .installQuickActions, .openHelp, .openReleaseNotes:
-            // The app's, sent to the app delegate
-            return false
-        }
+        syncSelection()
+        return model.canPerform(command)
     }
 
     func perform(_ command: Command) {

@@ -141,5 +141,5 @@ extension ArchiveWindowController {
     @objc func revealArchive(_ sender: Any?) { if let archivePath { Ops.revealInFinder(archivePath) } }
 
     /// Archive paths of the selected nodes (folders that already cover their children are collapsed)
-    private func selectedPaths() -> [String] { Self.paths(for: selectedNodes()) }
+    private func selectedPaths() -> [String] { ArchiveWindowModel.paths(for: selectedNodes()) }
 }

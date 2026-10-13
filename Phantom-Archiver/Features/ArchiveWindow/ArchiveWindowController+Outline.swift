@@ -101,9 +101,7 @@ extension ArchiveWindowController: NSOutlineViewDataSource, NSOutlineViewDelegat
 
     func outlineView(_ outlineView: NSOutlineView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) {
         guard let descriptor = outlineView.sortDescriptors.first, let key = descriptor.key else { return }
-        sortKey = key
-        sortAscending = descriptor.ascending
-        root.sortRecursively(key: sortKey, ascending: sortAscending)
+        model.sort(by: key, ascending: descriptor.ascending)
         applyFilter()
     }
 }
