@@ -65,8 +65,8 @@ private struct PlainBar: View {
     }
 }
 
-/// The items done, the last in sight.
-private struct ItemLog: View {
+/// The items done, from the top of the box while they fit in it, and the last in sight once they do not.
+struct ItemLog: View {
     let items: [String]
 
     var body: some View {
@@ -80,6 +80,7 @@ private struct ItemLog: View {
             .padding(6)
         }
         .defaultScrollAnchor(.bottom)
+        .defaultScrollAnchor(.top, for: .alignment)
         .frame(height: 110)
         .background(Color(nsColor: .textBackgroundColor))
         .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color(nsColor: .separatorColor)))

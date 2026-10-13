@@ -107,6 +107,40 @@ final class ProgressWindowTests: XCTestCase {
         assertSameImage(drawn[0], drawn[1], "the view read the app's language")
     }
 
+    /// The items done start at the top of their box while they fit in it, and once they do not, the last is in sight
+    /// at its bottom: a single item sat at the bottom of an empty box.
+    func testTheLogStartsAtTheTopAndKeepsTheLastInSight() throws {
+        let one = try drawnInAWindow(ItemLog(items: ["a.txt"]))
+        XCTAssertTrue(inked(one, rows: 6...22), "a single item is not at the top")
+        XCTAssertFalse(inked(one, rows: 88...104), "a single item is at the bottom")
+        let last = String(repeating: "W", count: 40)
+        let many = try drawnInAWindow(ItemLog(items: Array(repeating: "x", count: 30) + [last]))
+        XCTAssertTrue(inked(many, rows: 88...104, from: 0.5), "the last item is not in sight at the bottom")
+    }
+
+    /// The log 400 points wide in a window no one sees: drawn without one, a scroll view ignores its anchors.
+    private func drawnInAWindow(_ log: ItemLog) throws -> NSBitmapImageRep {
+        let window = Hosting.unseenWindow(NSHostingController(rootView: log.frame(width: 400)))
+        defer { window.close() }
+        let content = try XCTUnwrap(window.contentView)
+        Hosting.spin(0.2)
+        return try Hosting.image(of: content, size: CGSize(width: 400, height: 110))
+    }
+
+    /// Whether anything is drawn in the rows (points from the top) from `from` of the width on, away from the border.
+    private func inked(_ image: NSBitmapImageRep, rows: ClosedRange<Int>, from: Double = 0) -> Bool {
+        let scale = Double(image.pixelsHigh) / 110
+        guard let background = image.colorAt(x: image.pixelsWide * 3 / 4, y: image.pixelsHigh / 2) else { return false }
+        let left = max(4, Int(Double(image.pixelsWide) * from))
+        for row in Int(Double(rows.lowerBound) * scale)...Int(Double(rows.upperBound) * scale) {
+            for column in left..<(image.pixelsWide - 4) {
+                guard let color = image.colorAt(x: column, y: row) else { continue }
+                if abs(color.redComponent - background.redComponent) > 0.1 { return true }
+            }
+        }
+        return false
+    }
+
     /// An archive with an icon of its own, here a red square, shows it; one still to be made shows its type's.
     func testTheIconIsTheArchivesOwnOrItsTypes() throws {
         let workspace = try Workspace()
