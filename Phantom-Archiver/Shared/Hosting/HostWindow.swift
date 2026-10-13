@@ -7,7 +7,7 @@ import SwiftUI
 /// items reach the model through performCommand(_:), by the CommandResponder extension the archive window uses; a
 /// window whose model takes no commands does not answer performCommand: at all, so they go on to the window behind it.
 @MainActor
-class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, @MainActor CommandResponder {
+class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NSToolbarItemValidation, @MainActor CommandResponder {
     /// The hosted windows open now.
     private(set) static var registered: [HostWindow] = []
     /// How many times the window has come up, for the tests of a delayed presentation.
@@ -17,6 +17,8 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, @M
     private let target: any HostedModel
     private let localization: LocalizationManager
     private let title: (@MainActor (LocalizationManager) -> String)?
+    private let subtitle: (@MainActor (LocalizationManager) -> String)?
+    private var toolbarBuilder: ToolbarBuilder?
     private var pending: DispatchWorkItem?
     private var modalOutcome: Any?
     private var isModal = false
@@ -25,6 +27,7 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, @M
         self.target = target
         self.localization = localization
         if case .appKit(let title) = spec.chrome { self.title = title } else { title = nil }
+        subtitle = spec.subtitle
         var initial = NSSize(width: 100, height: 100)
         if case .resizable(_, let size) = spec.sizing { initial = size }
         let window = NSWindow(contentRect: CGRect(origin: .zero, size: initial), styleMask: spec.style, backing: .buffered,
@@ -34,10 +37,16 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, @M
         super.init(window: window)
         window.delegate = self
         switch spec.chrome {
-        case .appKit(let title):
-            window.title = title(localization)
+        case .appKit:
+            followChrome()
             NotificationCenter.default.addObserver(
                 self, selector: #selector(languageDidChange), name: LocalizationManager.didChange, object: localization)
+            if let toolbar = spec.toolbar {
+                let builder = ToolbarBuilder(spec: toolbar, localization: localization) { [weak self] in self?.target.search($0) }
+                toolbarBuilder = builder
+                window.toolbar = builder.toolbar()
+                window.toolbarStyle = .expanded
+            }
         case .bridged(let options):
             bridging = options
         }
@@ -52,6 +61,19 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, @M
 
     @objc private func languageDidChange() {
         if let title { window?.title = title(localization) }
+        if let toolbar = window?.toolbar { toolbarBuilder?.relabel(toolbar) }
+    }
+
+    /// Sets the title and subtitle, and again whenever what they read changes: the model's state, as an archive opening,
+    /// or the language.
+    private func followChrome() {
+        guard title != nil || subtitle != nil else { return }
+        withObservationTracking {
+            if let title { window?.title = title(localization) }
+            if let subtitle { window?.subtitle = subtitle(localization) }
+        } onChange: { [weak self] in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.followChrome() } }
+        }
     }
 
     // MARK: Commands
@@ -63,6 +85,8 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, @M
     @objc func performCommand(_ sender: Any?) { performCommand(from: sender) }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool { canPerformCommand(of: item) }
+
+    func validateToolbarItem(_ item: NSToolbarItem) -> Bool { canPerformCommand(of: item) }
 
     func canPerform(_ command: Command) -> Bool { target.canPerform(command) }
 

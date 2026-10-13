@@ -1,0 +1,166 @@
+import AppKit
+import SwiftUI
+import XCTest
+@testable import PhantomArchiver
+
+/// A hosted window's AppKit toolbar, built from a ToolbarSpec, and its title and subtitle: each button and menu item
+/// runs its command through the window's model and is enabled as the model allows, the search field reaches the
+/// model, the texts follow the language, the button with a menu is named for VoiceOver, and the title and subtitle follow
+/// the model. The language managers save to a suite of the class's own.
+@MainActor
+final class HostWindowToolbarTests: XCTestCase {
+    private typealias Model = ToolbarTestModel
+
+    private struct Content: View {
+        var body: some View { Text(verbatim: "content") }
+    }
+
+    private let suiteName = "Phantom-ArchiverTests-HostWindowToolbarTests"
+    private var defaults: UserDefaults!
+    private var manager: LocalizationManager!
+
+    override func setUpWithError() throws {
+        defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        manager = LocalizationManager.preview(.en, defaults: defaults)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suiteName)
+        defaults = nil
+        manager = nil
+    }
+
+    private let spec = ToolbarSpec(name: "TestToolbar", items: [
+        .menu(.extractTo, symbol: "arrow.down.circle", label: "toolbar_extract", tip: "toolbar_extract_tooltip",
+              items: [(.extractHere, "toolbar_extract_here"), (.extractToFolder, "toolbar_extract_folder")]),
+        .command(.testArchive, symbol: "checkmark.shield", label: "toolbar_test", tip: "toolbar_test_tooltip"),
+        .flexibleSpace,
+        .search(label: "search_label", placeholder: "search_placeholder"),
+    ])
+
+    private func host(_ model: Model) -> Hosted<Model, Content> {
+        // Resizable and wide from the start, as the archive window: a window that starts small and grows to its content
+        // squeezes the toolbar's title to no width while it lays out, which AppKit logs as conflicting constraints
+        var windowSpec = WindowSpec(chrome: .appKit(title: { _ in model.name }), style: [.titled, .closable, .resizable],
+                                    sizing: .resizable(min: NSSize(width: 600, height: 200), initial: NSSize(width: 900, height: 300)))
+        windowSpec.subtitle = { loc in loc.t("status_matches", model.name.count) }
+        windowSpec.toolbar = spec
+        return Hosted(model: model, spec: windowSpec, localization: manager) { _ in Content() }
+    }
+
+    private func items(_ host: HostWindow) throws -> [NSToolbarItem] { try XCTUnwrap(host.window?.toolbar?.items) }
+
+    func testTheItemsAreBuiltFromTheSpec() throws {
+        let host = host(Model())
+        defer { host.close() }
+        let toolbar = try XCTUnwrap(host.window?.toolbar)
+        XCTAssertFalse(toolbar.allowsUserCustomization)
+        XCTAssertFalse(toolbar.autosavesConfiguration, "the toolbar's configuration would be saved in the user's settings")
+        let items = toolbar.items
+        XCTAssertEqual(items.map(\.label), [manager.t("toolbar_extract"), manager.t("toolbar_test"), "", manager.t("search_label")])
+        XCTAssertEqual(items.map(\.toolTip), [manager.t("toolbar_extract_tooltip"), manager.t("toolbar_test_tooltip"), nil, nil])
+        let menu = try XCTUnwrap(items[0] as? NSMenuToolbarItem)
+        XCTAssertEqual(menu.menu.items.map(\.title), [manager.t("toolbar_extract_here"), manager.t("toolbar_extract_folder")])
+        XCTAssertEqual(items[2].itemIdentifier, .flexibleSpace)
+        XCTAssertEqual((items[3] as? NSSearchToolbarItem)?.searchField.placeholderString, manager.t("search_placeholder"))
+    }
+
+    /// Each button, the button with a menu itself and each of its menu items run their commands, sent up the responder
+    /// chain to the window, as AppKit sends them.
+    func testTheButtonsAndMenuItemsRunTheirCommands() throws {
+        let model = Model()
+        let host = host(model)
+        defer { host.close() }
+        let items = try items(host)
+        let menu = try XCTUnwrap(items[0] as? NSMenuToolbarItem)
+        let senders: [Any] = [menu, menu.menu.items[0], menu.menu.items[1], items[1]]
+        for sender in senders {
+            XCTAssertEqual((sender as? NSToolbarItem)?.action ?? (sender as? NSMenuItem)?.action, .performCommand)
+            XCTAssertNil((sender as? NSToolbarItem)?.target ?? (sender as? NSMenuItem)?.target, "sent to one responder")
+            host.performCommand(sender)
+        }
+        XCTAssertEqual(model.performed, [.extractTo, .extractHere, .extractToFolder, .testArchive])
+    }
+
+    func testAButtonIsEnabledAsTheModelAllows() throws {
+        let model = Model()
+        let host = host(model)
+        defer { host.close() }
+        let test = try items(host)[1]
+        XCTAssertTrue(host.validateToolbarItem(test))
+        model.allowed.remove(.testArchive)
+        XCTAssertFalse(host.validateToolbarItem(test))
+        host.performCommand(test)
+        XCTAssertEqual(model.performed, [], "a refused command ran")
+    }
+
+    func testTheSearchFieldReachesTheModel() throws {
+        let model = Model()
+        let host = host(model)
+        defer { host.close() }
+        let field = try XCTUnwrap(try items(host).compactMap { $0 as? NSSearchToolbarItem }.first).searchField
+        field.stringValue = "ılık"
+        XCTAssertTrue(field.sendAction(field.action, to: field.target))
+        XCTAssertEqual(model.searched, ["ılık"])
+    }
+
+    func testTheTextsFollowTheLanguage() throws {
+        let host = host(Model())
+        defer { host.close() }
+        manager.current = .tr
+        let items = try items(host)
+        XCTAssertEqual(items[0].label, manager.t("toolbar_extract"))
+        XCTAssertEqual(items[0].image?.accessibilityDescription, manager.t("toolbar_extract"), "VoiceOver kept the old name")
+        XCTAssertEqual(items[1].toolTip, manager.t("toolbar_test_tooltip"))
+        XCTAssertEqual((items[0] as? NSMenuToolbarItem)?.menu.items.first?.title, manager.t("toolbar_extract_here"))
+        XCTAssertEqual((items[3] as? NSSearchToolbarItem)?.searchField.placeholderString, manager.t("search_placeholder"))
+        XCTAssertNotEqual(manager.t("toolbar_extract_here"), LocalizationManager.preview(.en, defaults: defaults).t("toolbar_extract_here"))
+    }
+
+    /// The title and subtitle follow what they read: the model, as an archive opening, and the language.
+    func testTheTitleAndSubtitleFollowTheModelAndTheLanguage() throws {
+        let model = Model()
+        let host = host(model)
+        defer { host.close() }
+        let window = try XCTUnwrap(host.window)
+        XCTAssertEqual(window.title, "first.zip")
+        XCTAssertEqual(window.subtitle, manager.t("status_matches", 9))
+        model.name = "second.7z"
+        XCTAssertTrue(Hosting.eventually { window.title == "second.7z" }, window.title)
+        XCTAssertTrue(Hosting.eventually { window.subtitle == self.manager.t("status_matches", 9) })
+        manager.current = .tr
+        XCTAssertTrue(Hosting.eventually { window.subtitle == self.manager.t("status_matches", 9) }, window.subtitle)
+    }
+
+    /// VoiceOver names the button with a menu as its label says, and a test can press it, unlike SwiftUI's.
+    func testTheButtonWithAMenuIsNamedForVoiceOver() throws {
+        let model = Model()
+        let host = host(model)
+        host.present(.window)
+        defer { host.dismiss() }
+        let window = try XCTUnwrap(host.window)
+        XCTAssertTrue(Hosting.wakeAccessibility(of: window))
+        func flat(_ element: AnyObject) -> [AnyObject] {
+            [element] + ((element.accessibilityChildren?() ?? nil) ?? []).flatMap { flat($0 as AnyObject) }
+        }
+        let named = flat(window).filter {
+            let name = manager.t("toolbar_extract")
+            return ($0.accessibilityLabel?() ?? nil) == name || ($0.accessibilityTitle?() ?? nil) == name
+        }
+        XCTAssertFalse(named.isEmpty, "the button with a menu has no name")
+    }
+}
+
+/// A window's model that records the commands and the search the toolbar sends it, and whose name is the title.
+@Observable
+private final class ToolbarTestModel: HostedModel {
+    var name = "first.zip"
+    var allowed: Set<Command> = [.extractTo, .extractHere, .extractToFolder, .testArchive]
+    var performed: [Command] = []
+    var searched: [String] = []
+    var handlesCommands: Bool { true }
+    func canPerform(_ command: Command) -> Bool { allowed.contains(command) }
+    func perform(_ command: Command) { performed.append(command) }
+    func search(_ text: String) { searched.append(text) }
+}

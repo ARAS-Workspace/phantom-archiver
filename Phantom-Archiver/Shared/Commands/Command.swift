@@ -32,8 +32,10 @@ enum Command: String, CaseIterable {
     }
 
     /// The command a menu item carries; nil for an item that is not one (Open Recent's files, AppKit's own items).
+    /// The command a menu item carries in its represented object, or a toolbar button a ToolbarSpec built.
     init?(sender: Any?) {
-        guard let command = (sender as? NSMenuItem)?.representedObject as? Command else { return nil }
+        guard let command = (sender as? NSMenuItem)?.representedObject as? Command ?? (sender as? CommandCarrying)?.command
+        else { return nil }
         self = command
     }
 }

@@ -21,4 +21,8 @@ struct WindowSpec {
     var chrome: Chrome
     var style: NSWindow.StyleMask = [.titled, .closable]
     var sizing: Sizing = .fitContent
+    /// A subtitle HostWindow sets from the language manager, with an AppKit title.
+    var subtitle: (@MainActor (LocalizationManager) -> String)?
+    /// A toolbar AppKit builds, with an AppKit title.
+    var toolbar: ToolbarSpec?
 }

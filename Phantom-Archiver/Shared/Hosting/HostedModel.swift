@@ -13,6 +13,8 @@ protocol HostedModel: AnyObject, Observable {
     /// Whether the window may close now, asked when the user closes it.
     func shouldClose() -> Bool
     func didClose()
+    /// What the toolbar's search field holds, as it is typed.
+    func search(_ text: String)
 }
 
 extension HostedModel {
@@ -21,6 +23,7 @@ extension HostedModel {
     func perform(_ command: Command) {}
     func shouldClose() -> Bool { true }
     func didClose() {}
+    func search(_ text: String) {}
 }
 
 /// The model of a window run modally: it finishes the run with an outcome, or with nil when the user cancels.
