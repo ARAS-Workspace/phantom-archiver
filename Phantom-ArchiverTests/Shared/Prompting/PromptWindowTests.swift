@@ -1,0 +1,172 @@
+import AppKit
+import SwiftUI
+import XCTest
+@testable import PhantomArchiver
+
+/// The question window, run modally and unseen: Return presses the first button and Esc the one named Cancel, nothing
+/// without one; its boxes, the box against seeing it again and the password reach the reply; it has no close button;
+/// the first button is drawn as destroying when it does; and it reads its texts in the language it is drawn in. SwiftUI's
+/// own controls are pressed through accessibility (Hosting.wakeAccessibility).
+@MainActor
+final class PromptWindowTests: XCTestCase {
+    /// What the window returned, once `action` has been done to it, if its run ended by itself.
+    private func run(_ model: PromptModel, _ action: @escaping @MainActor (NSWindow) -> Void) -> PromptModel.Reply?? {
+        var returned: PromptModel.Reply??
+        Hosting.whileModal(action, run: { returned = .some(PromptWindow.run(model)) })
+        return returned
+    }
+
+    /// Wakes the window's accessibility tree, then does `action`.
+    private func pressing(_ action: @escaping @MainActor (NSWindow) -> Void) -> @MainActor (NSWindow) -> Void {
+        { window in
+            XCTAssertTrue(Hosting.wakeAccessibility(of: window), "SwiftUI built no accessibility tree")
+            action(window)
+        }
+    }
+
+    func testAReplyNamesTheButtonTheBoxesAndThePassword() {
+        let model = PreviewPrompts.associations()
+        XCTAssertEqual(model.chosen, [true, true, false])
+        var replies: [PromptModel.Reply?] = []
+        model.finish = { replies.append($0) }
+        model.chosen[1] = false
+        model.suppressed = true
+        model.password = "secret"
+        model.press(1)
+        XCTAssertEqual(replies, [PromptModel.Reply(button: 1, suppressed: false, chosen: [0], password: "secret")],
+                       "suppressed without a box against seeing it again")
+        let notAgain = PreviewPrompts.notAgain()
+        notAgain.finish = { replies.append($0) }
+        notAgain.suppressed = true
+        notAgain.press(0)
+        XCTAssertEqual(replies.last, PromptModel.Reply(button: 0, suppressed: true))
+    }
+
+    func testReturnPressesTheFirstButton() {
+        XCTAssertEqual(run(PreviewPrompts.delete()) { _ = Hosting.press(.return, in: $0) }, .some(PromptModel.Reply(button: 0)))
+    }
+
+    func testEscPressesCancel() {
+        XCTAssertEqual(run(PreviewPrompts.overwrite()) { _ = Hosting.press(.escape, in: $0) }, .some(PromptModel.Reply(button: 3)))
+    }
+
+    /// Without a button named Cancel, as an alert has none, Esc presses nothing.
+    func testWithoutCancelEscPressesNothing() {
+        let returned = run(PreviewPrompts.associations()) { window in
+            XCTAssertFalse(Hosting.press(.escape, in: window))
+            XCTAssertTrue(NSApp.modalWindow === window, "the window went")
+            Hosting.press(.return, in: window)
+        }
+        XCTAssertEqual(returned??.button, 0)
+    }
+
+    func testTheBoxesReachTheReply() {
+        let returned = run(PreviewPrompts.associations(), pressing { window in
+            XCTAssertTrue(Hosting.press("ZIP, 7z", in: window))
+            XCTAssertTrue(Hosting.press(loc.t("assoc_group_disk_images"), in: window))
+            Hosting.press(.return, in: window)
+        })
+        XCTAssertEqual(returned??.chosen, [0, 2])
+    }
+
+    func testTheBoxAgainstSeeingItAgainReachesTheReply() {
+        let returned = run(PreviewPrompts.notAgain(), pressing { window in
+            XCTAssertTrue(Hosting.press(loc.t("dont_show_again"), in: window))
+            Hosting.press(.return, in: window)
+        })
+        XCTAssertEqual(returned??.suppressed, true)
+    }
+
+    /// The password typed reaches the reply, shown or hidden: showing it puts it in a plain field, which keeps it.
+    func testThePasswordReachesTheReplyShownOrHidden() {
+        let returned = run(PreviewPrompts.password(), pressing { [unowned self] window in
+            let secure = try? XCTUnwrap(fields(in: window.contentView).first as? NSSecureTextField)
+            let editing = (window.firstResponder as? NSTextView)?.delegate as? NSTextField
+            XCTAssertTrue(editing != nil && editing === secure, "the password field is not ready to type in")
+            secure?.stringValue = "gizli şifre"
+            secure?.delegate?.controlTextDidChange?(Notification(name: NSControl.textDidChangeNotification, object: secure))
+            XCTAssertTrue(Hosting.press(loc.t("password_show"), in: window))
+            Hosting.spin(0.1)
+            let plain = fields(in: window.contentView).first
+            XCTAssertFalse(plain is NSSecureTextField, "the password is still hidden")
+            XCTAssertEqual(plain?.stringValue, "gizli şifre")
+            Hosting.press(.return, in: window)
+        })
+        XCTAssertEqual(returned??.password, "gizli şifre")
+    }
+
+    func testTheErrorsSecondButtonIsPressed() {
+        let returned = run(PreviewPrompts.error(), pressing { window in
+            func texts(_ element: AnyObject) -> [String] {
+                let own = ((element as? NSObject)?.value(forKey: "accessibilityValue") as? String).map { [$0] } ?? []
+                return own + ((element.accessibilityChildren?() ?? nil) ?? []).flatMap { texts($0 as AnyObject) }
+            }
+            let shown = window.contentView.map { texts($0) } ?? []
+            XCTAssertTrue(shown.contains { $0.contains("CRC Failed : belgeler/tablo.numbers") }, "the details are not shown")
+            XCTAssertTrue(Hosting.press(loc.t("error_copy_details"), in: window))
+        })
+        XCTAssertEqual(returned??.button, 1)
+    }
+
+    /// Two buttons stand side by side, the first on the right; from three they stand one above another, the first on
+    /// top. The accessibility tree gives the buttons in the order they are laid out.
+    func testTheButtonsOrder() {
+        func buttons(_ model: PromptModel) -> [String] {
+            var order: [String] = []
+            _ = run(model, pressing { window in
+                func walk(_ element: AnyObject) {
+                    if (element.accessibilityRole?() ?? nil) == .button, let label = element.accessibilityLabel?() ?? nil {
+                        order.append(label)
+                    }
+                    for child in (element.accessibilityChildren?() ?? nil) ?? [] { walk(child as AnyObject) }
+                }
+                if let content = window.contentView { walk(content) }
+                Hosting.press(.return, in: window)
+            })
+            return order
+        }
+        XCTAssertEqual(buttons(PreviewPrompts.delete()), [loc.t("cancel"), loc.t("delete")])
+        XCTAssertEqual(buttons(PreviewPrompts.overwrite()),
+                       [loc.t("overwrite_replace"), loc.t("overwrite_rename"), loc.t("overwrite_skip"), loc.t("cancel")])
+    }
+
+    func testTheWindowHasNoTitleNorCloseButton() throws {
+        let window = PromptWindow.make(PreviewPrompts.information())
+        defer { window.close() }
+        let shown = try XCTUnwrap(window.window)
+        XCTAssertEqual(shown.title, "")
+        XCTAssertFalse(shown.styleMask.contains(.closable))
+    }
+
+    /// The first button of a question that destroys something is drawn otherwise than an ordinary one.
+    func testADestroyingFirstButtonIsDrawnAsOne() throws {
+        let destroying = PreviewPrompts.delete()
+        let ordinary = PromptModel(title: destroying.title, message: destroying.message, buttons: destroying.buttons, cancelButton: 1)
+        let drawn = try [destroying, ordinary].map { try Hosting.image(PromptView(model: $0).environment(loc)) }
+        XCTAssertFalse(Hosting.same(drawn[0], drawn[1]))
+    }
+
+    /// The window draws in the language of the manager it is given, whatever the app's.
+    func testTheWindowDrawsInTheLanguageItIsGiven() throws {
+        let language = loc.current
+        let saved = UserDefaults.standard.object(forKey: LocalizationManager.defaultsKey)
+        defer {
+            loc.current = language
+            UserDefaults.standard.set(saved, forKey: LocalizationManager.defaultsKey)
+        }
+        let turkish = LocalizationManager.preview(.tr)
+        var drawn: [NSBitmapImageRep] = []
+        for app in [LocalizationManager.Language.en, .tr] {
+            loc.current = app
+            drawn.append(try Hosting.image(PromptView(model: PreviewPrompts.password()).environment(turkish)))
+        }
+        assertSameImage(drawn[0], drawn[1], "the window read the app's language")
+    }
+
+    /// The window's text fields, top to bottom.
+    private func fields(in view: NSView?) -> [NSTextField] {
+        guard let view else { return [] }
+        let own = (view as? NSTextField).map { [$0] } ?? []
+        return own + view.subviews.flatMap { fields(in: $0) }
+    }
+}

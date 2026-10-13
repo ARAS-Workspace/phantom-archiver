@@ -32,7 +32,7 @@ struct PreviewEntry: Identifiable {
 /// Every state the previews show, in one list the tests walk.
 @MainActor
 enum PreviewCatalog {
-    static let entries: [PreviewEntry] = about + progress + dock + createArchive + settings
+    static let entries: [PreviewEntry] = about + progress + dock + createArchive + settings + prompts
 
     /// The entry in `loc`'s language, at the entry's size.
     static func view(_ entry: PreviewEntry, loc: LocalizationManager) -> some View {
@@ -105,6 +105,17 @@ extension PreviewCatalog {
     static let settings: [PreviewEntry] = [
         PreviewEntry("Settings") { SettingsView(model: PreviewFixtures.settings(rarVersion: "7.23")) },
         PreviewEntry("Settings without the RAR tool") { SettingsView(model: PreviewFixtures.settings(rarVersion: nil)) },
+    ]
+
+    static let prompts: [PreviewEntry] = [
+        PreviewEntry("Question delete") { PromptView(model: PreviewPrompts.delete()) },
+        PreviewEntry("Question associations") { PromptView(model: PreviewPrompts.associations()) },
+        PreviewEntry("Question not again") { PromptView(model: PreviewPrompts.notAgain()) },
+        PreviewEntry("Question update") { PromptView(model: PreviewPrompts.update()) },
+        PreviewEntry("Error with details") { PromptView(model: PreviewPrompts.error()) },
+        PreviewEntry("Information") { PromptView(model: PreviewPrompts.information()) },
+        PreviewEntry("Password") { PromptView(model: PreviewPrompts.password()) },
+        PreviewEntry("Overwrite") { PromptView(model: PreviewPrompts.overwrite()) },
     ]
 
     /// The icon of the archive's type, as for an archive still to be made: nothing is read from the disk.
