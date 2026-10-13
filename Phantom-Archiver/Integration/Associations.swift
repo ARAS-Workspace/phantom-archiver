@@ -68,7 +68,6 @@ enum Associations {
         question.message = (firstLaunch
             ? loc.t("assoc_message_first_launch")
             : loc.t("assoc_message")) + "\n\n" + loc.t("assoc_confirm_note")
-        question.appIcon = true
         let groups = Self.groups
         question.choices = groups.map(choice(for:))
         question.buttons.append(loc.t("assoc_make_default"))

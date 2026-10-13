@@ -48,8 +48,8 @@ final class PrompterTests: XCTestCase {
             XCTAssertFalse(Dialogs.confirm("Extract?", "b.txt"))
         }
         XCTAssertEqual(screen.reached, [
-            .ask(Question(topic: .confirmation, title: "Delete?", message: "a.txt", style: .warning,
-                          buttons: [loc.t("delete"), loc.t("cancel")], destructive: true)),
+            .ask(Question(topic: .confirmation, title: "Delete?", message: "a.txt", buttons: [loc.t("delete"), loc.t("cancel")],
+                          destructive: true)),
             .ask(Question(topic: .confirmation, title: "Extract?", message: "b.txt", buttons: [loc.t("ok"), loc.t("cancel")])),
         ])
     }

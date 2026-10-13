@@ -1,26 +1,27 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// The questions as the user sees them: alerts and panels, run modally over the app brought to the front.
+/// The questions as the user sees them: each in the app's question window, run modally over the app brought to the
+/// front, and the system's panels and browser.
 struct AppKitPrompter: Prompter {
+    /// Where Copy Details puts an error's output: the general pasteboard; tests keep it.
+    var copy: (String) -> Void = { text in
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
     func ask(_ question: Question) -> Answer {
-        Dialogs.activate()
-        let alert = NSAlert()
-        alert.messageText = question.title
-        alert.informativeText = question.message
-        alert.alertStyle = question.style.alertStyle
-        if question.appIcon { alert.icon = NSApp.applicationIconImage }
-        for title in question.buttons { alert.addButton(withTitle: title) }
-        if question.destructive { alert.buttons.first?.hasDestructiveAction = true }
-        if let suppression = question.suppression {
-            alert.showsSuppressionButton = true
-            alert.suppressionButton?.title = suppression
+        let cancel = question.buttons.firstIndex(of: loc.t("cancel"))
+        let reply = MainActor.assumeIsolated {
+            PromptWindow.run(PromptModel(
+                title: .text(question.title), message: .text(question.message), buttons: question.buttons.map(Phrase.text),
+                cancelButton: cancel, destructive: question.destructive, suppression: question.suppression.map(Phrase.text),
+                choices: question.choices.map {
+                    PromptModel.Choice(title: .text($0.title), detail: .text($0.detail), warns: $0.warns, isOn: $0.isOn)
+                }))
         }
-        let boxes = question.choices.isEmpty ? [] : attach(question.choices, to: alert)
-        let response = alert.runModal()
-        return Answer(button: response.rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue,
-                      suppressed: question.suppression != nil && alert.suppressionButton?.state == .on,
-                      chosen: boxes.indices.filter { boxes[$0].state == .on })
+        guard let reply else { return Answer(button: cancel ?? question.buttons.count - 1) }
+        return Answer(button: reply.button, suppressed: reply.suppressed, chosen: reply.chosen)
     }
 
     func report(_ report: Report) {
@@ -30,109 +31,47 @@ struct AppKitPrompter: Prompter {
         }
     }
 
+    /// An error, with its whole output beneath and Copy Details when there is more to it than the message.
     private func error(_ title: String, _ detail: String, details: String?) {
-        Dialogs.activate()
-        let alert = NSAlert()
-        alert.messageText = title
-        alert.informativeText = detail.isEmpty ? loc.t("unknown_error") : detail
-        alert.alertStyle = .critical
-        alert.addButton(withTitle: loc.t("ok"))
+        let message = detail.isEmpty ? loc.t("unknown_error") : detail
         let full = (details ?? "").replacingOccurrences(of: "\u{8}", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if !full.isEmpty, full != detail {
-            alert.addButton(withTitle: loc.t("error_copy_details"))
-            let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 420, height: 140))
-            let tv = NSTextView(frame: scroll.bounds)
-            tv.isEditable = false
-            tv.font = .monospacedSystemFont(ofSize: 10, weight: .regular)
-            tv.string = full
-            tv.autoresizingMask = [.width]
-            scroll.documentView = tv
-            scroll.hasVerticalScroller = true
-            scroll.borderType = .bezelBorder
-            alert.accessoryView = scroll
-            if alert.runModal() == .alertSecondButtonReturn {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(full, forType: .string)
-            }
-            return
+        let shown = !full.isEmpty && full != detail ? full : nil
+        let buttons: [Phrase] = shown == nil ? [.text(loc.t("ok"))] : [.text(loc.t("ok")), .text(loc.t("error_copy_details"))]
+        let reply = MainActor.assumeIsolated {
+            PromptWindow.run(PromptModel(icon: .caution, title: .text(title), message: .text(message), buttons: buttons, details: shown))
         }
-        alert.runModal()
+        if let shown, reply?.button == 1 { copy(shown) }
     }
 
     private func info(_ title: String, _ detail: String) {
-        Dialogs.activate()
-        let alert = NSAlert()
-        alert.messageText = title
-        alert.informativeText = detail
-        alert.addButton(withTitle: loc.t("ok"))
-        alert.runModal()
+        _ = MainActor.assumeIsolated {
+            PromptWindow.run(PromptModel(title: .text(title), message: .text(detail), buttons: [.text(loc.t("ok"))]))
+        }
     }
 
     func askPassword(archiveName: String, wrong: Bool) -> String? {
-        Dialogs.activate()
-        let alert = NSAlert()
-        alert.messageText = wrong ? loc.t("password_wrong_title") : loc.t("password_required_title")
-        alert.informativeText = loc.t("password_prompt_message", archiveName)
-        alert.icon = NSImage(systemSymbolName: "lock.fill", accessibilityDescription: nil)
-        alert.addButton(withTitle: loc.t("ok"))
-        alert.addButton(withTitle: loc.t("cancel"))
-        let secure = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
-        secure.placeholderString = loc.t("password_field")
-        let plain = NSTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
-        plain.placeholderString = loc.t("password_field")
-        plain.isHidden = true
-        let box = PasswordBox(secure: secure, plain: plain)
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 52))
-        secure.frame = NSRect(x: 0, y: 28, width: 300, height: 24)
-        plain.frame = secure.frame
-        box.toggle.frame = NSRect(x: 0, y: 2, width: 200, height: 20)
-        container.addSubview(secure); container.addSubview(plain); container.addSubview(box.toggle)
-        alert.accessoryView = container
-        alert.window.initialFirstResponder = secure
-        let resp = alert.runModal()
-        guard resp == .alertFirstButtonReturn else { return nil }
-        return box.value
-    }
-
-    /// Password field + "Show password" toggle
-    final class PasswordBox: NSObject {
-        let secure: NSSecureTextField
-        let plain: NSTextField
-        let toggle: NSButton
-        init(secure: NSSecureTextField, plain: NSTextField) {
-            self.secure = secure; self.plain = plain
-            toggle = NSButton(checkboxWithTitle: loc.t("password_show"), target: nil, action: nil)
-            super.init()
-            toggle.target = self; toggle.action = #selector(flip)
-            toggle.font = .systemFont(ofSize: 11)
+        let reply = MainActor.assumeIsolated {
+            PromptWindow.run(PromptModel(
+                icon: .lock, title: .text(wrong ? loc.t("password_wrong_title") : loc.t("password_required_title")),
+                message: .text(loc.t("password_prompt_message", archiveName)),
+                buttons: [.text(loc.t("ok")), .text(loc.t("cancel"))], cancelButton: 1, asksPassword: true))
         }
-        var value: String { plain.isHidden ? secure.stringValue : plain.stringValue }
-        @objc private func flip() {
-            if toggle.state == .on {
-                plain.stringValue = secure.stringValue; plain.isHidden = false; secure.isHidden = true
-                plain.window?.makeFirstResponder(plain)
-            } else {
-                secure.stringValue = plain.stringValue; secure.isHidden = false; plain.isHidden = true
-                secure.window?.makeFirstResponder(secure)
-            }
-        }
+        guard let reply, reply.button == 0 else { return nil }
+        return reply.password
     }
 
     func askOverwrite(existing: [String], dest: String) -> Dialogs.OverwriteMode {
-        Dialogs.activate()
-        let alert = NSAlert()
-        alert.messageText = loc.t("overwrite_title")
         let shown = existing.prefix(5).joined(separator: ", ") + (existing.count > 5 ? " …" : "")
-        alert.informativeText = loc.t("overwrite_message", (dest as NSString).lastPathComponent, shown)
-        alert.alertStyle = .warning
-        alert.addButton(withTitle: loc.t("overwrite_replace"))
-        alert.addButton(withTitle: loc.t("overwrite_rename"))
-        alert.addButton(withTitle: loc.t("overwrite_skip"))
-        alert.addButton(withTitle: loc.t("cancel"))
-        switch alert.runModal() {
-        case .alertFirstButtonReturn: return .overwrite
-        case .alertSecondButtonReturn: return .rename
-        case .alertThirdButtonReturn: return .skip
+        let buttons = ["overwrite_replace", "overwrite_rename", "overwrite_skip", "cancel"].map { Phrase.text(loc.t($0)) }
+        let reply = MainActor.assumeIsolated {
+            PromptWindow.run(PromptModel(
+                title: .text(loc.t("overwrite_title")),
+                message: .text(loc.t("overwrite_message", (dest as NSString).lastPathComponent, shown)), buttons: buttons, cancelButton: 3))
+        }
+        switch reply?.button {
+        case 0: return .overwrite
+        case 1: return .rename
+        case 2: return .skip
         default: return .cancel
         }
     }
@@ -169,57 +108,5 @@ struct AppKitPrompter: Prompter {
 
     func openInBrowser(_ page: URL) {
         NSWorkspace.shared.open(page)
-    }
-
-    /// The choices as a column of boxes under the message, each with its line beneath; the boxes, in their order.
-    private func attach(_ choices: [Question.Choice], to alert: NSAlert) -> [NSButton] {
-        let stack = NSStackView()
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 6
-        var boxes: [NSButton] = []
-        for choice in choices {
-            let (row, box) = choiceRow(for: choice)
-            stack.addArrangedSubview(row)
-            boxes.append(box)
-        }
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 10))
-        container.addSubview(stack)
-        NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            stack.trailingAnchor.constraint(lessThanOrEqualTo: container.trailingAnchor),
-            stack.topAnchor.constraint(equalTo: container.topAnchor),
-            container.widthAnchor.constraint(equalToConstant: 400),
-        ])
-        container.layoutSubtreeIfNeeded()
-        container.setFrameSize(NSSize(width: 400, height: stack.fittingSize.height))
-        alert.accessoryView = container
-        return boxes
-    }
-
-    private func choiceRow(for choice: Question.Choice) -> (row: NSStackView, box: NSButton) {
-        let box = NSButton(checkboxWithTitle: choice.title, target: nil, action: nil)
-        box.state = choice.isOn ? .on : .off
-        let detail = NSTextField(labelWithString: choice.detail)
-        detail.font = .systemFont(ofSize: 10)
-        detail.textColor = choice.warns ? .systemOrange : .secondaryLabelColor
-        detail.lineBreakMode = .byTruncatingTail
-        let row = NSStackView(views: [box, detail])
-        row.orientation = .vertical
-        row.alignment = .leading
-        row.spacing = 1
-        detail.translatesAutoresizingMaskIntoConstraints = false
-        detail.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: 20).isActive = true
-        return (row, box)
-    }
-}
-
-private extension Question.Style {
-    var alertStyle: NSAlert.Style {
-        switch self {
-        case .informational: return .informational
-        case .warning: return .warning
-        }
     }
 }

@@ -66,7 +66,6 @@ enum Dialogs {
         var question = Question(topic: .confirmation)
         question.title = title
         question.message = detail
-        question.style = destructive ? .warning : .informational
         question.buttons.append(okTitle)
         question.buttons.append(loc.t("cancel"))
         question.destructive = destructive

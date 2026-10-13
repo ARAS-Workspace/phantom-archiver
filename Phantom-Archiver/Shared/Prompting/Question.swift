@@ -20,8 +20,6 @@ struct Question: Equatable {
         case rarToolDownloading
     }
 
-    enum Style: Equatable { case informational, warning }
-
     /// A box to tick, with a line beneath it, orange when it warns.
     struct Choice: Equatable {
         let title: String
@@ -33,9 +31,6 @@ struct Question: Equatable {
     var topic: Topic
     var title = ""
     var message = ""
-    var style: Style = .informational
-    /// The app's icon set on the alert, rather than the one an alert shows by default
-    var appIcon = false
     var buttons: [String] = []
     /// The first button destroys something
     var destructive = false
