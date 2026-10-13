@@ -132,11 +132,12 @@ final class ArchiveWindowModelTests: XCTestCase {
                        "a file inside a selected folder was counted twice")
     }
 
-    /// A solid archive says so in the app's words.
+    /// A solid archive says so in the language asked for, not in 7-Zip's English.
     func testTheStatusLineNamesTheFlags() {
         let model = opened(archive("solid.7z", "7z", solid: 1))
-        XCTAssertTrue(model.status(loc).contains(loc.t("status_flag_solid")), model.status(loc))
-        XCTAssertFalse(model.status(loc).contains("solid") && loc.t("status_flag_solid") != "solid")
+        let turkish = LocalizationManager.preview(.tr)
+        XCTAssertTrue(model.status(turkish).contains(turkish.t("status_flag_solid")), model.status(turkish))
+        XCTAssertFalse(model.status(turkish).contains("solid"), model.status(turkish))
     }
 
     /// Which commands the window allows: nothing about an archive without one, a selection's commands with one, Quick

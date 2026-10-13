@@ -94,14 +94,19 @@ final class ArchiveWindowModel {
         } else {
             parts.append(loc.t("status_summary", info.fileCount, Fmt.size(info.totalSize), Fmt.size(info.totalPacked)))
         }
+        parts.append(format(info, loc))
+        return parts.joined(separator: "   •   ")
+    }
+
+    /// The archive's format and its flags in the app's words: "7z, solid", "RAR, encrypted headers".
+    func format(_ info: ArchiveInfo, _ loc: LocalizationManager) -> String {
         var det = info.details
         if info.headersEncrypted, !det.contains("encrypted headers") { det += ", encrypted headers" }
         det = det.replacingOccurrences(of: "encrypted headers", with: loc.t("status_flag_encrypted_headers"))
             .replacingOccurrences(of: "solid", with: loc.t("status_flag_solid"))
             .replacingOccurrences(of: "volume", with: loc.t("status_flag_volume"))
         if info.hasEncryptedFiles && !info.headersEncrypted { det += loc.t("status_flag_encrypted_files") }
-        parts.append(det)
-        return parts.joined(separator: "   •   ")
+        return det
     }
 
     // MARK: Commands
