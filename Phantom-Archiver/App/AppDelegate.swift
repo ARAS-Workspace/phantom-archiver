@@ -174,7 +174,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Shows the options window and compresses. completion(path of the created archive / nil)
     func compressWithDialog(items: [String], host: NSWindow?, completion: @escaping (String?) -> Void) {
         let opts = CompressOptions.withDefaults(for: items)
-        guard let chosen = CompressDialog(options: opts, itemCount: items.count).run() else { completion(nil); return }
+        let chosen = MainActor.assumeIsolated { CompressWindow.run(CompressFormModel(options: opts, itemCount: items.count)) }
+        guard let chosen else { completion(nil); return }
         Ops.compress(items: items, options: chosen, host: host) { ok, path in
             if ok, Prefs.revealAfterCompress { Ops.revealInFinder(path) }
             completion(ok ? path : nil)

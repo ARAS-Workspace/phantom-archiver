@@ -179,7 +179,7 @@ final class Hosted<Model: HostedModel, Root: View>: HostWindow {
 
 extension Hosted where Model: ModalModel {
     /// Runs the window modally until the model finishes, or the user closes it, which cancels: nil.
-    func runModal() -> Model.Outcome? {
+    func runModally() -> Model.Outcome? {
         model.finish = { [weak self] outcome in self?.endModal(outcome) }
         return runModalSession() as? Model.Outcome
     }

@@ -1,15 +1,16 @@
-import Foundation
+import AppKit
 import Observation
 
 /// What Create Archive asks for and the rules it keeps: which choices the format takes, the hint it shows, the file
 /// that will be written, and what Create does with the choices. The choices it remembers go to the store it is given:
-/// the app's own for the user, a suite of their own for tests and previews.
+/// the app's own for the user, a suite of their own for tests and previews. Its window runs modally and finishes with
+/// the options, or with nil when the user cancels.
 @MainActor
 @Observable
-final class CompressFormModel {
+final class CompressFormModel: ModalModel {
     /// What Create comes to: nothing without a path, nothing while the RAR tool is missing, a question while the
     /// passwords differ, or the options to compress with.
-    enum Outcome: Equatable {
+    enum Submission: Equatable {
         case noPath
         case noRarTool
         case passwordsDiffer
@@ -29,6 +30,11 @@ final class CompressFormModel {
     var sfx: Bool { didSet { followFormat() } }
     var deleteAfter: Bool
     var volumeSize = ""
+    @ObservationIgnored var finish: (CompressOptions?) -> Void = { _ in }
+    /// What Create does without a path; quiet in tests
+    @ObservationIgnored var beep: () -> Void = { NSSound.beep() }
+    /// Asks for the RAR tool when RAR is chosen and it is missing
+    @ObservationIgnored var ensureRarTool: () -> Bool = { RarTools.ensureAvailable() }
     @ObservationIgnored private let options: CompressOptions
     @ObservationIgnored private let store: PrefsStore
     @ObservationIgnored private let rarAvailable: () -> Bool
@@ -61,6 +67,15 @@ final class CompressFormModel {
     var takesVolumes: Bool { format.supportsVolumes }
     private var sfxChosen: Bool { takesSfx && sfx }
 
+    /// A format's name in the list: RAR says when it needs the RAR tool.
+    func title(of format: ArchiveFormat, _ loc: LocalizationManager) -> String {
+        switch format {
+        case .rar5: return rarAvailable() ? "RAR 5" : loc.t("format_rar5")
+        case .tar: return loc.t("format_tar")
+        case .sevenZip, .zip, .tgz, .txz, .tbz2: return format.title
+        }
+    }
+
     /// The line under the format.
     func hint(_ loc: LocalizationManager) -> String {
         switch format {
@@ -79,11 +94,39 @@ final class CompressFormModel {
         path = CompressOptions.archivePath(trimmed, format: format, sfx: sfxChosen)
     }
 
+    // MARK: The window's actions
+
+    /// Create, Return: the options, or the reason the window stays open, a missing path with a beep, or passwords
+    /// that differ with a question.
+    func submit() {
+        switch create(ensureRarTool: ensureRarTool) {
+        case .noPath: beep()
+        case .noRarTool: break
+        case .passwordsDiffer:
+            Dialogs.error(loc.t("compress_password_mismatch_title"), loc.t("compress_password_mismatch_message"))
+        case .create(let chosen): finish(chosen)
+        }
+    }
+
+    /// Cancel, Esc and the close button.
+    func cancel() {
+        finish(nil)
+    }
+
+    /// Browse…: a save panel in the archive's folder with its name; the path chosen replaces it.
+    func browse() {
+        var panel = Panel(kind: .save)
+        panel.title = loc.t("compress_save_panel_title")
+        panel.name = (path as NSString).lastPathComponent
+        panel.directory = URL(fileURLWithPath: (path as NSString).deletingLastPathComponent)
+        if let url = Dialogs.choose(panel).first { path = url.path }
+    }
+
     // MARK: Create
 
     /// The options chosen, the choices to remember saved in the store; or what keeps them from being taken.
     /// `ensureRarTool` asks for the RAR tool when the format needs it and it is missing.
-    func create(ensureRarTool: () -> Bool = RarTools.ensureAvailable) -> Outcome {
+    func create(ensureRarTool: () -> Bool = RarTools.ensureAvailable) -> Submission {
         let trimmed = path.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return .noPath }
         if format.isRar, !ensureRarTool() { return .noRarTool }

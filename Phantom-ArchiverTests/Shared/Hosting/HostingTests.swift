@@ -4,8 +4,8 @@ import XCTest
 
 /// What the SwiftUI tests stand on, held on every macOS they run on: a view drawn without a window draws the same
 /// bytes for the same state, follows the color scheme it is given and a live language switch, and Return and Esc
-/// reach the SwiftUI buttons marked for them in a window no one sees. The language managers save to one suite of the
-/// class's own, emptied before and after each test.
+/// reach the SwiftUI buttons marked for them in a window no one sees, whose own controls are pressed and read through
+/// accessibility. The language managers save to one suite of the class's own, emptied before and after each test.
 @MainActor
 final class HostingTests: XCTestCase {
     private let suiteName = "Phantom-ArchiverTests-HostingTests"
@@ -83,6 +83,50 @@ final class HostingTests: XCTestCase {
         XCTAssertEqual(pressed, ["ok", "cancel"])
         XCTAssertEqual(window.alphaValue, 0)
     }
+
+    /// Once its accessibility tree is woken, SwiftUI's own controls are pressed and read as VoiceOver would: a checkbox
+    /// and a button take a press, a shut checkbox refuses it and reads as shut, and a menu picker shows the choice its
+    /// form row names.
+    func testSwiftUIsOwnControlsArePressedAndReadThroughAccessibility() {
+        let controls = Controls()
+        @Bindable var bound = controls
+        let form = Form {
+            Toggle(isOn: $bound.on) { Text(verbatim: "On") }
+            Toggle(isOn: $bound.shut) { Text(verbatim: "Shut") }.disabled(true)
+            Button(verbatim: "Press") { controls.pressed += 1 }
+            Picker(selection: $bound.choice) {
+                Text(verbatim: "A").tag(0)
+                Text(verbatim: "B").tag(1)
+            } label: { Text(verbatim: "Choice") }
+            .pickerStyle(.menu)
+        }
+        .formStyle(.columns)
+        let window = Hosting.unseenWindow(NSHostingController(rootView: form))
+        defer { window.close() }
+        XCTAssertTrue(Hosting.wakeAccessibility(of: window), "SwiftUI built no accessibility tree")
+        XCTAssertTrue(Hosting.press("On", in: window))
+        XCTAssertTrue(Hosting.press("Press", in: window))
+        XCTAssertFalse(Hosting.press("Shut", in: window))
+        XCTAssertEqual([controls.on, controls.shut], [true, false])
+        XCTAssertEqual(controls.pressed, 1)
+        XCTAssertEqual(Hosting.isOpen("On", in: window), true)
+        XCTAssertEqual(Hosting.isOpen("Shut", in: window), false)
+        XCTAssertEqual(Hosting.value("On", in: window), "1")
+        XCTAssertEqual(Hosting.value("Choice", in: window), "B")
+        controls.choice = 0
+        Hosting.spin(0.1)
+        XCTAssertEqual(Hosting.value("Choice", in: window), "A")
+        XCTAssertNil(Hosting.control("Missing", in: window))
+    }
+}
+
+/// What the controls of the accessibility test write to.
+@Observable
+private final class Controls {
+    var on = false
+    var shut = false
+    var choice = 1
+    var pressed = 0
 }
 
 private extension Button where Label == Text {

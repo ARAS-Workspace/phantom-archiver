@@ -32,7 +32,7 @@ struct PreviewEntry: Identifiable {
 /// Every state the previews show, in one list the tests walk.
 @MainActor
 enum PreviewCatalog {
-    static let entries: [PreviewEntry] = about + progress + dock
+    static let entries: [PreviewEntry] = about + progress + dock + createArchive
 
     /// The entry in `loc`'s language, at the entry's size.
     static func view(_ entry: PreviewEntry, loc: LocalizationManager) -> some View {
@@ -67,6 +67,39 @@ extension PreviewCatalog {
     static let dock: [PreviewEntry] = [
         PreviewEntry("Dock tile", size: CGSize(width: 128, height: 128), wordless: true) { DockTileView(fraction: 0.42) },
         PreviewEntry("Dock tile preparing", size: CGSize(width: 128, height: 128), wordless: true) { DockTileView(fraction: nil) },
+    ]
+
+    static let createArchive: [PreviewEntry] = [
+        PreviewEntry("Create Archive ZIP") {
+            CompressFormView(model: PreviewFixtures.form("/Users/me/Desktop/Fotoğraflar 2025.zip", .zip))
+        },
+        PreviewEntry("Create Archive RAR") {
+            CompressFormView(model: PreviewFixtures.form("/Users/me/Desktop/Projeler.rar", .rar5) {
+                $0.solid = true
+                $0.recoveryRecord = true
+            })
+        },
+        PreviewEntry("Create Archive RAR without the tool") {
+            CompressFormView(model: PreviewFixtures.form("/Users/me/Desktop/Projeler.rar", .rar5, rar: false))
+        },
+        PreviewEntry("Create Archive 7z with a password") {
+            CompressFormView(model: PreviewFixtures.form("/Users/me/Desktop/Yedek.7z", .sevenZip) {
+                $0.password = "secret"
+                $0.passwordRepeat = "secret"
+                $0.encryptNames = true
+                $0.volumeSize = "700M"
+            })
+        },
+        PreviewEntry("Create Archive TAR.GZ") {
+            CompressFormView(model: PreviewFixtures.form("/Users/me/Desktop/kaynak.tar.gz", .tgz))
+        },
+        PreviewEntry("Create Archive long path") {
+            CompressFormView(model: PreviewFixtures.form(
+                "/Users/me/Belgeler/Proje Arşivi/2026 Bütçe ve Sözleşmeler/Çeyrek Raporları — Ekim ve Kasım.zip", .zip))
+        },
+        PreviewEntry("Create Archive many items") {
+            CompressFormView(model: PreviewFixtures.form("/Users/me/Desktop/Arşiv.zip", .zip, items: 1234))
+        },
     ]
 
     /// The icon of the archive's type, as for an archive still to be made: nothing is read from the disk.

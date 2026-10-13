@@ -112,6 +112,20 @@ final class CompressFormModelTests: XCTestCase {
         XCTAssertEqual(withoutRar.hint(loc), loc.t("format_hint_rar_tool_required"))
     }
 
+    /// RAR's name says when it needs the tool; TAR's says it does not compress, both in the language asked for, not
+    /// the app's; the others are their own names.
+    func testTheFormatsNames() {
+        let model = model()
+        let withoutRar = self.model(rar: false)
+        let other = LocalizationManager.preview(loc.current == .tr ? .en : .tr)
+        XCTAssertEqual(model.title(of: .rar5, other), "RAR 5")
+        XCTAssertEqual(withoutRar.title(of: .rar5, other), other.t("format_rar5"))
+        XCTAssertEqual(model.title(of: .tar, other), other.t("format_tar"))
+        XCTAssertNotEqual(other.t("format_tar"), loc.t("format_tar"))
+        let names: [ArchiveFormat: String] = [.sevenZip: "7z", .zip: "ZIP", .tgz: "TAR.GZ", .txz: "TAR.XZ", .tbz2: "TAR.BZ2"]
+        for (format, name) in names { XCTAssertEqual(withoutRar.title(of: format, loc), name) }
+    }
+
     // MARK: Create
 
     func testCreateWantsAPath() {

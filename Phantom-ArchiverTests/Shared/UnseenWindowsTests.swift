@@ -33,7 +33,7 @@ final class UnseenWindowsTests: XCTestCase {
     private func builtWindows() -> [(name: String, controller: NSWindowController)] {
         [("archive", ArchiveWindowController()),
          ("progress", ProgressWindow.make(OperationProgress(action: "progress_testing", archive: "/a/unseen.zip"))),
-         ("Create Archive", CompressDialog(options: CompressOptions(archivePath: "/a/x.zip"), itemCount: 1))]
+         ("Create Archive", CompressWindow.make(CompressFormModel(options: CompressOptions(archivePath: "/a/x.zip"), itemCount: 1)))]
     }
 
     func testTheTestRunKeepsEveryWindowOfTheAppUnseen() throws {

@@ -74,6 +74,18 @@ enum PreviewFixtures {
         progress("progress_testing", "/Previews/Yedek.7z") { _, _ in }
     }
 
+    /// Create Archive's form for `path` in `format`, with the RAR tool there or not, its choices saved in the previews'
+    /// own suite.
+    static func form(_ path: String, _ format: ArchiveFormat, items: Int = 3, rar: Bool = true,
+                     _ change: (CompressFormModel) -> Void = { _ in }) -> CompressFormModel {
+        var options = CompressOptions(archivePath: path)
+        options.format = format
+        let store = PrefsStore(defaults: PreviewEnvironment.defaults) { rar }
+        let model = CompressFormModel(options: options, itemCount: items, store: store) { rar }
+        change(model)
+        return model
+    }
+
     static func cancelling() -> OperationProgress {
         let progress = extracting()
         progress.cancel()

@@ -153,7 +153,7 @@ final class HostWindowTests: XCTestCase {
             let model = AskModel()
             let host = Hosted(model: model, spec: WindowSpec(chrome: .appKit(title: { _ in "Ask" }))) { AskView(model: $0) }
             var outcome: String? = "unset"
-            Hosting.whileModal({ action($0, model) }, run: { outcome = host.runModal() })
+            Hosting.whileModal({ action($0, model) }, run: { outcome = host.runModally() })
             return outcome
         }
         XCTAssertEqual(ask { window, _ in Hosting.press(.return, in: window) }, "ok")
@@ -164,7 +164,7 @@ final class HostWindowTests: XCTestCase {
     func testTheModalsCloseButtonCancels() {
         let host = Hosted(model: AskModel(), spec: WindowSpec(chrome: .appKit(title: { _ in "Ask" }))) { AskView(model: $0) }
         var outcome: String? = "unset"
-        Hosting.whileModal({ $0.performClose(nil) }, run: { outcome = host.runModal() })
+        Hosting.whileModal({ $0.performClose(nil) }, run: { outcome = host.runModally() })
         XCTAssertNil(outcome)
     }
 
@@ -180,7 +180,7 @@ final class HostWindowTests: XCTestCase {
         autoreleasepool {
             let asked = Hosted(model: AskModel(), spec: WindowSpec(chrome: .appKit(title: { _ in "Ask" }))) { AskView(model: $0) }
             modal = asked.model
-            Hosting.whileModal({ $0.performClose(nil) }, run: { _ = asked.runModal() })
+            Hosting.whileModal({ $0.performClose(nil) }, run: { _ = asked.runModally() })
         }
         Hosting.spin(0.2)
         XCTAssertNil(model)

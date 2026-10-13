@@ -1,3 +1,4 @@
+import ApplicationServices
 import SwiftUI
 import XCTest
 
@@ -66,6 +67,64 @@ enum Hosting {
                                            isARepeat: false, keyCode: code)
         else { return false }
         return window.performKeyEquivalent(with: event)
+    }
+
+    // MARK: Accessibility
+
+    /// SwiftUI draws its checkboxes, buttons and menu pickers itself, with no AppKit control a test could press, and
+    /// builds their accessibility tree only once an assistive client asks for it. A query of the app's own process,
+    /// which needs no permission, is such a client: after it, `window`'s controls can be pressed and read as VoiceOver
+    /// would. Choosing in a menu picker cannot be done this way: pressing one opens its menu. The tree has once come
+    /// late in a full run, so the query is made again until `window`'s content has children, for 3 s at most: whether
+    /// it did.
+    @discardableResult
+    static func wakeAccessibility(of window: NSWindow) -> Bool {
+        let app = AXUIElementCreateApplication(getpid())
+        return eventually(within: 3) {
+            var windows: CFTypeRef?
+            _ = AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &windows)
+            window.contentView?.layoutSubtreeIfNeeded()
+            return !(window.contentView?.accessibilityChildren() ?? []).isEmpty
+        }
+    }
+
+    /// The control `label` names in `window`: the element labelled or titled so, or the one after a text that reads
+    /// it, as a form row's label stands before a menu picker.
+    static func control(_ label: String, in window: NSWindow) -> AnyObject? {
+        func flat(_ element: AnyObject) -> [AnyObject] {
+            [element] + ((element.accessibilityChildren?() ?? nil) ?? []).flatMap { flat($0 as AnyObject) }
+        }
+        guard let content = window.contentView else { return nil }
+        let elements = flat(content)
+        for (index, element) in elements.enumerated() {
+            if (element.accessibilityLabel?() ?? nil) == label || (element.accessibilityTitle?() ?? nil) == label { return element }
+            if (element.accessibilityRole?() ?? nil) == .staticText, value(of: element) == label, index + 1 < elements.count {
+                return elements[index + 1]
+            }
+        }
+        return nil
+    }
+
+    /// Presses the control `label` names; whether it took the press, which a shut control refuses.
+    @discardableResult
+    static func press(_ label: String, in window: NSWindow) -> Bool {
+        let pressed = control(label, in: window)?.accessibilityPerformPress?() ?? false
+        spin(0.05)
+        return pressed
+    }
+
+    /// Whether the control `label` names is open; nil when there is none.
+    static func isOpen(_ label: String, in window: NSWindow) -> Bool? {
+        control(label, in: window)?.isAccessibilityEnabled?()
+    }
+
+    /// What the control `label` names shows: "0" or "1" for a checkbox, the choice for a menu picker.
+    static func value(_ label: String, in window: NSWindow) -> String? {
+        control(label, in: window).flatMap(value(of:))
+    }
+
+    private static func value(of element: AnyObject) -> String? {
+        (element as? NSObject)?.value(forKey: "accessibilityValue").map { "\($0)" }
     }
 
     /// Whether `condition` holds within `timeout`, the run loop turning meanwhile: what SwiftUI bridges into a window
