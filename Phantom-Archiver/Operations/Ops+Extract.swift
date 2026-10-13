@@ -95,9 +95,14 @@ extension Ops {
             // Every item written, including by an interrupted extraction, gets the archive's quarantine (before the result is handled or anything is opened)
             guard let quarantine else { finish(result); return }
             let tops = topLevelNames(info: info, names: extraction.names)
+            // The extraction goes on, for the questions that wait for it, until the quarantine is carried over
+            let end = OperationCenter.begin()
             DispatchQueue.global(qos: .userInitiated).async {
                 Quarantine.apply(quarantine, dest: extraction.dest, tops: tops, since: started)
-                DispatchQueue.main.async { finish(result) }
+                DispatchQueue.main.async {
+                    finish(result)
+                    end()
+                }
             }
         }
     }

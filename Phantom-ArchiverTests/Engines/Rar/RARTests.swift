@@ -376,6 +376,25 @@ final class RARTests: XCTestCase {
         XCTAssertEqual(workspace.contents("tool.sfx")?.prefix(4), Data([0xCF, 0xFA, 0xED, 0xFE]), "no longer self-extracting")
     }
 
+    /// A rar operation counts as under way from its start until it has reported (OperationCenter), so the questions the
+    /// app asks on its own wait for it.
+    func testARarOperationCountsUntilItHasReported() {
+        var options = CompressOptions(archivePath: workspace.path("counted.rar"))
+        options.format = .rar5
+        let before = OperationCenter.running
+        let done = expectation(description: "compressed")
+        var atReport = 0
+        Ops.compress(items: workspace.sources, options: options, host: nil) { _, _ in
+            atReport = OperationCenter.running
+            done.fulfill()
+        }
+        let underWay = OperationCenter.running
+        wait(for: [done], timeout: 120)
+        XCTAssertEqual(underWay, before + 1, "not counted while it ran")
+        XCTAssertEqual(atReport, before + 1, "it ended before it reported")
+        XCTAssertEqual(OperationCenter.running, before, "still counted once it had ended")
+    }
+
     /// Ops.compress reports the file it wrote, which the callers reveal in Finder and open.
     func testCompressReportsTheSfxItWrote() {
         var options = CompressOptions(archivePath: workspace.path("made.rar"))

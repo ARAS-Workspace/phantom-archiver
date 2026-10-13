@@ -154,12 +154,12 @@ final class ArchiveWindowCommandTests: XCTestCase {
         return try XCTUnwrap(controller.toolbar(toolbar, itemForItemIdentifier: id, willBeInsertedIntoToolbar: false), identifier)
     }
 
-    /// Runs the main run loop until the operations started have finished, as their progress windows count them; an
-    /// operation reports and reveals in the same turn that ends its count.
+    /// Runs the main run loop until the operations started have finished, as OperationCenter counts them; an operation
+    /// reports and reveals before its count ends.
     private func waitForOperations(file: StaticString = #filePath, line: UInt = #line) {
         let deadline = Date(timeIntervalSinceNow: 60)
-        while ProgressPanel.running > 0, Date() < deadline { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05)) }
-        XCTAssertEqual(ProgressPanel.running, 0, "an operation did not finish", file: file, line: line)
+        while OperationCenter.running > 0, Date() < deadline { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05)) }
+        XCTAssertEqual(OperationCenter.running, 0, "an operation did not finish", file: file, line: line)
     }
 
     /// The View menu's Expand All and Collapse All, and Refresh, which reads the archive again once it has changed.

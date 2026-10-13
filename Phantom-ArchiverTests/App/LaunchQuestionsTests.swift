@@ -104,37 +104,21 @@ final class LaunchQuestionsTests: XCTestCase {
         XCTAssertTrue(eventually { ran })
     }
 
-    /// An operation started without a window to sit on, such as one for files Finder opened the app with, shows its
-    /// progress in a window of its own, which is neither modal nor a sheet.
-    func testAProgressWindowIsWaitedFor() {
-        let panel = ProgressPanel(title: "long")
-        hide(panel.window)
-        panel.show(on: nil)
-        spin(ProgressPanel.showDelay + 0.3)
-        XCTAssertEqual(panel.window?.isVisible, true)
-        XCTAssertTrue(isUnseen(panel.window), "the progress window can be seen")
+    /// An operation under way is waited for from its start, before its progress window comes up after
+    /// ProgressPanel.showDelay, to its end, whether a window shows it or not: a question that came up as it started sat
+    /// over it, and with runModal called from a queued block, the operation's own main-queue updates waited for the
+    /// question to be answered. Ending an operation twice ends it once.
+    func testAnOperationIsWaitedFor() {
+        let before = OperationCenter.running
+        let end = OperationCenter.begin()
         var ran = false
         Dialogs.whenIdle { ran = true }
         spin(2)
-        XCTAssertFalse(ran, "ran while a progress window was up")
-        panel.dismiss()
+        XCTAssertFalse(ran, "ran while an operation was under way")
+        end()
+        end()
+        XCTAssertEqual(OperationCenter.running, before)
         XCTAssertTrue(eventually { ran })
-    }
-
-    /// An operation shows its progress window only after ProgressPanel.showDelay, and runs all the same until then:
-    /// a question that came up in that time sat over its start, and with runModal called from a queued block, the
-    /// operation's own main-queue updates waited for the question to be answered. It now waits for the operation.
-    func testAnOperationIsWaitedForBeforeItsProgressWindowIsUp() {
-        let panel = ProgressPanel(title: "starting")
-        hide(panel.window)
-        panel.show(on: nil)
-        var ran = false
-        Dialogs.whenIdle { ran = true }
-        XCTAssertFalse(ran, "ran while the operation was starting")
-        XCTAssertEqual(panel.window?.isVisible, false)
-        panel.dismiss()
-        XCTAssertTrue(eventually { ran })
-        XCTAssertEqual(ProgressPanel.running, 0)
     }
 
     // MARK: The questions

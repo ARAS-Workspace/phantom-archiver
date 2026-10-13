@@ -8,6 +8,7 @@ enum Ops {
     /// An operation of the 7-Zip library.
     static func runJob(title: String, operation: SevenZipBridge.Operation, host: NSWindow?,
                        completion: @escaping (RarResult) -> Void) {
+        let end = OperationCenter.begin()
         let panel = ProgressPanel(title: title)
         let job = SevenZipBridge.Job()
         job.onItem = { panel.setFile($0) }
@@ -17,12 +18,14 @@ enum Ops {
         job.start(operation) { outcome in
             panel.dismiss()
             completion(RarResult(outcome))
+            end()
         }
     }
 
     /// The user's RAR tool.
     static func runRar(title: String, args: [String], password: String? = nil, cwd: String? = nil, host: NSWindow?,
                        completion: @escaping (RarResult) -> Void) {
+        let end = OperationCenter.begin()
         let panel = ProgressPanel(title: title)
         let job = RarJob()
         job.onEvent = { event in
@@ -37,6 +40,7 @@ enum Ops {
         job.start(args, cwd: cwd, password: password) { result in
             panel.dismiss()
             completion(result)
+            end()
         }
     }
 

@@ -10,7 +10,7 @@ enum Dialogs {
     /// Whether something already waits for the user: a modal window (a password question, the Create Archive dialog,
     /// an alert), a sheet, or an operation, its progress window up or not yet.
     static var isBusy: Bool {
-        NSApp.modalWindow != nil || ProgressPanel.running > 0 || NSApp.windows.contains { $0.isVisible && $0.attachedSheet != nil }
+        NSApp.modalWindow != nil || OperationCenter.running > 0 || NSApp.windows.contains { $0.isVisible && $0.attachedSheet != nil }
     }
 
     /// Blocks waiting in whenIdle.
