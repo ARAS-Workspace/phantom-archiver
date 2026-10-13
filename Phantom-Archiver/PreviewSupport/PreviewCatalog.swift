@@ -32,7 +32,7 @@ struct PreviewEntry: Identifiable {
 /// Every state the previews show, in one list the tests walk.
 @MainActor
 enum PreviewCatalog {
-    static let entries: [PreviewEntry] = about + progress + dock + createArchive
+    static let entries: [PreviewEntry] = about + progress + dock + createArchive + settings
 
     /// The entry in `loc`'s language, at the entry's size.
     static func view(_ entry: PreviewEntry, loc: LocalizationManager) -> some View {
@@ -100,6 +100,11 @@ extension PreviewCatalog {
         PreviewEntry("Create Archive many items") {
             CompressFormView(model: PreviewFixtures.form("/Users/me/Desktop/Arşiv.zip", .zip, items: 1234))
         },
+    ]
+
+    static let settings: [PreviewEntry] = [
+        PreviewEntry("Settings") { SettingsView(model: PreviewFixtures.settings(rarVersion: "7.23")) },
+        PreviewEntry("Settings without the RAR tool") { SettingsView(model: PreviewFixtures.settings(rarVersion: nil)) },
     ]
 
     /// The icon of the archive's type, as for an archive still to be made: nothing is read from the disk.

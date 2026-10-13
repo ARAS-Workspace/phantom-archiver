@@ -4,6 +4,7 @@ import XCTest
 /// A language chosen in Settings applies at once: to the menus, the archive windows, the Settings window and the
 /// names of the Finder Quick Actions. The tests switch the app's own language, so each one puts back the language
 /// and the saved choice it found.
+@MainActor
 final class LanguageSwitchTests: XCTestCase {
     private var original: LocalizationManager.Language!
     private var saved: Any?
@@ -37,15 +38,13 @@ final class LanguageSwitchTests: XCTestCase {
         let archiveWindow = ArchiveWindowController()
         archiveWindow.showWindow(nil)
         defer { archiveWindow.window?.orderOut(nil) }
-        let settings = try XCTUnwrap(PreferencesWindowController.shared.window?.contentView)
+        SettingsWindow.show()
+        let settings = try XCTUnwrap(SettingsWindow.shown?.window)
+        defer { settings.orderOut(nil) }
+        XCTAssertTrue(Hosting.wakeAccessibility(of: settings), "SwiftUI built no accessibility tree")
 
-        let languages = LocalizationManager.Language.allCases
-        let popup = try XCTUnwrap(views(NSPopUpButton.self, in: settings).first {
-            $0.itemTitles == languages.map { "\($0.flag) \($0.displayName)" }
-        })
-        popup.selectItem(at: try XCTUnwrap(languages.firstIndex(of: target)))
-        // What AppKit does when the user picks an item
-        XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(popup.action), to: popup.target, from: popup))
+        // What VoiceOver does when the user picks the language's radio button
+        XCTAssertTrue(Hosting.press("\(target.flag) \(target.displayName)", in: settings))
         XCTAssertEqual(loc.current, target)
         XCTAssertEqual(UserDefaults.standard.string(forKey: LocalizationManager.defaultsKey), target.rawValue)
 
@@ -56,8 +55,9 @@ final class LanguageSwitchTests: XCTestCase {
         XCTAssertTrue(NSApp.windowsMenu?.items.contains { $0.target as? NSWindow === window } ?? false, "the window left the Window menu")
 
         // Settings window
-        XCTAssertEqual(PreferencesWindowController.shared.window?.title, text["prefs_title"])
-        XCTAssertTrue(views(NSButton.self, in: settings).map(\.title).contains(try XCTUnwrap(text["compress_solid"])))
+        XCTAssertEqual(settings.title, text["prefs_title"])
+        Hosting.spin(0.1)
+        XCTAssertNotNil(Hosting.control(try XCTUnwrap(text["compress_solid"]), in: settings), "the Settings window kept its language")
 
         // Archive window
         let outline = try XCTUnwrap(views(NSOutlineView.self, in: window.contentView).first)

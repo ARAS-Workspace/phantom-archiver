@@ -10,7 +10,7 @@ final class CommandRoutingTests: XCTestCase {
     }
 
     override func tearDown() {
-        PreferencesWindowController.shared.window?.orderOut(nil)
+        MainActor.assumeIsolated { SettingsWindow.shown?.window?.orderOut(nil) }
         clearDebugAnswers()
     }
 
@@ -74,7 +74,7 @@ final class CommandRoutingTests: XCTestCase {
         let asked = try send(.showAssociations)
         XCTAssertTrue(asked.hasPrefix(loc.t("assoc_title", AppInfo.name) + ": "), asked)
         XCTAssertEqual(try send(.showSettings), "")
-        let window = try XCTUnwrap(PreferencesWindowController.shared.window)
+        let window = try XCTUnwrap(MainActor.assumeIsolated { SettingsWindow.shown?.window })
         XCTAssertTrue(window.isVisible)
         XCTAssertEqual(window.alphaValue, 0)
     }

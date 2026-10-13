@@ -43,7 +43,7 @@ final class UnseenWindowsTests: XCTestCase {
         for controller in launched {
             XCTAssertTrue(isUnseen(controller.window), "the window the test host opened at launch shows")
         }
-        let settings: (name: String, controller: NSWindowController) = ("Settings", PreferencesWindowController.shared)
+        let settings: (name: String, controller: NSWindowController) = ("Settings", SettingsWindow.make(SettingsModel()))
         for (name, controller) in builtWindows() + [settings] {
             XCTAssertTrue(isUnseen(controller.window), "the \(name) window shows")
         }

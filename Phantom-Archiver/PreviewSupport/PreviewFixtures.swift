@@ -86,6 +86,14 @@ enum PreviewFixtures {
         return model
     }
 
+    /// Settings with the RAR tool at `rarVersion` or none, on the previews' own suite and a language manager of its
+    /// own, which the canvas's language replaces in the environment; the tool's buttons do nothing.
+    static func settings(rarVersion: String?) -> SettingsModel {
+        let tool = RarToolService(isInstalled: { rarVersion != nil }, version: { rarVersion }, install: {}, remove: {})
+        return SettingsModel(store: PrefsStore(defaults: PreviewEnvironment.defaults) { rarVersion != nil },
+                             localization: .preview(.en), tool: tool, showAssociations: {})
+    }
+
     static func cancelling() -> OperationProgress {
         let progress = extracting()
         progress.cancel()
