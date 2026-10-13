@@ -239,12 +239,21 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
         } else {
             var all: [Node] = []
             root.flatten(into: &all)
-            filtered = all.filter { $0.path.localizedCaseInsensitiveContains(filterText) }
+            filtered = all.filter { Self.matches($0.path, filterText) }
                 .sorted { Node.compare($0, $1, key: sortKey, ascending: sortAscending) }
         }
         outline.reloadData()
         updateStatus()
     }
+
+    /// Whether `path` holds `text` whatever the case, by the default rules or by Turkish ones, in any language and
+    /// region: "istanbul" finds "İstanbul", and "I" finds "ılık" as well as "IRMAK".
+    static func matches(_ path: String, _ text: String) -> Bool {
+        path.range(of: text, options: .caseInsensitive) != nil
+            || path.range(of: text, options: .caseInsensitive, locale: turkish) != nil
+    }
+
+    private static let turkish = Locale(identifier: "tr")
 
     func updateStatus() {
         emptyView.isHidden = info != nil

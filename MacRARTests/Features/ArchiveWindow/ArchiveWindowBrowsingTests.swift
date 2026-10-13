@@ -219,9 +219,10 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         XCTAssertNil(controller.filtered)
     }
 
-    /// A name is found whether the letters typed pair as in English or as in Turkish: "istanbul" finds "İstanbul",
-    /// and "I" finds "ılık" as well as "IRMAK".
-    func testTheFilterKnowsTurkishCasePairsIsAKnownIssue() throws {
+    /// A name is found whether the letters typed pair as in English or as in Turkish, in any language and region:
+    /// "istanbul" finds "İstanbul", "I" finds "ılık" as well as "IRMAK", and "ILIK" and "ırmak" find their Turkish
+    /// pairs. The filter followed the region's rules alone, and in en_TR found none of these.
+    func testTheFilterKnowsTurkishCasePairs() throws {
         let names = ["\u{130}stanbul.txt", "\u{131}l\u{131}k.txt", "IRMAK.txt", "istanbul2.txt"]
         for name in names { try workspace.writeComposed(Data("t".utf8), to: name) }
         let archive = workspace.path("turkish.7z")
@@ -232,10 +233,11 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
             filter(controller, text)
             return Set(rows(controller))
         }
-        XCTExpectFailure("the filter follows the region's case rules, which do not pair i with \u{130} or \u{131} with I") {
-            XCTAssertEqual(found("istanbul"), ["\u{130}stanbul.txt", "istanbul2.txt"])
-            XCTAssertEqual(found("I"), ["\u{131}l\u{131}k.txt", "IRMAK.txt", "istanbul2.txt"])
-        }
+        XCTAssertEqual(found("istanbul"), ["\u{130}stanbul.txt", "istanbul2.txt"])
+        XCTAssertEqual(found("I"), ["\u{131}l\u{131}k.txt", "IRMAK.txt", "istanbul2.txt"])
+        XCTAssertEqual(found("ILIK"), ["\u{131}l\u{131}k.txt"])
+        XCTAssertEqual(found("\u{131}rmak"), ["IRMAK.txt"])
+        XCTAssertEqual(found("irmak"), ["IRMAK.txt"])
     }
 
     // MARK: Status
