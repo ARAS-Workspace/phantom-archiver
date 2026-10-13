@@ -3,6 +3,7 @@ import AppKit
 /// Settings window (⌘,)
 final class PreferencesWindowController: NSWindowController {
     static let shared = PreferencesWindowController()
+    private let model = SettingsModel()
     private let formatPopup = NSPopUpButton()
     private let levelPopup = NSPopUpButton()
     private let solidBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
@@ -13,8 +14,7 @@ final class PreferencesWindowController: NSWindowController {
     private let languagePopup = NSPopUpButton()
     private let toolStatus = NSTextField(labelWithString: "")
     private lazy var toolButton = NSButton(title: "", target: self, action: #selector(toolAction))
-    private lazy var associationsButton = NSButton(
-        title: "", target: AppDelegate.shared, action: #selector(AppDelegate.showAssociations(_:)))
+    private lazy var associationsButton = NSButton(title: "", target: self, action: #selector(associationsPressed))
     private let quickCompressHeader = NSTextField(labelWithString: "")
     private let behaviourHeader = NSTextField(labelWithString: "")
     private let formatLabel = PreferencesWindowController.rowLabel()
@@ -103,9 +103,9 @@ final class PreferencesWindowController: NSWindowController {
             loc.t("level_store"), loc.t("level_fastest"), loc.t("level_fast"), loc.t("level_normal"), loc.t("level_good"),
             loc.t("level_best"),
         ])
-        levelPopup.selectItem(at: Prefs.defaultLevel)
+        levelPopup.selectItem(at: model.defaultLevel)
         reloadFormats()
-        languagePopup.selectItem(at: LocalizationManager.Language.allCases.firstIndex(of: loc.current) ?? 0)
+        languagePopup.selectItem(at: LocalizationManager.Language.allCases.firstIndex(of: model.language) ?? 0)
         refreshTool()
     }
 
@@ -116,48 +116,46 @@ final class PreferencesWindowController: NSWindowController {
 
     private func reloadFormats() {
         formatPopup.removeAllItems()
-        formatPopup.addItems(withTitles: ArchiveFormat.allCases.map { $0.title })
-        formatPopup.selectItem(at: ArchiveFormat.allCases.firstIndex(of: Prefs.defaultFormat) ?? 0)
+        formatPopup.addItems(withTitles: ArchiveFormat.allCases.map { model.title(of: $0, loc) })
+        formatPopup.selectItem(at: ArchiveFormat.allCases.firstIndex(of: model.defaultFormat) ?? 0)
     }
 
     private func refreshTool() {
-        if let v = RarTools.version {
-            toolStatus.stringValue = loc.t("prefs_rar_installed", v)
-            toolButton.title = loc.t("prefs_rar_remove")
-        } else {
-            toolStatus.stringValue = loc.t("prefs_rar_not_installed")
-            toolButton.title = loc.t("prefs_rar_install")
-        }
+        toolStatus.stringValue = model.toolStatus(loc)
+        toolButton.title = model.toolButtonTitle(loc)
     }
 
     @objc private func toolAction() {
-        if RarTools.available { RarTools.uninstall() } else { RarTools.ensureAvailable() }
+        model.toolAction()
         refreshTool()
         reloadFormats()
     }
 
+    @objc private func associationsPressed() { model.associations() }
+
     private func load() {
+        model.reload()
         refreshTool()
         reloadFormats()
-        levelPopup.selectItem(at: Prefs.defaultLevel)
-        solidBox.state = Prefs.solid ? .on : .off
-        rrBox.state = Prefs.recoveryRecord ? .on : .off
-        revealExtractBox.state = Prefs.revealAfterExtract ? .on : .off
-        revealCompressBox.state = Prefs.revealAfterCompress ? .on : .off
-        updatesBox.state = Prefs.checkUpdates ? .on : .off
-        languagePopup.selectItem(at: LocalizationManager.Language.allCases.firstIndex(of: loc.current) ?? 0)
+        levelPopup.selectItem(at: model.defaultLevel)
+        solidBox.state = model.solid ? .on : .off
+        rrBox.state = model.recoveryRecord ? .on : .off
+        revealExtractBox.state = model.revealAfterExtract ? .on : .off
+        revealCompressBox.state = model.revealAfterCompress ? .on : .off
+        updatesBox.state = model.checkUpdates ? .on : .off
+        languagePopup.selectItem(at: LocalizationManager.Language.allCases.firstIndex(of: model.language) ?? 0)
     }
 
     @objc private func changed() {
         let list = ArchiveFormat.allCases
         let fi = formatPopup.indexOfSelectedItem
-        Prefs.defaultFormat = fi >= 0 && fi < list.count ? list[fi] : .zip
-        Prefs.defaultLevel = levelPopup.indexOfSelectedItem
-        Prefs.solid = solidBox.state == .on
-        Prefs.recoveryRecord = rrBox.state == .on
-        Prefs.revealAfterExtract = revealExtractBox.state == .on
-        Prefs.revealAfterCompress = revealCompressBox.state == .on
-        Prefs.checkUpdates = updatesBox.state == .on
+        model.defaultFormat = fi >= 0 && fi < list.count ? list[fi] : .zip
+        model.defaultLevel = levelPopup.indexOfSelectedItem
+        model.solid = solidBox.state == .on
+        model.recoveryRecord = rrBox.state == .on
+        model.revealAfterExtract = revealExtractBox.state == .on
+        model.revealAfterCompress = revealCompressBox.state == .on
+        model.checkUpdates = updatesBox.state == .on
     }
 
     /// The language applies at once: the manager saves it and every window and menu follows.
@@ -165,7 +163,7 @@ final class PreferencesWindowController: NSWindowController {
         let languages = LocalizationManager.Language.allCases
         let index = languagePopup.indexOfSelectedItem
         guard languages.indices.contains(index) else { return }
-        loc.current = languages[index]
+        model.language = languages[index]
     }
 
     /// Sizes the window to its content, keeping its top edge in place.

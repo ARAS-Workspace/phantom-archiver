@@ -69,11 +69,7 @@ final class CompressFormModel: ModalModel {
 
     /// A format's name in the list: RAR says when it needs the RAR tool.
     func title(of format: ArchiveFormat, _ loc: LocalizationManager) -> String {
-        switch format {
-        case .rar5: return rarAvailable() ? "RAR 5" : loc.t("format_rar5")
-        case .tar: return loc.t("format_tar")
-        case .sevenZip, .zip, .tgz, .txz, .tbz2: return format.title
-        }
+        format.title(loc, rarAvailable: rarAvailable())
     }
 
     /// The line under the format.

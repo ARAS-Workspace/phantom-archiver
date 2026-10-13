@@ -3,9 +3,10 @@ import AppKit
 enum ArchiveFormat: Int, CaseIterable {
     case rar5 = 0, sevenZip = 2, zip = 3, tar = 4, tgz = 5, txz = 6, tbz2 = 7
 
-    var title: String {
+    /// The format's name in `loc`'s language: RAR says when it needs the RAR tool, TAR that it does not compress.
+    func title(_ loc: LocalizationManager, rarAvailable: Bool) -> String {
         switch self {
-        case .rar5: return RarTools.available ? "RAR 5" : loc.t("format_rar5")
+        case .rar5: return rarAvailable ? "RAR 5" : loc.t("format_rar5")
         case .sevenZip: return "7z"
         case .zip: return "ZIP"
         case .tar: return loc.t("format_tar")
