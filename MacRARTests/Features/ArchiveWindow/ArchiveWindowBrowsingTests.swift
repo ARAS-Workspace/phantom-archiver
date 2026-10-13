@@ -261,16 +261,20 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         XCTAssertEqual(try status(controller), String(format: try text("status_selection"), 2, Fmt.size(5010)) + "   •   ZIP")
     }
 
-    /// A folder selected with a file inside it counts the file once: the selection is as large as the folder.
-    func testASelectionCountsEachItemsSizeOnceIsAKnownIssue() throws {
-        let controller = try opened(try browsingArchive())
+    /// A folder selected with a file inside it counts the file once, so the selection is as large as the folder; a
+    /// file beside it whose name starts like the folder's is not inside it. It counted the file twice: 2 KB for a
+    /// 1000-byte file and its folder.
+    func testASelectionCountsEachItemsSizeOnce() throws {
+        try write(noise(1000), "once/d/f.bin", year: 2020)
+        try write(noise(500), "once/d-notes.txt", year: 2020)
+        let archive = workspace.path("once.zip")
+        update(archive, ["d", "d-notes.txt"].map { workspace.path("once/\($0)") }, SevenZipBridge.UpdateOptions(format: "zip"))
+        let controller = try opened(archive)
         defer { controller.close() }
-        try select(["b-folder", "b-folder/inner-a.txt"], in: controller)
-        let once = String(format: try text("status_selection"), 2, Fmt.size(3050)) + "   •   ZIP"
-        let shown = try status(controller)
-        XCTExpectFailure("the folder's size already holds the file's, and the file is added again") {
-            XCTAssertEqual(shown, once)
-        }
+        try select(["d", "d/f.bin"], in: controller)
+        XCTAssertEqual(try status(controller), String(format: try text("status_selection"), 2, Fmt.size(1000)) + "   •   ZIP")
+        try select(["d", "d/f.bin", "d-notes.txt"], in: controller)
+        XCTAssertEqual(try status(controller), String(format: try text("status_selection"), 3, Fmt.size(1500)) + "   •   ZIP")
     }
 
     /// The archive's flags in the status line, in both languages: solid, encrypted headers, encrypted files and the

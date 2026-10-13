@@ -255,7 +255,7 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
         var parts: [String] = []
         let sel = selectedNodes()
         if !sel.isEmpty {
-            let size = sel.reduce(0) { $0 + $1.totalSize }
+            let size = Self.outermost(sel).reduce(0) { $0 + $1.totalSize }
             parts.append(loc.t("status_selection", sel.count, Fmt.size(size)))
         } else if let f = filtered {
             parts.append(loc.t("status_matches", f.count))
@@ -280,10 +280,13 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
         outline.selectedRowIndexes.compactMap { outline.item(atRow: $0) as? Node }
     }
 
-    static func paths(for nodes: [Node]) -> [String] {
+    /// The nodes no other one of `nodes` holds: a file inside a selected folder is in the folder already.
+    static func outermost(_ nodes: [Node]) -> [Node] {
         let dirs = nodes.filter { $0.isDir }.map { $0.path + "/" }
-        return nodes.filter { node in !dirs.contains { node.path.hasPrefix($0) } }.map { $0.path }
+        return nodes.filter { node in !dirs.contains { node.path.hasPrefix($0) } }
     }
+
+    static func paths(for nodes: [Node]) -> [String] { outermost(nodes).map { $0.path } }
 
     // MARK: Quick Look
 
