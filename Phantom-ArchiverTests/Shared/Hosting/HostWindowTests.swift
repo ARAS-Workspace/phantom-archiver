@@ -25,7 +25,7 @@ final class HostWindowTests: XCTestCase {
     }
 
     private func manager(_ language: LocalizationManager.Language) -> LocalizationManager {
-        LocalizationManager(defaults: defaults, environment: ["PHANTOM_ARCHIVER_LANG": language.rawValue])
+        LocalizationManager(defaults: defaults, environment: [DebugVariable.language.rawValue: language.rawValue])
     }
 
     private func text(_ key: String, in language: LocalizationManager.Language) throws -> String {
@@ -88,7 +88,7 @@ final class HostWindowTests: XCTestCase {
     }
 
     func testWithoutTheVariableAHostedWindowIsSeen() throws {
-        try withoutEnvironment(["PHANTOM_ARCHIVER_DEBUG_UNSEEN"]) {
+        try withoutEnvironment([.unseen]) {
             let window = try XCTUnwrap(make().window)
             XCTAssertEqual(window.alphaValue, 1)
             XCTAssertFalse(window.ignoresMouseEvents)

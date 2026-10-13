@@ -26,7 +26,7 @@ final class AboutTests: XCTestCase {
     }
 
     private func manager(_ language: LocalizationManager.Language) -> LocalizationManager {
-        LocalizationManager(defaults: defaults, environment: ["PHANTOM_ARCHIVER_LANG": language.rawValue])
+        LocalizationManager(defaults: defaults, environment: [DebugVariable.language.rawValue: language.rawValue])
     }
 
     private func text(_ key: String, in language: LocalizationManager.Language) throws -> String {

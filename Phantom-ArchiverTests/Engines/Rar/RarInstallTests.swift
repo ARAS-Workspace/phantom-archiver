@@ -67,7 +67,7 @@ final class RarInstallTests: XCTestCase {
         let tarball = try download()
         setDebugAnswers()
         defer { clearDebugAnswers() }
-        withEnvironment(["PHANTOM_ARCHIVER_DEBUG_RARTOOL": "choose", "PHANTOM_ARCHIVER_DEBUG_CHOOSE": tarball.path]) {
+        withEnvironment([.rarTool: "choose", .choose: tarball.path]) {
             _ = printed { XCTAssertTrue(RarTools.askForTool(into: target)) }
         }
         XCTAssertEqual(RarTools.reportedVersion(of: installed), RarTools.reportedVersion(of: rar.url))

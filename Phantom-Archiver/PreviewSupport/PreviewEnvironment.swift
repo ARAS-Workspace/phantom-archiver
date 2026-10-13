@@ -12,7 +12,7 @@ extension View {
 extension LocalizationManager {
     /// A manager of its own in `language`. A choice made on it is saved in `defaults`, never in the user's.
     static func preview(_ language: Language, defaults: UserDefaults = PreviewEnvironment.defaults) -> LocalizationManager {
-        LocalizationManager(defaults: defaults, environment: ["PHANTOM_ARCHIVER_LANG": language.rawValue])
+        LocalizationManager(defaults: defaults, environment: [DebugVariable.language.rawValue: language.rawValue])
     }
 }
 

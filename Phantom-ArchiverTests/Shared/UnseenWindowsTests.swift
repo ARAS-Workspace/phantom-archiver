@@ -36,7 +36,7 @@ final class UnseenWindowsTests: XCTestCase {
     }
 
     func testTheTestRunKeepsEveryWindowOfTheAppUnseen() throws {
-        XCTAssertTrue(UnseenWindows.isOn, "the scheme's test action does not set PHANTOM_ARCHIVER_DEBUG_UNSEEN")
+        XCTAssertTrue(UnseenWindows.isOn, "the scheme's test action does not set \(DebugVariable.unseen.rawValue)")
         let launched = try XCTUnwrap(AppDelegate.shared).windows
         XCTAssertFalse(launched.isEmpty)
         for controller in launched {
@@ -50,7 +50,7 @@ final class UnseenWindowsTests: XCTestCase {
 
     func testAUserSeesTheWindows() throws {
         try keepingSavedState {
-            withoutEnvironment(["PHANTOM_ARCHIVER_DEBUG_UNSEEN"]) {
+            withoutEnvironment([.unseen]) {
                 XCTAssertFalse(UnseenWindows.isOn)
                 for (name, controller) in builtWindows() {
                     XCTAssertEqual(controller.window?.alphaValue, 1, "the \(name) window")
@@ -68,7 +68,7 @@ final class UnseenWindowsTests: XCTestCase {
     func testACopyOfTheAppKeepsItsWindowsUnseen() throws {
         let workspace = try Workspace()
         let exit = try launchApp([], environment: [
-            "PHANTOM_ARCHIVER_SNAPSHOT": workspace.path("shot"), "PHANTOM_ARCHIVER_SNAPSHOT_DELAY": "2",
+            .snapshot: workspace.path("shot"), .snapshotDelay: "2",
         ])
         XCTAssertEqual(exit.status, 0, exit.output)
         XCTAssertTrue(workspace.exists("shot-0.png"), exit.output)
