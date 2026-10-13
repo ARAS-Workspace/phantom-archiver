@@ -53,15 +53,16 @@ final class Node: NSObject {
 
     static func buildTree(_ entries: [ArchiveEntry]) -> Node {
         let root = Node(name: "", path: "", isDir: true)
-        var map: [String: Node] = ["": root]
+        // The folders by path. A file is never in it, so one named like a folder does not take in the folder's items.
+        var folders: [String: Node] = ["": root]
         func ensure(_ path: String) -> Node {
-            if let existing = map[path] { return existing }
+            if let existing = folders[path] { return existing }
             let parentPath = (path as NSString).deletingLastPathComponent
             let parent = ensure(parentPath)
             let node = Node(name: (path as NSString).lastPathComponent, path: path, isDir: true)
             node.parent = parent
             parent.children.append(node)
-            map[path] = node
+            folders[path] = node
             return node
         }
         for entry in entries {
@@ -74,7 +75,6 @@ final class Node: NSObject {
                 node.entry = entry
                 node.parent = parent
                 parent.children.append(node)
-                map[clean] = node
             }
         }
         root.sortRecursively()

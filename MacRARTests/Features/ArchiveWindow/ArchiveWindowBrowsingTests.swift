@@ -307,8 +307,8 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
     // MARK: The tree
 
     /// A file and a folder of one name are both shown, with the folder's items, whichever comes first in the archive.
-    /// Measured with a ZIP holding "x" and then "x/y": the window showed one row, "x", which did not open.
-    func testAFileAndAFolderOfOneNameAreBothShownIsAKnownIssue() {
+    /// A ZIP holding "x" and then "x/y" showed one row, "x", which did not open: the file took in the folder's items.
+    func testAFileAndAFolderOfOneNameAreBothShown() {
         func shown(_ entries: [ArchiveEntry]) -> [String] {
             var paths: [String] = []
             func walk(_ node: Node) {
@@ -322,8 +322,6 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         }
         let file = ArchiveEntry(name: "x", isDirectory: false, size: 1), inside = ArchiveEntry(name: "x/y", isDirectory: false, size: 1)
         XCTAssertEqual(shown([inside, file]), ["x/", "x/y", "x"])
-        XCTExpectFailure("a file named x takes in the items of the folder x/ that comes after it, and a file does not open") {
-            XCTAssertEqual(shown([file, inside]), ["x/", "x/y", "x"])
-        }
+        XCTAssertEqual(shown([file, inside]), ["x/", "x/y", "x"])
     }
 }
