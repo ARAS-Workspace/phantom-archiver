@@ -170,14 +170,15 @@ final class ArchiveWindowDragTests: XCTestCase {
     }
 
     /// A folder dragged with a file inside it arrives with what it holds, and the file arrives beside it, as Finder
-    /// copies a folder and an item in it. The file's promise failed (no such file), the folder having taken it.
-    func testAFolderAndAFileInItBothArriveIsAKnownIssue() throws {
+    /// copies a folder and an item in it, whichever Finder asks for first. The file's promise failed (no such file):
+    /// the folder had taken it along.
+    func testAFolderAndAFileInItBothArrive() throws {
         let controller = try opened()
-        let destination = try folder()
-        let results = try drag(["dir", "dir/b.txt"], from: controller, to: destination, answering: Answering())
-        XCTExpectFailure("the folder takes the file with it, and the file's promise finds nothing to move") {
-            XCTAssertEqual(results, ["dir": "ok", "dir/b.txt": "ok"])
-            XCTAssertEqual(contents(destination), ["b.txt 200", "dir/", "dir/b.txt 200", "dir/c.txt 300"])
+        for paths in [["dir", "dir/b.txt"], ["dir/b.txt", "dir"]] {
+            let destination = try folder()
+            let results = try drag(paths, from: controller, to: destination, answering: Answering())
+            XCTAssertEqual(results, ["dir": "ok", "dir/b.txt": "ok"], "\(paths)")
+            XCTAssertEqual(contents(destination), ["b.txt 200", "dir/", "dir/b.txt 200", "dir/c.txt 300"], "\(paths)")
         }
     }
 

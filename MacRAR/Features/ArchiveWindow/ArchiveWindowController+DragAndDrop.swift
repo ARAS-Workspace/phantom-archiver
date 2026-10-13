@@ -68,6 +68,22 @@ extension ArchiveWindowController {
 }
 
 extension ArchiveWindowController: NSFilePromiseProviderDelegate {
+    /// Whether `folder` holds `item`, at any depth.
+    static func holds(_ folder: Node, _ item: Node) -> Bool { folder.isDir && item.path.hasPrefix(folder.path + "/") }
+
+    /// Puts `node`, extracted into `tmp`, at `url`, replacing what is there. A folder dragged with an item inside it,
+    /// and that item, are copied: moved, either would leave the other short, whichever Finder asks for first. The rest
+    /// is moved, and what is left goes with the temporary folder.
+    static func putInPlace(_ node: Node, of nodes: [Node], from tmp: String, at url: URL) throws {
+        let src = URL(fileURLWithPath: (tmp as NSString).appendingPathComponent(node.path))
+        if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+        if nodes.contains(where: { holds($0, node) || holds(node, $0) }) {
+            try FileManager.default.copyItem(at: src, to: url)
+        } else {
+            try FileManager.default.moveItem(at: src, to: url)
+        }
+    }
+
     func filePromiseProvider(_ filePromiseProvider: NSFilePromiseProvider, fileNameForType fileType: String) -> String {
         (filePromiseProvider.userInfo as? Node)?.name ?? "file"
     }
@@ -100,11 +116,7 @@ extension ArchiveWindowController: NSFilePromiseProviderDelegate {
 
             func moveIntoPlace() {
                 guard let tmp = dragTempDir else { error = CocoaError(.fileNoSuchFile); sem.signal(); return }
-                do {
-                    let src = URL(fileURLWithPath: (tmp as NSString).appendingPathComponent(node.path))
-                    if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
-                    try FileManager.default.moveItem(at: src, to: url)
-                } catch let failure { error = failure }
+                do { try Self.putInPlace(node, of: nodes, from: tmp, at: url) } catch let failure { error = failure }
                 sem.signal()
             }
 
