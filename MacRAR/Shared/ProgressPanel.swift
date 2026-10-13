@@ -213,7 +213,10 @@ final class ProgressPanel: NSWindowController {
         }
     }
 
+    /// Takes the window off the screen, or keeps it from coming up, and lets go of what Cancel would stop: the job
+    /// holds the window while it runs, so holding the job back kept both once the operation had ended.
     func dismiss() {
+        onCancel = nil
         uncount()
         if let pendingShow {
             pendingShow.cancel()

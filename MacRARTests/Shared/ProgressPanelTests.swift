@@ -40,7 +40,7 @@ final class ProgressPanelTests: XCTestCase {
     /// An operation lets go of its progress window once it ends, through 7-Zip and through rar when it is fetched. The
     /// window and the job held each other, so every operation left its window behind, with the name of every file it
     /// worked on: three tests of an archive left three windows.
-    func testAnOperationLetsGoOfItsProgressWindowIsAKnownIssue() throws {
+    func testAnOperationLetsGoOfItsProgressWindow() throws {
         setDebugAnswers()
         defer { clearDebugAnswers() }
         let workspace = try Workspace()
@@ -70,8 +70,6 @@ final class ProgressPanelTests: XCTestCase {
             XCTAssertTrue(ran)
         }
         spin(0.3)
-        XCTExpectFailure("the window and the job hold each other once the operation has ended") {
-            XCTAssertEqual(progressWindows(), before)
-        }
+        XCTAssertEqual(progressWindows(), before)
     }
 }
