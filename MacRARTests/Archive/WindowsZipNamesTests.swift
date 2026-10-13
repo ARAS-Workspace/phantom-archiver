@@ -2,23 +2,25 @@ import XCTest
 @testable import MacRAR
 
 /// Names in a ZIP made on Turkish Windows, stored as Windows' own zip stores them: in the OEM code page (CP857) with no
-/// UTF-8 flag, and in the ANSI one (CP1254) for an entry another system made. The window shows them, extraction writes
-/// them and a selected item is extracted by them as they were typed on Windows; a name made on Unix in UTF-8 without the
-/// flag stays as it is.
+/// UTF-8 flag, and in the ANSI one (CP1254) for an entry another system made. Read as the app reads them in Turkey's
+/// region, the window shows them, extraction writes them and a selected item is extracted by them as they were typed on
+/// Windows; a name made on Unix in UTF-8 without the flag stays as it is. Each test puts back the code pages it found.
 final class WindowsZipNamesTests: XCTestCase {
     private var workspace: Workspace!
+    private var codePages: WindowsCodePages?
 
     override func setUpWithError() throws {
         workspace = try Workspace()
+        codePages = SevenZipBridge.windowsCodePages
+        SevenZipBridge.windowsCodePages = WindowsCodePages(Locale(identifier: "tr_TR"))
         setDebugAnswers()
     }
 
     override func tearDown() {
         clearDebugAnswers()
+        SevenZipBridge.windowsCodePages = codePages
         workspace = nil
     }
-
-    private static let issue = "Names in a Windows code page are read as UTF-8: each byte past ASCII becomes an escape, U+EF9E for Ş"
 
     /// Three names in CP857 from FAT, "Şube.txt" in CP1254 from VFAT and "Unix şarkı.txt" in UTF-8 from Unix.
     private func windowsArchive() throws -> String {
@@ -62,30 +64,26 @@ final class WindowsZipNamesTests: XCTestCase {
         XCTAssertTrue(shown(try windowsArchive()).contains("Unix şarkı.txt"))
     }
 
-    func testTheWindowShowsTheNamesIsAKnownIssue() throws {
-        let archive = try windowsArchive()
-        XCTExpectFailure(Self.issue)
-        XCTAssertEqual(shown(archive), [
+    func testTheWindowShowsTheNames() throws {
+        XCTAssertEqual(shown(try windowsArchive()), [
             "Ağustos Özetleri", "Ağustos Özetleri/İçerik ışık.txt", "ÇĞİÖŞÜ çğıöşü.txt", "Şirket Raporu.txt", "Şube.txt",
             "Unix şarkı.txt",
         ].sorted())
     }
 
-    func testExtractionWritesTheNamesIsAKnownIssue() throws {
+    func testExtractionWritesTheNames() throws {
         let archive = try windowsArchive()
         let folder = try workspace.makeDirectory("all")
         XCTAssertTrue(try extract(archive, nil, into: folder))
-        XCTExpectFailure(Self.issue)
         XCTAssertEqual(files(folder), [
             "Ağustos Özetleri/İçerik ışık.txt", "ÇĞİÖŞÜ çğıöşü.txt", "Şirket Raporu.txt", "Şube.txt", "Unix şarkı.txt",
         ].sorted())
     }
 
     /// A folder chosen by its name brings what it holds and nothing else.
-    func testASelectedItemIsExtractedByItsNameIsAKnownIssue() throws {
+    func testASelectedItemIsExtractedByItsName() throws {
         let archive = try windowsArchive()
         let folder = try workspace.makeDirectory("one")
-        XCTExpectFailure(Self.issue)
         XCTAssertTrue(try extract(archive, ["Ağustos Özetleri"], into: folder))
         XCTAssertEqual(files(folder), ["Ağustos Özetleri/İçerik ışık.txt"])
     }
