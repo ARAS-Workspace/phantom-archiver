@@ -35,9 +35,17 @@ final class LanguageSwitchTests: XCTestCase {
     func testChoosingALanguageInSettingsAppliesEverywhere() throws {
         let target = other
         let text = try strings(target)
-        let archiveWindow = ArchiveWindowController()
-        archiveWindow.showWindow(nil)
-        defer { archiveWindow.window?.orderOut(nil) }
+        // An empty archive window, and one with an archive open, which shows the list
+        let archiveWindow = ArchiveWindow.make()
+        archiveWindow.show()
+        defer { archiveWindow.close() }
+        let workspace = try Workspace()
+        let archive = workspace.path("pack.zip")
+        update(archive, workspace.sources, SevenZipBridge.UpdateOptions(format: "zip"))
+        let opened = ArchiveWindow.make()
+        opened.show()
+        defer { opened.close() }
+        opened.open(archive)
         SettingsWindow.show()
         let settings = try XCTUnwrap(SettingsWindow.shown?.window)
         defer { settings.orderOut(nil) }
@@ -59,14 +67,16 @@ final class LanguageSwitchTests: XCTestCase {
         Hosting.spin(0.1)
         XCTAssertNotNil(Hosting.control(try XCTUnwrap(text["compress_solid"]), in: settings), "the Settings window kept its language")
 
-        // Archive window
-        let outline = try XCTUnwrap(views(NSOutlineView.self, in: window.contentView).first)
-        XCTAssertEqual(outline.tableColumn(withIdentifier: ArchiveWindowController.nameCol)?.title, text["column_name"])
-        XCTAssertEqual(outline.menu?.items.first?.title, text["open"])
-        XCTAssertTrue(window.toolbar?.items.map(\.label).contains(try XCTUnwrap(text["toolbar_extract"])) ?? false)
-        let labels = views(NSTextField.self, in: window.contentView).map(\.stringValue)
-        XCTAssertTrue(labels.contains(try XCTUnwrap(text["status_no_archive"])), "\(labels)")
-        XCTAssertTrue(labels.contains(try XCTUnwrap(text["window_empty_hint"])), "\(labels)")
+        // Archive windows: the toolbar, the empty window's texts, and the list of the one with an archive
+        XCTAssertTrue(window.toolbar?.items.map(\.label).contains(try XCTUnwrap(text["extract"])) ?? false)
+        XCTAssertTrue(Hosting.wakeAccessibility(of: window), "SwiftUI built no accessibility tree")
+        let shown = try [text["status_no_archive"], text["window_empty_hint"]].map { try XCTUnwrap($0) }
+        XCTAssertTrue(Hosting.eventually { Set(shown).isSubset(of: Hosting.texts(in: window)) }, "\(Hosting.texts(in: window))")
+        let list = try XCTUnwrap(opened.window)
+        let menuTitle = { self.views(NSOutlineView.self, in: list.contentView).first?.menu?.items.first?.title }
+        XCTAssertTrue(Hosting.eventually { menuTitle() == text["open"] }, "the list kept its language")
+        let outline = try XCTUnwrap(views(NSOutlineView.self, in: list.contentView).first)
+        XCTAssertEqual(outline.tableColumn(withIdentifier: ArchiveOutlineController.nameCol)?.title, text["column_name"])
     }
 
     /// Only workflows that call this copy of the app are rewritten. The host itself never renames the real ones in

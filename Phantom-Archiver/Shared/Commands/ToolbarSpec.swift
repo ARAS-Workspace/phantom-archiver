@@ -14,6 +14,8 @@ struct ToolbarSpec {
 
     /// The toolbar's identifier
     let name: String
+    /// Where the toolbar stands: beside the title (.unified) or under it (.expanded)
+    let style: NSWindow.ToolbarStyle
     let items: [Item]
 }
 

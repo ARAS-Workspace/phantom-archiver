@@ -60,7 +60,8 @@ final class ArchiveWindowModelTests: XCTestCase {
         XCTAssertEqual(model.info?.fileCount, 3)
         XCTAssertEqual(names(model.root.children), ["sub", "a.txt"], "folders first, then by name")
         XCTAssertEqual(model.title, "kept.zip")
-        XCTAssertEqual(model.subtitle, AppInfo.abbreviate(workspace.root.path))
+        XCTAssertEqual(model.subtitle, workspace.root.lastPathComponent, "the subtitle is the folder's name alone")
+        XCTAssertEqual(model.location, AppInfo.abbreviate(workspace.root.path))
     }
 
     /// An archive that does not open leaves the window empty when nothing was open, and as it was otherwise.
@@ -70,6 +71,8 @@ final class ArchiveWindowModelTests: XCTestCase {
         XCTAssertFalse(model.reload())
         XCTAssertNil(model.archivePath)
         XCTAssertNil(model.title)
+        XCTAssertNil(model.subtitle)
+        XCTAssertNil(model.location)
         let path = archive("kept.zip", "zip")
         model.open(path)
         XCTAssertTrue(model.reload())

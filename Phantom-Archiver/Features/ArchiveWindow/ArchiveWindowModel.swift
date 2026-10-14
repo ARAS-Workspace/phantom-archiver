@@ -3,7 +3,8 @@ import Observation
 
 /// What an archive window shows, without its window: the archive (its path, its listing and the password that opened
 /// it), the tree of its entries, the filter and the order, the selection, the title and the status line, and which of
-/// the window's commands it allows. The listing is given: Ops.listInteractive for the app, which asks for a password.
+/// the window's commands it allows. The listing is given: Ops.listInteractive for the app, which asks for a password;
+/// so is the archive's size on the disk, read from the file for the app.
 @MainActor
 @Observable
 final class ArchiveWindowModel {
@@ -20,11 +21,21 @@ final class ArchiveWindowModel {
     /// The entries selected in the list
     var selection: [Node] = []
     @ObservationIgnored private let list: (String, inout String?) -> ArchiveInfo?
+    @ObservationIgnored let size: (String) -> Int64?
 
-    init(list: @escaping (String, inout String?) -> ArchiveInfo? = { path, password in
-        Ops.listInteractive(archive: path, password: &password)
-    }) {
+    init(list: @escaping (String, inout String?) -> ArchiveInfo? = ArchiveWindowModel.listAsking,
+         size: @escaping (String) -> Int64? = ArchiveWindowModel.sizeOnDisk) {
         self.list = list
+        self.size = size
+    }
+
+    /// The app's listing, which asks for a password.
+    nonisolated static func listAsking(_ path: String, _ password: inout String?) -> ArchiveInfo? {
+        Ops.listInteractive(archive: path, password: &password)
+    }
+
+    nonisolated static func sizeOnDisk(_ path: String) -> Int64? {
+        (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? Int64
     }
 
     /// The archive to show next, its password not known yet; reload() lists it.
@@ -79,8 +90,11 @@ final class ArchiveWindowModel {
     /// The archive's name, the window's title.
     var title: String? { archivePath.map { ($0 as NSString).lastPathComponent } }
 
-    /// The archive's folder, the window's subtitle.
-    var subtitle: String? { archivePath.map { AppInfo.abbreviate(($0 as NSString).deletingLastPathComponent) } }
+    /// The name of the archive's folder, the window's subtitle.
+    var subtitle: String? { archivePath.map { (($0 as NSString).deletingLastPathComponent as NSString).lastPathComponent } }
+
+    /// The archive's folder, "~/Desktop" in the user's home.
+    var location: String? { archivePath.map { AppInfo.abbreviate(($0 as NSString).deletingLastPathComponent) } }
 
     /// The line at the bottom: the selection, the filter's matches or the archive's size, then its format and flags.
     func status(_ loc: LocalizationManager) -> String {

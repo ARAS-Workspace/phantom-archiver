@@ -6,6 +6,7 @@ import XCTest
 /// archive, a filter and a selection, with the archive's flags in the app's language. The windows are never shown, and
 /// the test run keeps AppKit from saving their frames, columns and sort order (PHANTOM_ARCHIVER_DEBUG_UNSEEN); each
 /// test puts back the language it found.
+@MainActor
 final class ArchiveWindowBrowsingTests: XCTestCase {
     private var workspace: Workspace!
     private var language: LocalizationManager.Language!
@@ -68,37 +69,43 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         return archive
     }
 
-    private func opened(_ archive: String) throws -> ArchiveWindowController {
-        let controller = ArchiveWindowController()
+    private func opened(_ archive: String) throws -> ArchiveWindow {
+        let controller = ArchiveWindow.make()
         controller.open(archive)
-        XCTAssertNotNil(controller.info, archive)
+        XCTAssertNotNil(controller.model.info, archive)
         return controller
     }
 
     // MARK: Reading the window
 
     /// The rows the outline shows, every folder expanded: paths while a filter is on, otherwise paths too.
-    private func rows(_ controller: ArchiveWindowController) -> [String] {
-        let outline = controller.outline
+    private func rows(_ controller: ArchiveWindow) -> [String] {
+        let outline = controller.list.outline
         outline.expandItem(nil, expandChildren: true)
         return (0..<outline.numberOfRows).compactMap { (outline.item(atRow: $0) as? Node)?.path.precomposedStringWithCanonicalMapping }
     }
 
-    private func topLevel(_ controller: ArchiveWindowController) -> [String] {
-        let outline = controller.outline
+    /// The name column's text in `row`.
+    private func shownName(_ controller: ArchiveWindow, row: Int) -> String? {
+        let cell = controller.list.outline.view(atColumn: 0, row: row, makeIfNecessary: true) as? NSTableCellView
+        return cell?.textField?.stringValue
+    }
+
+    private func topLevel(_ controller: ArchiveWindow) -> [String] {
+        let outline = controller.list.outline
         return (0..<outline.numberOfChildren(ofItem: nil)).compactMap { (outline.child($0, ofItem: nil) as? Node)?.path }
     }
 
-    private func sort(_ controller: ArchiveWindowController, by key: String, ascending: Bool = true) {
-        controller.outline.sortDescriptors = [NSSortDescriptor(key: key, ascending: ascending)]
+    private func sort(_ controller: ArchiveWindow, by key: String, ascending: Bool = true) {
+        controller.list.outline.sortDescriptors = [NSSortDescriptor(key: key, ascending: ascending)]
     }
 
-    private func filter(_ controller: ArchiveWindowController, _ text: String) {
-        controller.searchChanged(NSSearchField(string: text))
+    private func filter(_ controller: ArchiveWindow, _ text: String) {
+        controller.search(text)
     }
 
-    private func select(_ paths: [String], in controller: ArchiveWindowController) throws {
-        let outline = controller.outline
+    private func select(_ paths: [String], in controller: ArchiveWindow) throws {
+        let outline = controller.list.outline
         outline.expandItem(nil, expandChildren: true)
         let rows = try paths.map { path in
             try XCTUnwrap((0..<outline.numberOfRows).first { (outline.item(atRow: $0) as? Node)?.path == path }, path)
@@ -106,13 +113,9 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         outline.selectRowIndexes(IndexSet(rows), byExtendingSelection: false)
     }
 
-    /// The status line under the outline.
-    private func status(_ controller: ArchiveWindowController) throws -> String {
-        func labels(_ view: NSView) -> [NSTextField] {
-            ((view as? NSTextField).map { [$0] } ?? []) + view.subviews.flatMap(labels)
-        }
-        let content = try XCTUnwrap(controller.window?.contentView)
-        return try XCTUnwrap(labels(content).first { $0.superview is NSVisualEffectView }).stringValue
+    /// The status line under the list, in the window's language; ArchiveWindowViewTests reads it off the window.
+    private func status(_ controller: ArchiveWindow) throws -> String {
+        controller.model.status(controller.localization)
     }
 
     private func text(_ key: String) throws -> String {
@@ -138,7 +141,7 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         sort(controller, by: "date")
         XCTAssertEqual(topLevel(controller), ["a-folder", "b-folder", "Big.bin", "small.txt", "file2.txt", "file10.txt"])
 
-        let nodes = controller.root.children
+        let nodes = controller.model.root.children
         for (key, value) in [("packed", { (node: Node) in Double(node.totalPacked) }),
                              ("ratio", { (node: Node) in node.totalSize > 0 ? Double(node.totalPacked) / Double(node.totalSize) : 0 })] {
             for ascending in [true, false] {
@@ -200,16 +203,19 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         XCTAssertEqual(rows(controller), ["file2.txt", "file10.txt"])
         filter(controller, "b-folder/inner")
         XCTAssertEqual(rows(controller), ["b-folder/inner-a.txt", "b-folder/inner-b.bin"])
+        XCTAssertEqual(shownName(controller, row: 0), "b-folder/inner-a.txt", "the filter shows the path an item has in the archive")
         filter(controller, "deep")
         XCTAssertEqual(rows(controller), ["a-folder/deep", "a-folder/deep/z.bin"])
         // Sorted as one list by name, not in the tree's order, which would put a-folder's first
         filter(controller, ".bin")
         XCTAssertEqual(rows(controller), ["Big.bin", "b-folder/inner-b.bin", "a-folder/deep/z.bin"])
         filter(controller, "deep")
-        XCTAssertFalse(controller.outline.isExpandable(try XCTUnwrap(controller.outline.item(atRow: 0))), "a folder in the list opens")
+        let outline = controller.list.outline
+        XCTAssertFalse(outline.isExpandable(try XCTUnwrap(outline.item(atRow: 0))), "a folder in the list opens")
         filter(controller, "")
         XCTAssertEqual(topLevel(controller), ["a-folder", "b-folder", "Big.bin", "file2.txt", "file10.txt", "small.txt"])
-        XCTAssertNil(controller.filtered)
+        XCTAssertEqual(shownName(controller, row: 0), "a-folder", "the tree shows names")
+        XCTAssertNil(controller.model.filtered)
     }
 
     /// A name is found whether the letters typed pair as in English or as in Turkish, in any language and region:
@@ -237,13 +243,13 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
 
     /// No archive, an archive's totals, a filter's matches, and a selection, which comes before the filter.
     func testTheStatusLineFollowsTheArchiveTheFilterAndTheSelection() throws {
-        let empty = ArchiveWindowController()
+        let empty = ArchiveWindow.make()
         defer { empty.close() }
         XCTAssertEqual(try status(empty), try text("status_no_archive"))
 
         let controller = try opened(try browsingArchive())
         defer { controller.close() }
-        let info = try XCTUnwrap(controller.info)
+        let info = try XCTUnwrap(controller.model.info)
         XCTAssertEqual(info.fileCount, 7)
         let summary = String(format: try text("status_summary"), 7, Fmt.size(info.totalSize), Fmt.size(info.totalPacked))
         XCTAssertEqual(try status(controller), summary + "   •   ZIP")
@@ -294,7 +300,7 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
                 volumes + ".001": "7z, \(solid), \(parts.count) \(try text("status_flag_volume"))",
             ]
             for (archive, flags) in expected {
-                var controller: ArchiveWindowController?
+                var controller: ArchiveWindow?
                 try withEnvironment([.password: "pw"]) { controller = try opened(archive) }
                 defer { controller?.close() }
                 let shown = try status(try XCTUnwrap(controller))

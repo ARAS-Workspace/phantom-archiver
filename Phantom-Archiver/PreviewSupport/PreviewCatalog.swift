@@ -32,7 +32,7 @@ struct PreviewEntry: Identifiable {
 /// Every state the previews show, in one list the tests walk.
 @MainActor
 enum PreviewCatalog {
-    static let entries: [PreviewEntry] = about + progress + dock + createArchive + settings + prompts
+    static let entries: [PreviewEntry] = about + progress + dock + createArchive + settings + prompts + archiveWindow
 
     /// The entry in `loc`'s language, at the entry's size.
     static func view(_ entry: PreviewEntry, loc: LocalizationManager) -> some View {
@@ -116,6 +116,18 @@ extension PreviewCatalog {
         PreviewEntry("Information") { PromptView(model: PreviewPrompts.information()) },
         PreviewEntry("Password") { PromptView(model: PreviewPrompts.password()) },
         PreviewEntry("Overwrite") { PromptView(model: PreviewPrompts.overwrite()) },
+    ]
+
+    /// The window's content at the size of a new window under its toolbar.
+    static let archiveWindow: [PreviewEntry] = [
+        PreviewEntry("Archive window empty", size: CGSize(width: 900, height: 520)) { ArchiveWindowView(archive: PreviewArchives.empty()) },
+        PreviewEntry("Archive window", size: CGSize(width: 900, height: 520)) { ArchiveWindowView(archive: PreviewArchives.window()) },
+        PreviewEntry("Archive window no matches", size: CGSize(width: 900, height: 520)) {
+            ArchiveWindowView(archive: PreviewArchives.window(selecting: nil, filter: "xyz"))
+        },
+        PreviewEntry("Archive window info panel", size: CGSize(width: 900, height: 520)) {
+            ArchiveWindowView(archive: PreviewArchives.window(showingInfo: true))
+        },
     ]
 
     /// The icon of the archive's type, as for an archive still to be made: nothing is read from the disk.

@@ -5,6 +5,7 @@ import XCTest
 /// UTF-8 flag, and in the ANSI one (CP1254) for an entry another system made. Read as the app reads them in Turkey's
 /// region, the window shows them, extraction writes them and a selected item is extracted by them as they were typed on
 /// Windows; a name made on Unix in UTF-8 without the flag stays as it is. Each test puts back the code pages it found.
+@MainActor
 final class WindowsZipNamesTests: XCTestCase {
     private var workspace: Workspace!
     private var codePages: WindowsCodePages?
@@ -36,11 +37,11 @@ final class WindowsZipNamesTests: XCTestCase {
 
     /// The paths an archive window shows, every folder open.
     private func shown(_ archive: String) -> [String] {
-        let controller = ArchiveWindowController()
+        let controller = ArchiveWindow.make()
         controller.open(archive)
         defer { controller.close() }
-        controller.outline.expandItem(nil, expandChildren: true)
-        return (0..<controller.outline.numberOfRows).compactMap { (controller.outline.item(atRow: $0) as? Node)?.path }.sorted()
+        controller.list.outline.expandItem(nil, expandChildren: true)
+        return (0..<controller.list.outline.numberOfRows).compactMap { (controller.list.outline.item(atRow: $0) as? Node)?.path }.sorted()
     }
 
     /// The files under `folder`, by path.

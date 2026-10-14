@@ -5,11 +5,12 @@ import XCTest
 /// middle when nothing is saved, and one step down and right of an archive window already up. The tests give the
 /// saved frame themselves, as AppKit writes one; a test run saves none and reads none. The archive windows up when a
 /// test starts, the one the test host opened among them, are put out of the way and back.
+@MainActor
 final class ArchiveWindowPlacementTests: XCTestCase {
     private var putAway: [NSWindow] = []
 
     override func setUp() {
-        putAway = NSApp.windows.filter { $0.isVisible && $0.windowController is ArchiveWindowController }
+        putAway = NSApp.windows.filter { $0.isVisible && ArchiveWindow.isArchiveWindow($0) }
         for window in putAway { window.orderOut(nil) }
     }
 
@@ -21,7 +22,7 @@ final class ArchiveWindowPlacementTests: XCTestCase {
     /// What an archive window moved to `frame` saves, as AppKit writes it into the defaults (without the toolbar's
     /// height, which a window with the toolbar adds back), and the frame the window had.
     private func saved(at frame: NSRect) throws -> (descriptor: NSWindow.PersistableFrameDescriptor, frame: NSRect) {
-        let saving = ArchiveWindowController()
+        let saving = ArchiveWindow.make()
         defer { saving.close() }
         let window = try XCTUnwrap(saving.window)
         window.setFrame(frame, display: false)
@@ -39,16 +40,16 @@ final class ArchiveWindowPlacementTests: XCTestCase {
     /// was centred after.
     func testAWindowOpensAtTheFrameSavedAndAsLarge() throws {
         let saved = try saved(at: frame(in: try screen()))
-        let controller = ArchiveWindowController(savedFrame: saved.descriptor)
+        let controller = ArchiveWindow.make(savedFrame: saved.descriptor)
         defer { controller.close() }
         XCTAssertEqual(controller.window?.frame, saved.frame)
-        controller.showWindow(nil)
+        controller.show()
         XCTAssertEqual(controller.window?.frame, saved.frame)
     }
 
     func testAWindowWithNothingSavedOpensInTheMiddle() throws {
         let screen = try screen()
-        let controller = ArchiveWindowController()
+        let controller = ArchiveWindow.make()
         defer { controller.close() }
         let window = try XCTUnwrap(controller.window)
         XCTAssertEqual(window.frame.midX, screen.midX, accuracy: 1)
@@ -60,12 +61,12 @@ final class ArchiveWindowPlacementTests: XCTestCase {
     func testANewWindowCascadesFromTheOneInFront() throws {
         let saved = try saved(at: frame(in: try screen())).descriptor
         var windows: [NSWindow] = []
-        var controllers: [ArchiveWindowController] = []
+        var controllers: [ArchiveWindow] = []
         defer { for controller in controllers { controller.close() } }
         for _ in 0..<3 {
-            let controller = ArchiveWindowController(savedFrame: saved)
+            let controller = ArchiveWindow.make(savedFrame: saved)
             controllers.append(controller)
-            controller.showWindow(nil)
+            controller.show()
             windows.append(try XCTUnwrap(controller.window))
         }
         for (earlier, later) in zip(windows, windows.dropFirst()) {

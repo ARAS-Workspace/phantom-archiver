@@ -47,11 +47,14 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
                                              validate: { [weak self] in self?.validateToolbarItem($0) ?? false })
                 toolbarBuilder = builder
                 window.toolbar = builder.toolbar()
-                window.toolbarStyle = .expanded
+                window.toolbarStyle = toolbar.style
             }
         case .bridged(let options):
             bridging = options
         }
+        // A resizable window keeps its size when it takes its content: given the content's own, still empty, it shrank
+        // for a moment and squeezed the toolbar's title, which AppKit logged as conflicting constraints
+        if case .resizable = spec.sizing { content.view.setFrameSize(initial) }
         window.contentViewController = content
         if case .resizable(let min, let size) = spec.sizing {
             window.contentMinSize = min

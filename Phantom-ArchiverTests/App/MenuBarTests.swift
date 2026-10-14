@@ -5,6 +5,7 @@ import XCTest
 /// in order, its title from the translations, its key and modifiers, and the menus AppKit is told about; and the
 /// pages the Help menu opens. The tests switch the app's own language, so each one puts back the language and the
 /// saved choice it found, and PHANTOM_ARCHIVER_DEBUG_CONFIRM prints a page instead of opening the browser.
+@MainActor
 final class MenuBarTests: XCTestCase {
     private var original: LocalizationManager.Language!
     private var saved: Any?
@@ -74,10 +75,12 @@ final class MenuBarTests: XCTestCase {
     }
 
     func testTheArchiveWindowsContextMenuInBothLanguages() throws {
-        let controller = ArchiveWindowController()
+        let controller = ArchiveWindow()
         for language in languages {
             loc.current = language
-            let menu = try XCTUnwrap(controller.outline.menu, "\(language)")
+            // What the window's view gives its list when it is drawn in the language
+            controller.list.applyLanguage(loc)
+            let menu = try XCTUnwrap(controller.list.outline.menu, "\(language)")
             assertInOrder(MenuBarTable.contextMenu, in: menu, text: try strings(language), appName: AppInfo.name,
                           exactly: true, "\(language) context menu")
         }

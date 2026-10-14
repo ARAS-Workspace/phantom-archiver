@@ -123,6 +123,15 @@ enum Hosting {
         control(label, in: window).flatMap(value(of:))
     }
 
+    /// Every static text `window`'s content reads out, once wakeAccessibility has built the tree.
+    static func texts(in window: NSWindow) -> [String] {
+        func walk(_ element: AnyObject) -> [String] {
+            let own = (element.accessibilityRole?() ?? nil) == .staticText ? value(of: element).map { [$0] } ?? [] : []
+            return own + ((element.accessibilityChildren?() ?? nil) ?? []).flatMap { walk($0 as AnyObject) }
+        }
+        return window.contentView.map(walk) ?? []
+    }
+
     private static func value(of element: AnyObject) -> String? {
         (element as? NSObject)?.value(forKey: "accessibilityValue").map { "\($0)" }
     }

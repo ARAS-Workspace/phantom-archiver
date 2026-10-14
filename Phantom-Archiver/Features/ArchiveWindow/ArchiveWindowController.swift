@@ -297,7 +297,5 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
 
     // MARK: NSWindowDelegate
 
-    func windowWillClose(_ notification: Notification) {
-        AppDelegate.shared.windowClosed(self)
-    }
+    func windowWillClose(_ notification: Notification) {}
 }

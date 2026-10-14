@@ -6,6 +6,7 @@ import XCTest
 /// takes no additions or deletions; and that each surface runs the commands it sends. The window is never shown; the
 /// archives are opened in it directly, and what is extracted is not revealed in Finder (RevealAfterExtract NO in the
 /// argument domain).
+@MainActor
 final class ArchiveWindowCommandTests: XCTestCase {
     private var workspace: Workspace!
     private var savedArguments: [String: Any] = [:]
@@ -28,7 +29,7 @@ final class ArchiveWindowCommandTests: XCTestCase {
 
     /// What every state enables (the search field included), what an open archive adds whatever is selected, and
     /// what a selection adds.
-    private static let always: Set = ["openArchive", "newArchive", "searchChanged:"]
+    private static let always: Set = ["openArchive", "newArchive", "search"]
     private static let archive = always.union([
         "extractHere", "extractToFolder", "extractTo", "testArchive", "showInfo", "expandAll", "collapseAll",
         "refresh", "revealArchive",
@@ -46,41 +47,44 @@ final class ArchiveWindowCommandTests: XCTestCase {
 
     /// The commands each surface offers.
     private static let surfaces: [String: Set<String>] = [
-        "menu bar": archive.subtracting(["searchChanged:"])
+        "menu bar": archive.subtracting(["search"])
             .union(["extractSelectedHere", "extractSelectedTo", "addFiles", "deleteSelected", "quickLook"]),
-        "toolbar": always.union(["extractTo", "extractHere", "extractToFolder", "testArchive", "addFiles",
-                                 "deleteSelected", "showInfo"]),
+        "toolbar": ["search", "extractTo", "extractHere", "extractToFolder", "testArchive", "addFiles", "deleteSelected", "showInfo"],
         "context menu": selection.union(["deleteSelected", "quickLook"]),
     ]
 
     /// Whether the window enables each command a surface offers, by its name: the File and View menus, the toolbar's
-    /// buttons as AppKit asks the window for them, and the context menu. The search field, which is no command, is named
-    /// by its action.
-    private func answers(_ controller: ArchiveWindowController) throws -> [String: [String: Bool]] {
+    /// buttons and the items of Extract's menu as AppKit asks the window for them, and the context menu. The search
+    /// field, which is no command, is named "search".
+    private func answers(_ controller: ArchiveWindow) throws -> [String: [String: Bool]] {
+        let host = try XCTUnwrap(controller.host)
         func menuAnswers(_ items: [NSMenuItem]) -> [String: Bool] {
             var answers: [String: Bool] = [:]
             // The menus' other items (Open Recent, Close, the ones AppKit adds) are not the window's
             for item in items {
-                if let command = Command(sender: item) { answers[command.rawValue] = controller.validateMenuItem(item) }
+                if let command = Command(sender: item) { answers[command.rawValue] = host.validateMenuItem(item) }
             }
             return answers
         }
         let bar = try XCTUnwrap(NSApp.mainMenu?.items)
-        let toolbar = try XCTUnwrap(controller.window?.toolbar)
         var toolbarAnswers: [String: Bool] = [:]
-        for id in controller.toolbarDefaultItemIdentifiers(toolbar) {
-            guard let item = controller.toolbar(toolbar, itemForItemIdentifier: id, willBeInsertedIntoToolbar: false),
-                  let action = item.action else { continue }
-            toolbarAnswers[controller.command(for: item)?.rawValue ?? NSStringFromSelector(action)] = controller.validateToolbarItem(item)
+        for item in try XCTUnwrap(controller.window?.toolbar).items {
+            if let search = item as? NSSearchToolbarItem {
+                toolbarAnswers["search"] = search.searchField.isEnabled
+            } else if let command = Command(sender: item) {
+                toolbarAnswers[command.rawValue] = host.validateToolbarItem(item)
+            }
+            // The button and its menu's item for one command must agree
+            if let menu = (item as? NSMenuToolbarItem)?.menu { toolbarAnswers.merge(menuAnswers(menu.items)) { $0 && $1 } }
         }
         return [
             "menu bar": menuAnswers([1, 3].flatMap { bar[$0].submenu?.items ?? [] }),
             "toolbar": toolbarAnswers,
-            "context menu": menuAnswers(controller.outline.menu?.items ?? []),
+            "context menu": menuAnswers(controller.list.outline.menu?.items ?? []),
         ]
     }
 
-    private func check(_ controller: ArchiveWindowController, _ state: String,
+    private func check(_ controller: ArchiveWindow, _ state: String,
                        file: StaticString = #filePath, line: UInt = #line) throws {
         let enabled = try XCTUnwrap(Self.enabled[state])
         for (surface, answered) in try answers(controller) {
@@ -91,16 +95,17 @@ final class ArchiveWindowCommandTests: XCTestCase {
         }
     }
 
-    private func select(_ name: String, in controller: ArchiveWindowController) throws {
-        let outline = controller.outline
+    private func select(_ name: String, in controller: ArchiveWindow) throws {
+        let outline = controller.list.outline
         let row = try XCTUnwrap((0..<outline.numberOfRows).first { (outline.item(atRow: $0) as? Node)?.name == name }, name)
         outline.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
     }
 
-    private func opened(_ archive: String) throws -> ArchiveWindowController {
-        let controller = ArchiveWindowController()
+    private func opened(_ archive: String) throws -> ArchiveWindow {
+        let controller = ArchiveWindow.make()
+        addTeardownBlock { controller.close() }
         controller.open(archive)
-        XCTAssertNotNil(controller.info, archive)
+        XCTAssertNotNil(controller.model.info, archive)
         return controller
     }
 
@@ -112,7 +117,9 @@ final class ArchiveWindowCommandTests: XCTestCase {
         let tgz = workspace.path("pack.tgz")
         update(tgz, [tar], SevenZipBridge.UpdateOptions(format: "gzip"))
 
-        try check(ArchiveWindowController(), "no archive")
+        let empty = ArchiveWindow.make()
+        defer { empty.close() }
+        try check(empty, "no archive")
         let archive = try opened(zip)
         try check(archive, "an archive")
         try select("a.txt", in: archive)
@@ -133,8 +140,8 @@ final class ArchiveWindowCommandTests: XCTestCase {
         return archive
     }
 
-    private func node(_ name: String, in controller: ArchiveWindowController) throws -> Node {
-        let outline = controller.outline
+    private func node(_ name: String, in controller: ArchiveWindow) throws -> Node {
+        let outline = controller.list.outline
         return try XCTUnwrap((0..<outline.numberOfRows).compactMap { outline.item(atRow: $0) as? Node }.first { $0.name == name }, name)
     }
 
@@ -143,15 +150,14 @@ final class ArchiveWindowCommandTests: XCTestCase {
         return try XCTUnwrap(items.first { Command(sender: $0) == command }, command.rawValue)
     }
 
-    private func contextItem(_ command: Command, of controller: ArchiveWindowController) throws -> NSMenuItem {
-        try XCTUnwrap(controller.outline.menu?.items.first { Command(sender: $0) == command }, command.rawValue)
+    private func contextItem(_ command: Command, of controller: ArchiveWindow) throws -> NSMenuItem {
+        try XCTUnwrap(controller.list.outline.menu?.items.first { Command(sender: $0) == command }, command.rawValue)
     }
 
-    /// The toolbar button saved under `identifier`, as AppKit asks the window for it.
-    private func button(_ identifier: String, of controller: ArchiveWindowController) throws -> NSToolbarItem {
-        let toolbar = try XCTUnwrap(controller.window?.toolbar)
-        let id = NSToolbarItem.Identifier(identifier)
-        return try XCTUnwrap(controller.toolbar(toolbar, itemForItemIdentifier: id, willBeInsertedIntoToolbar: false), identifier)
+    /// The item of the toolbar's Extract menu that runs `command`.
+    private func extractItem(_ command: Command, of controller: ArchiveWindow) throws -> NSMenuItem {
+        let menu = try XCTUnwrap(controller.window?.toolbar?.items.compactMap { $0 as? NSMenuToolbarItem }.first).menu
+        return try XCTUnwrap(menu.items.first { Command(sender: $0) == command }, command.rawValue)
     }
 
     /// Runs the main run loop until the operations started have finished, as OperationCenter counts them; an operation
@@ -166,39 +172,43 @@ final class ArchiveWindowCommandTests: XCTestCase {
     func testTheMenuRunsTheViewCommands() throws {
         let archive = try makeArchive(in: "view")
         let controller = try opened(archive)
-        controller.performCommand(try menuItem(.expandAll))
-        XCTAssertTrue(controller.outline.isItemExpanded(try node("sub", in: controller)))
-        controller.performCommand(try menuItem(.collapseAll))
-        XCTAssertFalse(controller.outline.isItemExpanded(try node("sub", in: controller)))
+        controller.host?.performCommand(try menuItem(.expandAll))
+        XCTAssertTrue(controller.list.outline.isItemExpanded(try node("sub", in: controller)))
+        controller.host?.performCommand(try menuItem(.collapseAll))
+        XCTAssertFalse(controller.list.outline.isItemExpanded(try node("sub", in: controller)))
         try Data("new\n".utf8).write(to: workspace.url("new.txt"))
         update(archive, [workspace.path("new.txt")], SevenZipBridge.UpdateOptions(format: "zip"))
-        controller.performCommand(try menuItem(.refresh))
-        XCTAssertEqual(controller.info?.entries.contains { $0.name == "new.txt" }, true)
+        controller.host?.performCommand(try menuItem(.refresh))
+        XCTAssertEqual(controller.model.info?.entries.contains { $0.name == "new.txt" }, true)
     }
 
-    /// The toolbar's Extract Here and Extract to Folder, each by the button the toolbar saves.
+    /// The toolbar's Extract Here and Extract to Folder, from Extract's menu.
     func testTheToolbarExtracts() throws {
         let here = try opened(try makeArchive(in: "here"))
-        here.performCommand(try button("extractHere", of: here))
+        here.host?.performCommand(try extractItem(.extractHere, of: here))
         waitForOperations()
         XCTAssertEqual(workspace.contents("here/sub/b.bin"), workspace.contents("src/sub/b.bin"))
         let folder = try opened(try makeArchive(in: "folder"))
-        folder.performCommand(try button("extractFolder", of: folder))
+        folder.host?.performCommand(try extractItem(.extractToFolder, of: folder))
         waitForOperations()
         XCTAssertEqual(workspace.contents("folder/pack/a.txt"), workspace.contents("src/a.txt"))
         XCTAssertFalse(workspace.exists("folder/a.txt"))
     }
 
-    /// The File menu's Test and Info report through the debug answers.
-    func testTheMenuTestsAndDescribesTheArchive() throws {
+    /// The File menu's Test reports through the debug answers; its Info opens the info panel, closed when the window
+    /// comes up, and closes it again.
+    func testTheMenuTestsTheArchiveAndOpensTheInfoPanel() throws {
         let controller = try opened(try makeArchive(in: "test"))
         let tested = try printed {
-            controller.performCommand(try menuItem(.testArchive))
+            controller.host?.performCommand(try menuItem(.testArchive))
             waitForOperations()
         }
         XCTAssertTrue(tested.hasPrefix(loc.t("test_passed_title") + ": "), tested)
-        let described = try printed { controller.performCommand(try menuItem(.showInfo)) }
-        XCTAssertTrue(described.hasPrefix("pack.zip: "), described)
+        XCTAssertFalse(controller.showsInspector, "the panel came up open")
+        controller.host?.performCommand(try menuItem(.showInfo))
+        XCTAssertTrue(controller.showsInspector)
+        controller.host?.performCommand(try menuItem(.showInfo))
+        XCTAssertFalse(controller.showsInspector)
     }
 
     /// The context menu's Extract Selected Here takes the selection alone, and Delete from Archive removes it once
@@ -206,13 +216,13 @@ final class ArchiveWindowCommandTests: XCTestCase {
     func testTheContextMenuExtractsAndDeletesTheSelection() throws {
         let controller = try opened(try makeArchive(in: "context"))
         try select("a.txt", in: controller)
-        controller.performCommand(try contextItem(.extractSelectedHere, of: controller))
+        controller.host?.performCommand(try contextItem(.extractSelectedHere, of: controller))
         waitForOperations()
         XCTAssertEqual(workspace.contents("context/a.txt"), workspace.contents("src/a.txt"))
         XCTAssertFalse(workspace.exists("context/sub"))
         try select("a.txt", in: controller)
-        controller.performCommand(try contextItem(.deleteSelected, of: controller))
+        controller.host?.performCommand(try contextItem(.deleteSelected, of: controller))
         waitForOperations()
-        XCTAssertEqual(controller.info?.entries.map(\.name).contains("a.txt"), false)
+        XCTAssertEqual(controller.model.info?.entries.map(\.name).contains("a.txt"), false)
     }
 }

@@ -68,6 +68,7 @@
   "column_modified": "Modified",
   "search_label": "Search",
   "search_placeholder": "Search archive",
+  "search_no_matches": "No items match “%@”",
   "status_no_archive": "No archive open",
   "status_selection": "Selected: %d item(s), %@",
   "status_matches": "%d match(es)",

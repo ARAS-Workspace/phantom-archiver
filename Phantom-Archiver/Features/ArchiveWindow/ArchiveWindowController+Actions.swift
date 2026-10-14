@@ -4,15 +4,15 @@ import AppKit
 extension ArchiveWindowController {
     @objc func openArchive(_ sender: Any?) {
         let files = Dialogs.chooseFiles(title: loc.t("panel_open_archive_title"), prompt: loc.t("open"), archivesOnly: true)
-        for f in files { AppDelegate.shared.openArchive(f, reuse: self.info == nil ? self : nil) }
+        for f in files { AppDelegate.shared.openArchive(f, reuse: nil) }
     }
 
     @objc func newArchive(_ sender: Any?) {
         let items = Dialogs.chooseFiles(title: loc.t("panel_compress_message"), prompt: loc.t("choose"), archivesOnly: false)
         guard !items.isEmpty else { return }
-        AppDelegate.shared.compressWithDialog(items: items, host: window) { [weak self] path in
-            guard let self, let path else { return }
-            AppDelegate.shared.openArchive(path, reuse: self.info == nil ? self : nil)
+        AppDelegate.shared.compressWithDialog(items: items, host: window) { path in
+            guard let path else { return }
+            AppDelegate.shared.openArchive(path, reuse: nil)
         }
     }
 

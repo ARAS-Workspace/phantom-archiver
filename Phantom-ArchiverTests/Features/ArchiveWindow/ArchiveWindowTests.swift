@@ -5,6 +5,7 @@ import XCTest
 /// never packed into itself, and a file that does not open leaves the windows the user had. Drops go through
 /// handleDrop, as AppKit's drop does, and the app's questions get the tests' debug answers. Each test starts and ends
 /// with the host as it launched, one empty window. RAR archives are made and changed with RarTool when it is fetched.
+@MainActor
 final class ArchiveWindowTests: XCTestCase {
     private var workspace: Workspace!
     private var app: AppDelegate!
@@ -41,9 +42,9 @@ final class ArchiveWindowTests: XCTestCase {
 
     /// Leaves the app's windows as the host launched with them: one empty window.
     private func settle() {
-        let empty = app.windows.first { $0.info == nil && $0.archivePath == nil } ?? app.showEmptyWindow()
+        let empty = app.windows.first { $0.model.info == nil && $0.model.archivePath == nil } ?? app.showEmptyWindow()
         for controller in app.windows where controller !== empty { controller.close() }
-        empty.showWindow(nil)
+        empty.show()
     }
 
     /// The formats the drops are tried on: 7z and ZIP through 7-Zip, RAR through rar when it is fetched.
@@ -64,11 +65,11 @@ final class ArchiveWindowTests: XCTestCase {
     }
 
     /// A window with `archive` open in it, outside the app's list of windows: a target to drop onto.
-    private func window(showing archive: String) throws -> ArchiveWindowController {
-        let controller = ArchiveWindowController()
-        controller.showWindow(nil)
+    private func window(showing archive: String) throws -> ArchiveWindow {
+        let controller = ArchiveWindow.make()
+        controller.show()
         controller.open(archive)
-        XCTAssertNotNil(controller.info, "\(archive) did not open")
+        XCTAssertNotNil(controller.model.info, "\(archive) did not open")
         addTeardownBlock { controller.close() }
         return controller
     }
@@ -79,8 +80,8 @@ final class ArchiveWindowTests: XCTestCase {
         return Set(info.entries.map { $0.name.precomposedStringWithCanonicalMapping })
     }
 
-    private func names(_ controller: ArchiveWindowController) -> Set<String> {
-        Set(controller.info?.entries.map { $0.name.precomposedStringWithCanonicalMapping } ?? [])
+    private func names(_ controller: ArchiveWindow) -> Set<String> {
+        Set(controller.model.info?.entries.map { $0.name.precomposedStringWithCanonicalMapping } ?? [])
     }
 
     /// Runs the main loop until `condition` holds or `timeout` passes, and says whether it held.
@@ -114,10 +115,10 @@ final class ArchiveWindowTests: XCTestCase {
         let other = try makeArchive("other.zip")
         let before = names(target)
         target.handleDrop([URL(fileURLWithPath: other)])
-        XCTAssertTrue(app.windows.contains { $0.archivePath.map(AppDelegate.resolved) == AppDelegate.resolved(other) },
+        XCTAssertTrue(app.windows.contains { $0.model.archivePath.map(AppDelegate.resolved) == AppDelegate.resolved(other) },
                       "the dropped archive did not open")
         XCTAssertEqual(names(target), before)
-        XCTAssertEqual(names(in: target.archivePath ?? ""), before)
+        XCTAssertEqual(names(in: target.model.archivePath ?? ""), before)
     }
 
     /// 7-Zip packs a copy of the archive it updates when the archive is among the items, and rar leaves it out: the
@@ -207,7 +208,7 @@ final class ArchiveWindowTests: XCTestCase {
     }
 
     /// The archives the app's windows show, by name.
-    private var shown: [String] { app.windows.compactMap { $0.archivePath.map { ($0 as NSString).lastPathComponent } }.sorted() }
+    private var shown: [String] { app.windows.compactMap { $0.model.archivePath.map { ($0 as NSString).lastPathComponent } }.sorted() }
 
     /// Upstream 1.4.3 (533ce7e) brought a set down to its first volume only for the extracting and testing Quick
     /// Actions. Opened from Finder or through the Open Quick Action, and dropped onto the empty window, every volume
@@ -223,7 +224,17 @@ final class ArchiveWindowTests: XCTestCase {
         let empty = try XCTUnwrap(app.windows.first)
         empty.handleDrop(sets.old.dropFirst().map { URL(fileURLWithPath: $0) })
         XCTAssertEqual(shown, ["old.rar"], "later volumes dropped onto the empty window")
-        XCTAssertNotNil(app.windows.first?.info)
+        XCTAssertNotNil(app.windows.first?.model.info)
+    }
+
+    /// An archive dropped onto an empty window opens in that window, not in another empty one the app has.
+    func testAnArchiveDroppedOntoAnEmptyWindowOpensInIt() throws {
+        let first = try XCTUnwrap(app.windows.first)
+        let second = app.showEmptyWindow()
+        let archive = try makeArchive("dropped.zip")
+        second.handleDrop([URL(fileURLWithPath: archive)])
+        XCTAssertEqual(second.model.archivePath.map(AppDelegate.resolved), AppDelegate.resolved(archive))
+        XCTAssertNil(first.model.info, "the archive opened in the other empty window")
     }
 
     // MARK: Failed opens
@@ -237,21 +248,21 @@ final class ArchiveWindowTests: XCTestCase {
         var locked = SevenZipBridge.UpdateOptions(format: "7z", password: "pw")
         locked.encryptHeaders = true
         update(workspace.path("locked.7z"), workspace.sources, locked)
-        let shown = ArchiveWindowController()
+        let shown = ArchiveWindow.make()
         app.windows.append(shown)
-        shown.showWindow(nil)
+        shown.show()
         shown.open(try makeArchive("shown.zip"))
 
-        let attempts: [(String, (ArchiveWindowController) -> Void)] = [
+        let attempts: [(String, (ArchiveWindow) -> Void)] = [
             ("opened from Finder", { _ in self.app.openArchive(broken, reuse: nil) }),
             ("dropped onto the empty window", { $0.handleDrop([URL(fileURLWithPath: broken)]) }),
             ("password not given", { _ in self.app.openArchive(self.workspace.path("locked.7z"), reuse: nil) }),
         ]
         for (attempt, open) in attempts {
-            let empty = app.windows.first { $0.info == nil && $0.archivePath == nil } ?? app.showEmptyWindow()
+            let empty = app.windows.first { $0.model.info == nil && $0.model.archivePath == nil } ?? app.showEmptyWindow()
             open(empty)
             XCTAssertTrue(app.windows.contains { $0 === empty } && empty.window?.isVisible == true, attempt)
-            XCTAssertTrue(app.windows.contains { $0 === shown } && shown.info != nil, "\(attempt): the archive window changed")
+            XCTAssertTrue(app.windows.contains { $0 === shown } && shown.model.info != nil, "\(attempt): the archive window changed")
         }
     }
 
@@ -263,16 +274,16 @@ final class ArchiveWindowTests: XCTestCase {
         // Only archive windows: the one opened for the broken file goes again
         let only = try XCTUnwrap(app.windows.first)
         only.open(try makeArchive("shown.zip"))
-        XCTAssertNotNil(only.info)
+        XCTAssertNotNil(only.model.info)
         app.openArchive(broken, reuse: nil)
         XCTAssertEqual(app.windows.count, 1)
-        XCTAssertTrue(app.windows.allSatisfy { $0.info != nil })
+        XCTAssertTrue(app.windows.allSatisfy { $0.model.info != nil })
 
         // Only the empty window: it stays
         settle()
         app.openArchive(broken, reuse: nil)
         XCTAssertEqual(app.windows.count, 1)
-        XCTAssertNil(app.windows.first?.info)
+        XCTAssertNil(app.windows.first?.model.info)
         XCTAssertEqual(app.windows.first?.window?.isVisible, true)
     }
 

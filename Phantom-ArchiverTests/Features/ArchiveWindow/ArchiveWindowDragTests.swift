@@ -6,6 +6,7 @@ import XCTest
 /// password once. The drag is set up as AppKit sets it up, through the outline's delegate, and each promise is kept on
 /// the window's promise queue, as Finder has it kept, into a folder of the test's own. The questions go to a
 /// prompter of the test's own, which says yes or no and writes down what it was asked.
+@MainActor
 final class ArchiveWindowDragTests: XCTestCase {
     /// Answers a confirmation with `yes`, a password with "pw" and an overwrite question with `overwrite`, and keeps
     /// what it was asked, in order.
@@ -55,15 +56,15 @@ final class ArchiveWindowDragTests: XCTestCase {
     }
 
     /// A ZIP of a.txt (100 B) and dir/ holding b.txt (200 B) and c.txt (300 B), open in a window no one sees.
-    private func opened(password: String? = nil) throws -> ArchiveWindowController {
+    private func opened(password: String? = nil) throws -> ArchiveWindow {
         let archive = workspace.path(password == nil ? "drag.zip" : "locked.zip")
         var options = SevenZipBridge.UpdateOptions(format: "zip")
         options.password = password
         options.zipAES256 = password != nil
         update(archive, [workspace.path("src/a.txt"), workspace.path("src/dir")], options)
-        let controller = ArchiveWindowController()
+        let controller = ArchiveWindow.make()
         controller.open(archive)
-        XCTAssertNotNil(controller.info)
+        XCTAssertNotNil(controller.model.info)
         addTeardownBlock { controller.close() }
         return controller
     }
@@ -74,24 +75,28 @@ final class ArchiveWindowDragTests: XCTestCase {
 
     /// Drags the items at `paths` to `destination` and keeps every promise, as Finder does once the user drops them:
     /// what each promise ended with, by path ("ok", or the error's code).
-    private func drag(_ paths: [String], from controller: ArchiveWindowController, to destination: URL,
+    private func drag(_ paths: [String], from controller: ArchiveWindow, to destination: URL,
                       answering prompter: Answering) throws -> [String: String] {
-        let outline = controller.outline
+        let list = controller.list!
+        let outline = list.outline
         outline.expandItem(nil, expandChildren: true)
         let shown = (0..<outline.numberOfRows).compactMap { outline.item(atRow: $0) as? Node }
         let nodes = try paths.map { path in try XCTUnwrap(shown.first { $0.path == path }, path) }
         var results: [String: String] = [:]
         let lock = NSLock()
         withPrompter(prompter) {
-            controller.outlineView(outline, draggingSession: NSDraggingSession(), willBeginAt: .zero, forItems: nodes)
+            list.outlineView(outline, draggingSession: NSDraggingSession(), willBeginAt: .zero, forItems: nodes)
             for node in nodes {
-                guard let provider = controller.outlineView(outline, pasteboardWriterForItem: node) as? NSFilePromiseProvider else {
+                guard let provider = list.outlineView(outline, pasteboardWriterForItem: node) as? NSFilePromiseProvider else {
                     return XCTFail("\(node.path) is no file promise")
                 }
-                let url = destination.appendingPathComponent(controller.filePromiseProvider(provider, fileNameForType: provider.fileType))
-                controller.promiseQueue.addOperation {
-                    controller.filePromiseProvider(provider, writePromiseTo: url) { error in
-                        lock.withLock { results[node.path] = error.map { "\(($0 as NSError).code)" } ?? "ok" }
+                let url = destination.appendingPathComponent(list.filePromiseProvider(provider, fileNameForType: provider.fileType))
+                // Kept on the provider's queue, as AppKit keeps a promise, off the main thread
+                nonisolated(unsafe) let (keeper, promise) = (list, provider)
+                let path = node.path
+                list.promiseQueue.addOperation {
+                    keeper.filePromiseProvider(promise, writePromiseTo: url) { error in
+                        lock.withLock { results[path] = error.map { "\(($0 as NSError).code)" } ?? "ok" }
                     }
                 }
             }
@@ -167,6 +172,11 @@ final class ArchiveWindowDragTests: XCTestCase {
         XCTAssertEqual(results, ["a.txt": "ok", "dir/b.txt": "ok"])
         XCTAssertEqual(prompter.asked, [loc.t("drag_extract_confirm_multiple", 2, destination.lastPathComponent), "password"])
         XCTAssertEqual(contents(destination), ["a.txt 100", "b.txt 200"])
+        // The window keeps the password for what comes next
+        let again = Answering()
+        let second = try folder()
+        XCTAssertEqual(try drag(["a.txt"], from: controller, to: second, answering: again), ["a.txt": "ok"])
+        XCTAssertEqual(again.asked, [loc.t("drag_extract_confirm_single", "a.txt", second.lastPathComponent)])
     }
 
     /// A folder dragged with a file inside it arrives with what it holds, and the file arrives beside it, as Finder

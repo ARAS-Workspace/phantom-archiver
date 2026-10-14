@@ -4,6 +4,7 @@ import XCTest
 /// Every command item sends performCommand(_:) with its Command: the app's to the app delegate, the window's up the
 /// responder chain to the archive window in front. The app delegate runs the app's commands and refuses the window's,
 /// and a command runs only when its responder allows it. The questions the commands ask get the debug answers.
+@MainActor
 final class CommandRoutingTests: XCTestCase {
     override func setUp() {
         setDebugAnswers()
@@ -17,7 +18,7 @@ final class CommandRoutingTests: XCTestCase {
     /// Every item of the menu bar's menus, and of a new archive window's context menu.
     private func items() throws -> (bar: [NSMenuItem], context: [NSMenuItem]) {
         let bar = try XCTUnwrap(NSApp.mainMenu?.items).flatMap { $0.submenu?.items ?? [] }
-        return (bar, try XCTUnwrap(ArchiveWindowController().outline.menu?.items))
+        return (bar, try XCTUnwrap(ArchiveWindow().list.outline.menu?.items))
     }
 
     private func barItem(_ command: Command) throws -> NSMenuItem {

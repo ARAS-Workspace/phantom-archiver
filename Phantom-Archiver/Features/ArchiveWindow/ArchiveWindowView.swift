@@ -1,0 +1,111 @@
+import AppKit
+import SwiftUI
+
+/// What an archive window shows under its toolbar: the list, or with no archive a hint, Open and New and room to drop
+/// files; the info panel beside it, closed until Info opens it; and the status line. The panel is a view of its own, not
+/// SwiftUI's inspector, which reopened itself when it was closed within a moment of opening (macOS 27). The list keeps
+/// room for its columns, so the window cannot be made smaller than the list and the open panel need.
+struct ArchiveWindowView: View {
+    @Environment(LocalizationManager.self) private var loc
+    let archive: ArchiveWindow
+
+    /// The least room the list or the empty window's hint takes, and the info panel's width
+    static let listMinimum = CGSize(width: 560, height: 300)
+    static let panelWidth: CGFloat = 260
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                content
+                    .frame(minWidth: Self.listMinimum.width, maxWidth: .infinity, minHeight: Self.listMinimum.height, maxHeight: .infinity)
+                if archive.showsInspector {
+                    Divider()
+                    ArchiveInspectorView(model: archive.model)
+                        .frame(width: Self.panelWidth)
+                }
+            }
+            Divider()
+            Text(archive.model.status(loc))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 10)
+                .frame(height: 24)
+                .background(.bar)
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        if archive.model.info == nil {
+            ArchiveEmptyView(archive: archive)
+        } else {
+            ArchiveList(controller: archive.list, localization: loc)
+                .overlay {
+                    if archive.model.filtered?.isEmpty == true {
+                        Text(loc.t("search_no_matches", archive.model.filterText))
+                            .font(.system(size: 15))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+        }
+    }
+}
+
+/// The window with no archive: a hint, Open and New, and room to drop archives to open or files to compress.
+private struct ArchiveEmptyView: View {
+    @Environment(LocalizationManager.self) private var loc
+    let archive: ArchiveWindow
+
+    var body: some View {
+        VStack(spacing: 18) {
+            Image(systemName: "archivebox")
+                .font(.system(size: 44, weight: .light))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+            Text(loc.t("window_empty_hint"))
+                .font(.system(size: 15))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 420)
+            HStack(spacing: 12) {
+                Button(loc.t("action_open_archive")) { archive.perform(.openArchive) }
+                Button(loc.t("window_empty_new_archive")) { archive.perform(.newArchive) }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .dropDestination(for: URL.self) { urls, _ in
+            archive.handleDrop(urls)
+            return !urls.isEmpty
+        }
+    }
+}
+
+/// The list, an AppKit island, in the language of the view around it.
+private struct ArchiveList: NSViewControllerRepresentable {
+    let controller: ArchiveOutlineController
+    let localization: LocalizationManager
+
+    func makeNSViewController(context: Context) -> ArchiveOutlineController { controller }
+
+    func updateNSViewController(_ controller: ArchiveOutlineController, context: Context) {
+        controller.applyLanguage(localization)
+    }
+}
+
+#if DEBUG
+#Preview("Archive window empty — Light") { PreviewCatalog.preview("Archive window empty", .light) }
+#Preview("Archive window empty — Dark") { PreviewCatalog.preview("Archive window empty", .dark) }
+#Preview("Archive window empty — Turkish") { PreviewCatalog.preview("Archive window empty", .turkish) }
+#Preview("Archive window — Light") { PreviewCatalog.preview("Archive window", .light) }
+#Preview("Archive window — Dark") { PreviewCatalog.preview("Archive window", .dark) }
+#Preview("Archive window — Turkish") { PreviewCatalog.preview("Archive window", .turkish) }
+#Preview("Archive window no matches — Light") { PreviewCatalog.preview("Archive window no matches", .light) }
+#Preview("Archive window no matches — Dark") { PreviewCatalog.preview("Archive window no matches", .dark) }
+#Preview("Archive window no matches — Turkish") { PreviewCatalog.preview("Archive window no matches", .turkish) }
+#Preview("Archive window info panel — Light") { PreviewCatalog.preview("Archive window info panel", .light) }
+#Preview("Archive window info panel — Dark") { PreviewCatalog.preview("Archive window info panel", .dark) }
+#Preview("Archive window info panel — Turkish") { PreviewCatalog.preview("Archive window info panel", .turkish) }
+#endif

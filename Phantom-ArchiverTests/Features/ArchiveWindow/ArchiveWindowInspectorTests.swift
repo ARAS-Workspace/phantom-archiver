@@ -88,6 +88,21 @@ final class ArchiveWindowInspectorTests: XCTestCase {
         XCTAssertEqual(rows[6].value, "\(Fmt.size(info.totalPacked)) (\(loc.t("progress_percent", Int(share.rounded(.down)))))")
     }
 
+    /// The size on the disk is read through what the model is given, as the previews give one with no file.
+    func testTheDisksSizeIsReadAsTheModelIsGiven() throws {
+        let path = workspace.path("kept.zip")
+        update(path, workspace.sources, SevenZipBridge.UpdateOptions(format: "zip"))
+        var asked: [String] = []
+        let model = ArchiveWindowModel(list: { path, _ in
+            guard case .ok(let info) = ArchiveReader.list(path, password: nil) else { return nil }
+            return info
+        }, size: { asked.append($0); return 123_456_789 })
+        model.open(path)
+        XCTAssertTrue(model.reload())
+        XCTAssertEqual(model.archiveRows(loc)[1].value, Fmt.size(123_456_789))
+        XCTAssertEqual(asked, [path])
+    }
+
     func testAnEncryptedArchiveSaysSo() {
         var options = SevenZipBridge.UpdateOptions(format: "7z", password: "secret")
         options.encryptHeaders = false

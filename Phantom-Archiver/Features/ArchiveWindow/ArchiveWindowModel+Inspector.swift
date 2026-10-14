@@ -12,10 +12,10 @@ extension ArchiveWindowModel {
     /// size they are packed to, and whether anything in it is encrypted. None without an archive.
     func archiveRows(_ loc: LocalizationManager) -> [InspectorRow] {
         guard let info, let archivePath else { return [] }
-        let onDisk = ((try? FileManager.default.attributesOfItem(atPath: archivePath))?[.size] as? Int64) ?? 0
+        let onDisk = size(archivePath) ?? 0
         let folders = info.entries.count - info.fileCount
         return [
-            InspectorRow(label: loc.t("inspector_location"), value: subtitle ?? ""),
+            InspectorRow(label: loc.t("inspector_location"), value: location ?? ""),
             InspectorRow(label: loc.t("inspector_archive_size"), value: Fmt.size(onDisk)),
             InspectorRow(label: loc.t("inspector_format"), value: format(info, loc)),
             InspectorRow(label: loc.t("inspector_files"), value: String(info.fileCount)),

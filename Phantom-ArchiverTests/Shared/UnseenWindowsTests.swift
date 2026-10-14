@@ -12,7 +12,7 @@ final class UnseenWindowsTests: XCTestCase {
     /// What AppKit saves for archive windows in the app's defaults: the frame, the columns and sort order, the toolbar.
     private static let savedStateKeys = [
         "NSWindow Frame ArchiveWindow", "NSTableView Sort Ordering v2 ArchiveOutline", "NSTableView Columns v3 ArchiveOutline",
-        "NSTableView Supports v2 ArchiveOutline", "NSToolbar Configuration MainToolbar",
+        "NSTableView Supports v2 ArchiveOutline", "NSToolbar Configuration ArchiveWindow",
     ]
 
     /// The saved state as the app's defaults hold it now.
@@ -31,7 +31,7 @@ final class UnseenWindowsTests: XCTestCase {
     /// The archive, progress and Create Archive windows as the app builds them, none of them shown. The controllers
     /// are returned with their windows, which they are the delegates of.
     private func builtWindows() -> [(name: String, controller: NSWindowController)] {
-        [("archive", ArchiveWindowController()),
+        [("archive", ArchiveWindow.make().host!),
          ("progress", ProgressWindow.make(OperationProgress(action: "progress_testing", archive: "/a/unseen.zip"))),
          ("Create Archive", CompressWindow.make(CompressFormModel(options: CompressOptions(archivePath: "/a/x.zip"), itemCount: 1)))]
     }
@@ -57,10 +57,12 @@ final class UnseenWindowsTests: XCTestCase {
                     XCTAssertEqual(controller.window?.alphaValue, 1, "the \(name) window")
                     XCTAssertEqual(controller.window?.ignoresMouseEvents, false, "the \(name) window")
                 }
-                let archive = ArchiveWindowController()
+                let archive = ArchiveWindow.make()
+                defer { archive.close() }
                 XCTAssertEqual(archive.window?.frameAutosaveName, "ArchiveWindow")
-                XCTAssertEqual(archive.outline.autosaveName, "ArchiveOutline")
-                XCTAssertEqual(archive.window?.toolbar?.autosavesConfiguration, true)
+                XCTAssertEqual(archive.list.outline.autosaveName, "ArchiveOutline")
+                // The toolbar cannot be rearranged, so nothing about it is saved for a user either
+                XCTAssertEqual(archive.window?.toolbar?.autosavesConfiguration, false)
             }
         }
     }
@@ -83,9 +85,9 @@ final class UnseenWindowsTests: XCTestCase {
         let workspace = try Workspace()
         let archive = workspace.path("recent.zip")
         update(archive, workspace.sources, SevenZipBridge.UpdateOptions(format: "zip"))
-        let controller = ArchiveWindowController()
+        let controller = ArchiveWindow.make()
         controller.open(archive)
-        XCTAssertNotNil(controller.info)
+        XCTAssertNotNil(controller.model.info)
         let recent = NSDocumentController.shared.recentDocumentURLs.map { $0.resolvingSymlinksInPath().path }
         XCTAssertFalse(recent.contains(URL(fileURLWithPath: archive).resolvingSymlinksInPath().path), "\(recent)")
     }
@@ -97,12 +99,12 @@ final class UnseenWindowsTests: XCTestCase {
     func testTheWindowsATestOpensLeaveTheSavedWindowStateAsItWas() throws {
         try keepingSavedState {
             let before = try savedState()
-            let controller = ArchiveWindowController()
+            let controller = ArchiveWindow.make()
             XCTAssertEqual(controller.window?.frameAutosaveName, "")
-            XCTAssertNil(controller.outline.autosaveName)
+            XCTAssertNil(controller.list.outline.autosaveName)
             XCTAssertEqual(controller.window?.toolbar?.autosavesConfiguration, false)
-            controller.showWindow(nil)
-            controller.outline.sortDescriptors = [NSSortDescriptor(key: "size", ascending: false)]
+            controller.show()
+            controller.list.outline.sortDescriptors = [NSSortDescriptor(key: "size", ascending: false)]
             controller.close()
             XCTAssertEqual(try savedState(), before)
         }

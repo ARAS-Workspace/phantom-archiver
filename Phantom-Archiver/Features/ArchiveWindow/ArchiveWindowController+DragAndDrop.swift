@@ -30,12 +30,12 @@ extension ArchiveWindowController {
         // onto the empty window are compressed
         let picked = VolumeSets.firstVolumes(paths)
         for archive in picked where AppDelegate.isArchive(archive) {
-            AppDelegate.shared.openArchive(archive, reuse: info == nil ? self : nil)
+            AppDelegate.shared.openArchive(archive, reuse: nil)
         }
         let others = picked.filter { !AppDelegate.isArchive($0) }
         if !others.isEmpty {
-            AppDelegate.shared.compressWithDialog(items: others, host: window) { [weak self] path in
-                if let self, let path { AppDelegate.shared.openArchive(path, reuse: self) }
+            AppDelegate.shared.compressWithDialog(items: others, host: window) { path in
+                if let path { AppDelegate.shared.openArchive(path, reuse: nil) }
             }
         }
     }

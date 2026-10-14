@@ -31,7 +31,7 @@ final class HostWindowToolbarTests: XCTestCase {
         manager = nil
     }
 
-    private let spec = ToolbarSpec(name: "TestToolbar", items: [
+    private let spec = ToolbarSpec(name: "TestToolbar", style: .expanded, items: [
         .menu(.extractTo, symbol: "arrow.down.circle", label: "toolbar_extract", tip: "toolbar_extract_tooltip",
               items: [(.extractHere, "toolbar_extract_here"), (.extractToFolder, "toolbar_extract_folder")]),
         .command(.testArchive, symbol: "checkmark.shield", label: "toolbar_test", tip: "toolbar_test_tooltip"),
@@ -57,6 +57,7 @@ final class HostWindowToolbarTests: XCTestCase {
         let toolbar = try XCTUnwrap(host.window?.toolbar)
         XCTAssertFalse(toolbar.allowsUserCustomization)
         XCTAssertFalse(toolbar.autosavesConfiguration, "the toolbar's configuration would be saved in the user's settings")
+        XCTAssertEqual(host.window?.toolbarStyle, .expanded, "the style is not the spec's")
         let items = toolbar.items
         XCTAssertEqual(items.map(\.label), [manager.t("toolbar_extract"), manager.t("toolbar_test"), "", manager.t("search_label")])
         XCTAssertEqual(items.map(\.toolTip), [manager.t("toolbar_extract_tooltip"), manager.t("toolbar_test_tooltip"), nil, nil])
@@ -148,6 +149,21 @@ final class HostWindowToolbarTests: XCTestCase {
         XCTAssertTrue(Hosting.eventually { window.subtitle == self.manager.t("status_matches", 9) })
         manager.current = .tr
         XCTAssertTrue(Hosting.eventually { window.subtitle == self.manager.t("status_matches", 9) }, window.subtitle)
+    }
+
+    /// A resizable window keeps the size it starts at while it takes its content. Given the content's own size, still
+    /// empty, it shrank for a moment and squeezed the toolbar's title to 9 pt, which AppKit logged as conflicting
+    /// constraints whenever an archive window was made.
+    func testAResizableWindowNeverShrinksWhileItTakesItsContent() throws {
+        var widths: [CGFloat] = []
+        let observer = NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: nil, queue: nil) { note in
+            if let window = note.object as? NSWindow, window.toolbar?.identifier == "TestToolbar" { widths.append(window.frame.width) }
+        }
+        let host = host(Model())
+        NotificationCenter.default.removeObserver(observer)
+        defer { host.close() }
+        XCTAssertEqual(host.window?.contentLayoutRect.width, 900)
+        XCTAssertTrue(widths.allSatisfy { $0 >= 900 }, "the window shrank to \(widths.min() ?? 0) pt on the way")
     }
 
     /// VoiceOver names the button with a menu as its label says, and a test can press it, unlike SwiftUI's.

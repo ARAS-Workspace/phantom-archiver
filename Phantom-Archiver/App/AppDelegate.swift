@@ -4,7 +4,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     static var shared: AppDelegate!
 
-    var windows: [ArchiveWindowController] = []
+    var windows: [ArchiveWindow] = []
     var pendingCommand: LaunchCommand?
     var pendingFiles: [String] = []
     private var launched = false
@@ -112,15 +112,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Windows
 
     @discardableResult
-    func showEmptyWindow() -> ArchiveWindowController {
-        let wc = ArchiveWindowController()
-        windows.append(wc)
-        wc.showWindow(nil)
-        return wc
+    func showEmptyWindow() -> ArchiveWindow {
+        let archive = MainActor.assumeIsolated {
+            let archive = ArchiveWindow.make()
+            archive.show()
+            return archive
+        }
+        windows.append(archive)
+        return archive
     }
 
-    func windowClosed(_ wc: ArchiveWindowController) {
-        windows.removeAll { $0 === wc }
+    func windowClosed(_ archive: ArchiveWindow) {
+        windows.removeAll { $0 === archive }
     }
 
     static func resolved(_ path: String) -> String {
@@ -147,28 +150,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    func openArchive(_ path: String, reuse: ArchiveWindowController?) {
-        let path = Self.resolved(path)
-        if let existing = windows.first(where: { $0.archivePath.map(Self.resolved) == path }) {
-            existing.window?.makeKeyAndOrderFront(nil)
-            return
+    func openArchive(_ path: String, reuse: ArchiveWindow?) {
+        MainActor.assumeIsolated {
+            let path = Self.resolved(path)
+            if let existing = windows.first(where: { $0.model.archivePath.map(Self.resolved) == path }) {
+                existing.window?.makeKeyAndOrderFront(nil)
+                return
+            }
+            let archive: ArchiveWindow
+            var created = false
+            if let reuse, reuse.model.info == nil {
+                archive = reuse
+            } else if let empty = windows.first(where: { $0.model.info == nil && $0.model.archivePath == nil }) {
+                archive = empty
+            } else {
+                archive = ArchiveWindow.make()
+                windows.append(archive)
+                created = true
+            }
+            archive.show()
+            archive.window?.makeKeyAndOrderFront(nil)
+            archive.open(path)
+            // A file that does not open closes only the window made for it; the empty window the user had stays
+            if archive.model.info == nil, created, windows.count > 1 { archive.close() }
         }
-        let wc: ArchiveWindowController
-        var created = false
-        if let reuse, reuse.info == nil {
-            wc = reuse
-        } else if let empty = windows.first(where: { $0.info == nil && $0.archivePath == nil }) {
-            wc = empty
-        } else {
-            wc = ArchiveWindowController()
-            windows.append(wc)
-            created = true
-        }
-        wc.showWindow(nil)
-        wc.window?.makeKeyAndOrderFront(nil)
-        wc.open(path)
-        // A file that does not open closes only the window made for it; the empty window the user had stays
-        if wc.info == nil, created, windows.count > 1 { wc.close() }
     }
 
     /// Shows the options window and compresses. completion(path of the created archive / nil)

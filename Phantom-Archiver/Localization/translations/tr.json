@@ -68,6 +68,7 @@
   "column_modified": "Değiştirilme",
   "search_label": "Ara",
   "search_placeholder": "Arşivde ara",
+  "search_no_matches": "“%@” ile eşleşen öğe yok",
   "status_no_archive": "Arşiv açık değil",
   "status_selection": "Seçili: %d öğe, %@",
   "status_matches": "%d eşleşme",
