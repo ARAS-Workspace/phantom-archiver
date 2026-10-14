@@ -71,11 +71,20 @@ final class HostileArchiveTests: XCTestCase {
 
     /// An archive whose name climbs out is extracted without a question: the app took ".." for an item already in the
     /// destination, always there, and asked whether to replace it; cancelled, the extraction ended without a word.
-    func testANameThatClimbsOutAsksNothingIsAKnownIssue() throws {
-        XCTExpectFailure("the app asks whether to replace \"..\"")
+    /// A name such as "./a.txt" is asked about by the item it writes, "a.txt".
+    func testANameThatClimbsOutAsksNothing() throws {
         let outcome = try extract(HostileArchive.zip([.file("../escaped.txt")]), as: "question.zip")
         XCTAssertTrue(outcome.succeeded, "the overwrite question for \"..\" was asked and cancelled")
         XCTAssertEqual(outcome.inside, ["escaped.txt"])
+        XCTAssertTrue(try extract(HostileArchive.zip([.file("./fresh.txt")]), as: "dot.zip").succeeded, "asked about \".\"")
+        // The item it writes is there already: asked about, and cancelled
+        try FileManager.default.createDirectory(atPath: root + "/out-there.zip", withIntermediateDirectories: true)
+        try Data("kept".utf8).write(to: URL(fileURLWithPath: root + "/out-there.zip/a.txt"))
+        XCTAssertFalse(try extract(HostileArchive.zip([.file("./a.txt", "new")]), as: "there.zip").succeeded, "not asked about a.txt")
+        XCTAssertEqual(try String(contentsOfFile: root + "/out-there.zip/a.txt", encoding: .utf8), "kept")
+        XCTAssertEqual(["../a/b", "./a", "/a/b", "a", "..", "./"].map(ArchiveInfo.topName(of:)), ["a", "a", "a", "a", nil, nil])
+        let info = ArchiveInfo(path: "/x.zip", kind: .other, details: "ZIP", entries: [])
+        XCTAssertEqual(Ops.topLevelNames(info: info, names: ["../a/b", "./c", "a/d", ".."]), ["a", "c"], "the selection's tops")
     }
 
     /// An absolute name, or one that climbs back out from inside, lands inside the destination.

@@ -109,7 +109,7 @@ enum Ops {
         guard let names else { return info.topLevelNames }
         var seen = Set<String>()
         return names.compactMap { entryName in
-            let top = entryName.split(separator: "/", maxSplits: 1).first.map(String.init) ?? entryName
+            guard let top = ArchiveInfo.topName(of: entryName) else { return nil }
             return seen.insert(top).inserted ? top : nil
         }
     }

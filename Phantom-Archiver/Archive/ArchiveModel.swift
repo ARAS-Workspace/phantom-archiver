@@ -40,10 +40,16 @@ struct ArchiveInfo {
     var topLevelNames: [String] {
         var seen = Set<String>(); var out: [String] = []
         for entry in entries {
-            let top = entry.name.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: true).first.map(String.init) ?? entry.name
+            guard let top = Self.topName(of: entry.name) else { continue }
             if seen.insert(top).inserted { out.append(top) }
         }
         return out
+    }
+
+    /// The first part of `name` as 7-Zip writes it into a folder: "." and ".." are dropped, so "../a.txt" lands as
+    /// "a.txt", and a leading "/" too. Nil for a name with nothing else.
+    static func topName(of name: String) -> String? {
+        name.split(separator: "/").lazy.map(String.init).first { $0 != "." && $0 != ".." }
     }
     /// Are adding / deleting files supported?
     var supportsModification: Bool { !tarCompressed }
