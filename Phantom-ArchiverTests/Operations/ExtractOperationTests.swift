@@ -46,6 +46,13 @@ final class ExtractOperationTests: XCTestCase {
             XCTAssertEqual(Quarantine.value(of: workspace.path("out/\(item)")), quarantine, item)
         }
 
+        // What opening an item and Quick Look extract, quietly, into a temporary folder carries it too
+        let temporary = try workspace.makeDirectory("temporary")
+        XCTAssertTrue(finished {
+            Ops.extract(.init(info: info, names: ["a.txt"], dest: temporary), password: nil, host: nil, quiet: true, completion: $0)
+        })
+        XCTAssertEqual(Quarantine.value(of: workspace.path("temporary/a.txt")), quarantine, "a quiet extraction")
+
         let local = try makeArchive("local.7z")
         XCTAssertTrue(try extract(local, into: "plain"))
         for item in extracted {

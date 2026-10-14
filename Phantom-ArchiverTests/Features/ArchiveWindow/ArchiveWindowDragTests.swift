@@ -179,6 +179,22 @@ final class ArchiveWindowDragTests: XCTestCase {
         XCTAssertEqual(again.asked, [loc.t("drag_extract_confirm_single", "a.txt", second.lastPathComponent)])
     }
 
+    /// Items dragged out of a downloaded archive arrive with its quarantine, moved or copied into place, so what comes
+    /// out of it still meets Gatekeeper.
+    func testItemsDraggedOutOfADownloadedArchiveCarryItsQuarantine() throws {
+        let controller = try opened()
+        let quarantine = Data("0083;66f1a2b3;Safari;".utf8)
+        let archive = try XCTUnwrap(controller.model.archivePath)
+        _ = quarantine.withUnsafeBytes { setxattr(archive, "com.apple.quarantine", $0.baseAddress, quarantine.count, 0, 0) }
+        let destination = try folder()
+        // A folder and a file in it are copied into place, the rest moved
+        let results = try drag(["a.txt", "dir", "dir/c.txt"], from: controller, to: destination, answering: Answering())
+        XCTAssertEqual(results, ["a.txt": "ok", "dir": "ok", "dir/c.txt": "ok"])
+        for item in ["a.txt", "dir", "dir/b.txt", "c.txt"] {
+            XCTAssertEqual(Quarantine.value(of: destination.appendingPathComponent(item).path), quarantine, item)
+        }
+    }
+
     /// A folder dragged with a file inside it arrives with what it holds, and the file arrives beside it, as Finder
     /// copies a folder and an item in it, whichever Finder asks for first. The file's promise failed (no such file):
     /// the folder had taken it along.
