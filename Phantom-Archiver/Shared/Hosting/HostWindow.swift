@@ -64,6 +64,11 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
 
     required init?(coder: NSCoder) { fatalError("HostWindow is made in code") }
 
+    /// Empties the toolbar's search field without sending its action: the model has let go of what it held.
+    func clearSearch() {
+        for case let search as NSSearchToolbarItem in window?.toolbar?.items ?? [] { search.searchField.stringValue = "" }
+    }
+
     @objc private func languageDidChange() {
         if let title { window?.title = title(localization) }
         if let toolbar = window?.toolbar { toolbarBuilder?.relabel(toolbar) }

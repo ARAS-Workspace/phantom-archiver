@@ -59,6 +59,17 @@ final class ArchiveWindowModel {
         return true
     }
 
+    /// Lets go of the archive, its password, tree, filter and selection: the window as it came up.
+    func close() {
+        archivePath = nil
+        info = nil
+        password = nil
+        root = Node(name: "", path: "", isDir: true)
+        filterText = ""
+        filtered = nil
+        selection = []
+    }
+
     func applyFilter() {
         if filterText.isEmpty {
             filtered = nil
@@ -139,7 +150,7 @@ final class ArchiveWindowModel {
             return info != nil && !selection.isEmpty
         case .quickLook:
             return info != nil && selection.contains { !$0.isDir }
-        case .expandAll, .collapseAll, .refresh, .revealArchive:
+        case .expandAll, .collapseAll, .refresh, .revealArchive, .closeArchive:
             return info != nil
         case .showAbout, .checkForUpdates, .showSettings, .showAssociations, .installQuickActions, .openHelp, .openReleaseNotes:
             // The app's, sent to the app delegate

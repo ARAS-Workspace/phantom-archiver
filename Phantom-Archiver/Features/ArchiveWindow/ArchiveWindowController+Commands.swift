@@ -33,6 +33,7 @@ extension ArchiveWindowController: CommandResponder {
         case .collapseAll: collapseAll(nil)
         case .refresh: refresh(nil)
         case .revealArchive: revealArchive(nil)
+        case .closeArchive: break
         case .showAbout, .checkForUpdates, .showSettings, .showAssociations, .installQuickActions, .openHelp, .openReleaseNotes:
             break
         }

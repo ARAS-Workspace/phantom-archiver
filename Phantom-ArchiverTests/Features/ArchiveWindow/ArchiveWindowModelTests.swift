@@ -83,6 +83,27 @@ final class ArchiveWindowModelTests: XCTestCase {
         XCTAssertFalse(self.model().reload(), "a model with nothing to list listed")
     }
 
+    /// Closing lets go of the archive, its password, tree, filter and selection.
+    func testClosingLetsGoOfTheArchive() throws {
+        let model = opened(archive("kept.zip", "zip"))
+        model.password = "secret"
+        model.filterText = "t"
+        model.applyFilter()
+        model.selection = model.root.children
+        XCTAssertTrue(model.canPerform(.closeArchive))
+        model.close()
+        XCTAssertNil(model.archivePath)
+        XCTAssertNil(model.info)
+        XCTAssertNil(model.password)
+        XCTAssertEqual(model.root.children.count, 0)
+        XCTAssertNil(model.filtered)
+        XCTAssertEqual(model.filterText, "")
+        XCTAssertEqual(model.selection, [])
+        XCTAssertNil(model.title)
+        XCTAssertFalse(model.canPerform(.closeArchive))
+        XCTAssertFalse(model.reload(), "a closed model listed its archive again")
+    }
+
     /// The filter finds entries by their whole path whatever the case, Turkish letters included, in the order chosen;
     /// an empty filter shows the tree.
     func testTheFilterAndTheOrder() {

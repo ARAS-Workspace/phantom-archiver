@@ -21,9 +21,18 @@ extension ArchiveWindow {
         case .collapseAll: list.outline.collapseItem(nil, collapseChildren: true)
         case .refresh: reload()
         case .revealArchive: if let path = model.archivePath { Ops.revealInFinder(path) }
+        case .closeArchive: closeArchive()
         case .showAbout, .checkForUpdates, .showSettings, .showAssociations, .installQuickActions, .openHelp, .openReleaseNotes:
             break
         }
+    }
+
+    /// Lets go of the archive and brings the window back as it came up, its search field empty and its panel closed.
+    private func closeArchive() {
+        model.close()
+        showsInspector = false
+        host?.clearSearch()
+        window?.representedURL = nil
     }
 
     private func openArchive() {

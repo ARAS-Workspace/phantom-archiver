@@ -53,9 +53,12 @@ final class UnseenWindowsTests: XCTestCase {
         try keepingSavedState {
             withoutEnvironment([.unseen]) {
                 XCTAssertFalse(UnseenWindows.isOn)
+                // Closed before the saved state is put back: a window left open with an autosave name writes its frame
+                // into the user's defaults when the test host quits
                 for (name, controller) in builtWindows() {
                     XCTAssertEqual(controller.window?.alphaValue, 1, "the \(name) window")
                     XCTAssertEqual(controller.window?.ignoresMouseEvents, false, "the \(name) window")
+                    controller.close()
                 }
                 let archive = ArchiveWindow.make()
                 defer { archive.close() }

@@ -64,8 +64,8 @@ final class ArchiveWindowViewTests: XCTestCase {
         XCTAssertEqual(window.title, AppInfo.name)
         XCTAssertEqual(window.subtitle, "")
         XCTAssertEqual(window.toolbarStyle, .unified, "the toolbar is not beside the title")
-        XCTAssertEqual(window.toolbar?.items.map(\.label),
-                       ["extract", "add", "delete", "toolbar_test", "toolbar_info", "search_label"].map { manager.t($0) })
+        let labels = ["extract", "add", "delete", "toolbar_test", "toolbar_info", "action_close_archive", "search_label"]
+        XCTAssertEqual(window.toolbar?.items.map(\.label), labels.map { manager.t($0) })
         XCTAssertFalse(archive.showsInspector, "the info panel came up open")
 
         let path = workspace.path("pack.zip")
@@ -146,6 +146,33 @@ final class ArchiveWindowViewTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(archive.list.view.frame.width, list.width, "the list was squeezed")
         archive.showsInspector = false
         XCTAssertTrue(Hosting.eventually { window.contentMinSize.width == list.width }, "\(window.contentMinSize)")
+    }
+
+    /// Close on the toolbar lets go of the archive and brings the window back as it came up: no title or subtitle of
+    /// the archive's, no proxy icon, the hint, an empty search field, the panel closed and Info refused. The window
+    /// stays.
+    func testClosingTheArchiveEmptiesTheWindow() throws {
+        let archive = try shown()
+        let host = try XCTUnwrap(archive.host)
+        let window = try XCTUnwrap(archive.window)
+        let field = try XCTUnwrap(window.toolbar?.items.compactMap { $0 as? NSSearchToolbarItem }.first).searchField
+        field.stringValue = "a"
+        XCTAssertTrue(field.sendAction(field.action, to: field.target))
+        archive.showsInspector = true
+        let close = try toolbarItem(.closeArchive, of: archive)
+        XCTAssertTrue(host.validateToolbarItem(close))
+        host.performCommand(close)
+        XCTAssertNil(archive.model.info)
+        XCTAssertNil(archive.model.archivePath)
+        XCTAssertFalse(archive.showsInspector, "the panel stayed open")
+        XCTAssertEqual(field.stringValue, "", "the search field kept its text")
+        XCTAssertEqual(archive.model.filterText, "")
+        XCTAssertNil(window.representedURL)
+        XCTAssertTrue(Hosting.eventually { window.title == AppInfo.name && window.subtitle == "" }, "\(window.title) \(window.subtitle)")
+        XCTAssertTrue(reads(manager.t("window_empty_hint"), in: archive), "\(texts(archive))")
+        XCTAssertFalse(host.validateToolbarItem(close), "Close with no archive")
+        XCTAssertFalse(host.validateToolbarItem(try toolbarItem(.showInfo, of: archive)), "Info with no archive")
+        XCTAssertTrue(window.isVisible, "the window went")
     }
 
     /// The list's columns and context menu follow the language the window is drawn in.

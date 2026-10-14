@@ -51,6 +51,7 @@ extension MenuSpec {
             command(.deleteSelected, loc.t("action_delete_selected"), Shortcut("\u{8}")),
             .separator,
             standard(#selector(NSWindow.performClose(_:)), loc.t("menu_close"), Shortcut("w")),
+            command(.closeArchive, loc.t("action_close_archive"), Shortcut("w", [.command, .shift])),
         ])
     }
 

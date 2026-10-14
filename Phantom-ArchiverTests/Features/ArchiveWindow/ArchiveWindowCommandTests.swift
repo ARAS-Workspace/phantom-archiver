@@ -32,7 +32,7 @@ final class ArchiveWindowCommandTests: XCTestCase {
     private static let always: Set = ["openArchive", "newArchive", "search"]
     private static let archive = always.union([
         "extractHere", "extractToFolder", "extractTo", "testArchive", "showInfo", "expandAll", "collapseAll",
-        "refresh", "revealArchive",
+        "refresh", "revealArchive", "closeArchive",
     ])
     private static let selection: Set = ["extractSelectedHere", "extractSelectedTo", "openSelected"]
 
@@ -49,7 +49,8 @@ final class ArchiveWindowCommandTests: XCTestCase {
     private static let surfaces: [String: Set<String>] = [
         "menu bar": archive.subtracting(["search"])
             .union(["extractSelectedHere", "extractSelectedTo", "addFiles", "deleteSelected", "quickLook"]),
-        "toolbar": ["search", "extractTo", "extractHere", "extractToFolder", "testArchive", "addFiles", "deleteSelected", "showInfo"],
+        "toolbar": ["search", "extractTo", "extractHere", "extractToFolder", "testArchive", "addFiles", "deleteSelected", "showInfo",
+                    "closeArchive"],
         "context menu": selection.union(["deleteSelected", "quickLook"]),
     ]
 

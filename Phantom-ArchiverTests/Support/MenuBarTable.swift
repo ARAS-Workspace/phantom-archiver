@@ -44,7 +44,7 @@ enum MenuBarTable {
         .item("action_test_archive", "t"), .item("action_archive_info", "i"), .separator,
         // U+0008 is the Delete key
         .item("action_add_files", "a", [.command, .shift]), .item("action_delete_selected", "\u{8}"), .separator,
-        .item("menu_close", "w"),
+        .item("menu_close", "w"), .item("action_close_archive", "w", [.command, .shift]),
     ])
 
     static let edit = ExpectedMenu(titleKey: "menu_edit", rows: [
