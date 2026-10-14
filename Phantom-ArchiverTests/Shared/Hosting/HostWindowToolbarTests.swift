@@ -95,6 +95,23 @@ final class HostWindowToolbarTests: XCTestCase {
         XCTAssertEqual(model.performed, [], "a refused command ran")
     }
 
+    /// The button with a menu is enabled as the model allows when AppKit validates the toolbar, as the other buttons
+    /// are. AppKit left it enabled whatever the window answered.
+    func testTheButtonWithAMenuIsEnabledAsTheModelAllows() throws {
+        let model = Model()
+        let host = host(model)
+        host.present(.window)
+        defer { host.dismiss() }
+        let toolbar = try XCTUnwrap(host.window?.toolbar)
+        let menu = try XCTUnwrap(toolbar.items.first as? NSMenuToolbarItem)
+        model.allowed.remove(.extractTo)
+        toolbar.validateVisibleItems()
+        XCTAssertFalse(menu.isEnabled, "the model refuses it")
+        model.allowed.insert(.extractTo)
+        toolbar.validateVisibleItems()
+        XCTAssertTrue(menu.isEnabled, "the model allows it")
+    }
+
     func testTheSearchFieldReachesTheModel() throws {
         let model = Model()
         let host = host(model)

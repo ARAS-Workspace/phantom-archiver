@@ -28,6 +28,14 @@ final class CommandToolbarItem: NSToolbarItem, CommandCarrying {
 
 final class CommandMenuToolbarItem: NSMenuToolbarItem, CommandCarrying {
     var command: Command?
+    /// Whether the window allows the item's command: AppKit leaves a button with a menu enabled whatever its window
+    /// answers, so it asks itself when AppKit validates it.
+    var validator: ((NSToolbarItem) -> Bool)?
+
+    override func validate() {
+        guard let validator else { return super.validate() }
+        isEnabled = validator(self)
+    }
 }
 
 /// Builds and relabels the toolbar a ToolbarSpec describes, for a window whose controller runs the commands.
@@ -36,11 +44,14 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
     private let spec: ToolbarSpec
     private let localization: LocalizationManager
     private let search: (String) -> Void
+    private let validate: (NSToolbarItem) -> Bool
 
-    init(spec: ToolbarSpec, localization: LocalizationManager, search: @escaping (String) -> Void) {
+    init(spec: ToolbarSpec, localization: LocalizationManager, search: @escaping (String) -> Void,
+         validate: @escaping (NSToolbarItem) -> Bool) {
         self.spec = spec
         self.localization = localization
         self.search = search
+        self.validate = validate
     }
 
     /// The toolbar, as it is: not customizable, so nothing about it is saved.
@@ -83,6 +94,7 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
             button.command = command
             button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
             button.action = .performCommand
+            button.validator = validate
             button.menu = NSMenu()
             for entry in entries {
                 let menuItem = NSMenuItem(title: "", action: .performCommand, keyEquivalent: "")

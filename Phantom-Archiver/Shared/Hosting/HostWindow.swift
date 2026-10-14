@@ -42,7 +42,9 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
             NotificationCenter.default.addObserver(
                 self, selector: #selector(languageDidChange), name: LocalizationManager.didChange, object: localization)
             if let toolbar = spec.toolbar {
-                let builder = ToolbarBuilder(spec: toolbar, localization: localization) { [weak self] in self?.target.search($0) }
+                let builder = ToolbarBuilder(spec: toolbar, localization: localization,
+                                             search: { [weak self] in self?.target.search($0) },
+                                             validate: { [weak self] in self?.validateToolbarItem($0) ?? false })
                 toolbarBuilder = builder
                 window.toolbar = builder.toolbar()
                 window.toolbarStyle = .expanded
