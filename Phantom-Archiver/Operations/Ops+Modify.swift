@@ -7,7 +7,8 @@ extension Ops {
         let items = itemsToAdd(items, into: info.path)
         guard !items.isEmpty else { completion(false, password); return }
         guard info.supportsModification else {
-            Dialogs.error(loc.t("not_supported_title"), loc.t("add_tar_compressed_unsupported"))
+            Dialogs.error(loc.t("not_supported_title"),
+                          loc.t(info.tarCompressed ? "add_tar_compressed_unsupported" : "add_split_unsupported"))
             completion(false, password); return
         }
         if let problem = addProblem(items, into: info) {
@@ -70,7 +71,8 @@ extension Ops {
         info: ArchiveInfo, names: [String], password: String?, host: NSWindow?, completion: @escaping (Bool, String?) -> Void
     ) {
         guard info.supportsModification else {
-            Dialogs.error(loc.t("not_supported_title"), loc.t("delete_tar_compressed_unsupported"))
+            Dialogs.error(loc.t("not_supported_title"),
+                          loc.t(info.tarCompressed ? "delete_tar_compressed_unsupported" : "delete_split_unsupported"))
             completion(false, password); return
         }
         if info.kind == .rar, let part = rarPattern(in: names) {

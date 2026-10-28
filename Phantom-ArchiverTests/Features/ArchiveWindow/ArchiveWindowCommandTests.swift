@@ -229,7 +229,7 @@ final class ArchiveWindowCommandTests: XCTestCase {
 
     /// A file and a folder of one name are two rows, but 7-Zip deletes by name, and the file's name selects the folder
     /// and everything in it too: deleting the file is refused, and says why, where it took the folder's items with it.
-    func testDeletingAFileThatSharesAFoldersNameIsRefusedIsAKnownIssue() throws {
+    func testDeletingAFileThatSharesAFoldersNameIsRefused() throws {
         let zip = workspace.path("shared.zip")
         try HostileArchive.zip([.file("a", "file"), .file("a/b.txt", "inner"), .file("c.txt")]).write(to: URL(fileURLWithPath: zip))
         let controller = try opened(zip)
@@ -244,7 +244,6 @@ final class ArchiveWindowCommandTests: XCTestCase {
             controller.host?.performCommand(try? menuItem(.deleteSelected))
             waitForOperations()
         }
-        XCTExpectFailure("the file's name deletes the folder too")
         XCTAssertTrue(told.contains(loc.t("delete_shared_name", "a")), told)
         let left = try SevenZipBridge.list(zip, password: nil).get().items.map(\.path).sorted()
         XCTAssertEqual(left, ["a", "a/b.txt", "c.txt"])

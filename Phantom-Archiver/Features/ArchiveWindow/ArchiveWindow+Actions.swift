@@ -118,6 +118,10 @@ extension ArchiveWindow {
         guard let info = model.info else { return }
         let names = selectedPaths()
         guard !names.isEmpty else { return }
+        if let shared = ArchiveWindowModel.sharedName(among: self.list.selectedNodes(), in: model.root) {
+            Dialogs.error(loc.t("delete_failed_title"), loc.t("delete_shared_name", shared))
+            return
+        }
         let list = names.prefix(5).map { ($0 as NSString).lastPathComponent }.joined(separator: ", ") + (names.count > 5 ? " …" : "")
         guard
             Dialogs.confirm(

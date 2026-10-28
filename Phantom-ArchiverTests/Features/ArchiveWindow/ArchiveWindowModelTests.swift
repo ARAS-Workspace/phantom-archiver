@@ -190,7 +190,7 @@ final class ArchiveWindowModelTests: XCTestCase {
 
     /// An archive in volumes cannot be changed (7-Zip answers "Not implemented", rar refuses to modify a volume), yet
     /// Add and Delete were offered for it and ended in the engine's error.
-    func testAVolumeSetTakesNoAdditionsOrDeletionsIsAKnownIssue() throws {
+    func testAVolumeSetTakesNoAdditionsOrDeletions() throws {
         var options = SevenZipBridge.UpdateOptions(format: "7z")
         options.volumeSize = 256 * 1024
         update(workspace.path("parts.7z"), workspace.sources, options)
@@ -198,7 +198,6 @@ final class ArchiveWindowModelTests: XCTestCase {
         XCTAssertTrue(parts.info?.details.contains("volume") == true, "listed as one archive in volumes")
         parts.selection = parts.root.children
         XCTAssertTrue(parts.canPerform(.extractSelectedHere))
-        XCTExpectFailure("a volume set is offered for changes")
         XCTAssertFalse(parts.info?.supportsModification ?? true)
         XCTAssertFalse(parts.canPerform(.addFiles) || parts.canPerform(.deleteSelected))
     }
