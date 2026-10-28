@@ -134,6 +134,8 @@ enum SevenZipBridge {
         case test(archive: String, password: String?)
         case update(archive: String, sources: [String], options: UpdateOptions)
         case delete(archive: String, items: [String], password: String?, encryptHeaders: Bool)
+        /// Each item's path and its new one; a folder goes with everything under it.
+        case rename(archive: String, pairs: [(from: String, to: String)], password: String?)
     }
 
     static var version: String { String(cString: sevenzip_get_version()) }
@@ -202,6 +204,10 @@ enum SevenZipBridge {
             case let .delete(archive, items, password, encryptHeaders):
                 return withCStrings(items) { names, count in
                     sevenzip_delete(archive, names, count, password, encryptHeaders, &callbacks)
+                }
+            case let .rename(archive, pairs, password):
+                return withCStrings(pairs.flatMap { [$0.from, $0.to] }) { paths, _ in
+                    sevenzip_rename(archive, paths, pairs.count, password, &callbacks)
                 }
             }
         }
