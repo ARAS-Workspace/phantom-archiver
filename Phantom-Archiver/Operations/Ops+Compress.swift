@@ -7,6 +7,10 @@ extension Ops {
         var options = options
         // A self-extracting RAR is written as name.sfx: the checks below and the reported path are about that file
         options.archivePath = options.writtenPath
+        if options.format.isRar, let part = rarPattern(in: items) {
+            Dialogs.error(loc.t("compress_failed_title"), loc.t("rar_wildcard_compress", part))
+            completion(false, options.archivePath); return
+        }
         if options.format.isRar, !RarTools.ensureAvailable() { completion(false, options.archivePath); return }
         if let problem = passwordProblem(options.password, format: options.format) {
             Dialogs.error(loc.t("compress_failed_title"), problem)

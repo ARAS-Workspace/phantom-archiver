@@ -104,6 +104,17 @@ enum Ops {
         return (ns.deletingLastPathComponent as NSString).appendingPathComponent(base)
     }
 
+    /// rar reads every name and path it is given as a pattern, a list's names too, and has no switch to stop it: the
+    /// first part of `items` holding "*", "?" or a line break, which rar is never given; nil when there is none.
+    static func rarPattern(in items: [String]) -> String? {
+        for item in items {
+            // By Unicode scalars: Swift's characters join "\r\n" into one, and a mark onto the "*" or "?" before it
+            let part = item.split(separator: "/").first { $0.unicodeScalars.contains { "*?\n\r".unicodeScalars.contains($0) } }
+            if let part { return String(part) }
+        }
+        return nil
+    }
+
     /// Top-level names to extract (names nil → whole archive)
     static func topLevelNames(info: ArchiveInfo, names: [String]?) -> [String] {
         guard let names else { return info.topLevelNames }

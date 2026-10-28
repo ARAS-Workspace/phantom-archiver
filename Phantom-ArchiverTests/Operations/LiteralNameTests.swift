@@ -165,24 +165,22 @@ final class LiteralNameTests: XCTestCase {
         return try listed(workspace.path("names.rar"))
     }
 
-    func testRarIsNeverGivenANameWithAWildcardToDeleteIsAKnownIssue() throws {
+    func testRarIsNeverGivenANameWithAWildcardToDelete() throws {
         let info = try rarArchive()
         var deleted = true
         let told = printed { deleted = finished { Ops.delete(info: info, names: ["a*.txt"], password: nil, host: nil, completion: $0) } }
-        XCTExpectFailure("rar is given the name and reads it as a wildcard")
         XCTAssertFalse(deleted)
         XCTAssertTrue(told.contains(loc.t("rar_wildcard_delete", "a*.txt")), told)
         XCTAssertEqual(entries(info.path), names.sorted())
     }
 
-    func testRarIsNeverGivenAFileWithAWildcardToAddIsAKnownIssue() throws {
+    func testRarIsNeverGivenAFileWithAWildcardToAdd() throws {
         let info = try rarArchive()
         try Data("new".utf8).write(to: workspace.url("names/n?w.txt"))
         var added = true
         let told = printed {
             added = finished { Ops.add(info: info, items: [workspace.path("names/n?w.txt")], password: nil, host: nil, completion: $0) }
         }
-        XCTExpectFailure("rar is given the file and reads it as a wildcard")
         XCTAssertFalse(added)
         XCTAssertTrue(told.contains(loc.t("rar_wildcard_add", "n?w.txt")), told)
         XCTAssertEqual(entries(info.path), names.sorted())
@@ -190,11 +188,10 @@ final class LiteralNameTests: XCTestCase {
 
     /// Archiving with rar names the first part of the path with a wildcard character, a parent folder's too, and
     /// writes and deletes nothing.
-    func testRarIsNeverGivenAPathWithAWildcardToArchiveIsAKnownIssue() throws {
+    func testRarIsNeverGivenAPathWithAWildcardToArchive() throws {
         _ = try usingRar()
         _ = try workspace.makeDirectory("x*y")
         try Data("in".utf8).write(to: workspace.url("x*y/in.txt"))
-        XCTExpectFailure("rar is given the path and reads it as a wildcard")
         for (item, named) in [("names/a*.txt", "a*.txt"), ("x*y/in.txt", "x*y")] {
             var options = CompressOptions(archivePath: workspace.path("out.rar"), format: .rar5)
             options.deleteAfter = true
@@ -208,24 +205,29 @@ final class LiteralNameTests: XCTestCase {
         XCTAssertTrue(workspace.exists("x*y/in.txt"))
     }
 
-    /// A carriage return and line feed, which Swift counts as one character, is a line break to rar as well: rar
-    /// reads the name as two lines and deletes both items.
-    func testRarIsNeverGivenALineBreakOrAWildcardThatCombinesIsAKnownIssue() throws {
+    /// A carriage return and line feed, which Swift counts as one character, a carriage return alone, and a "*" or "?"
+    /// followed by a combining mark, which a name written decomposed can hold, are found as well, in any item: rar
+    /// still reads them as line breaks and as a wildcard, and they passed the guard.
+    func testRarIsNeverGivenALineBreakOrAWildcardThatCombines() throws {
+        XCTAssertEqual(Ops.rarPattern(in: ["a1.txt\r\na2.txt"]), "a1.txt\r\na2.txt")
+        XCTAssertEqual(Ops.rarPattern(in: ["/x/a*\u{301}.txt"]), "a*\u{301}.txt")
+        XCTAssertEqual(Ops.rarPattern(in: ["/x/b?\u{FE0F}.txt"]), "b?\u{FE0F}.txt")
+        // Every item, and a carriage return alone, which rar's list reads as a line break too
+        XCTAssertEqual(Ops.rarPattern(in: ["/x/ok.txt", "/x/a\rb.txt"]), "a\rb.txt")
+        XCTAssertNil(Ops.rarPattern(in: ["/x/ok.txt", "/x/sub/b.txt"]))
         let info = try rarArchive()
         var deleted = true
         let told = printed {
             deleted = finished { Ops.delete(info: info, names: ["a1.txt\r\na2.txt"], password: nil, host: nil, completion: $0) }
         }
-        XCTExpectFailure("rar is given the name and reads it as two lines")
         XCTAssertFalse(deleted, told)
         XCTAssertEqual(entries(info.path), names.sorted())
     }
 
     /// A line break would split a name in rar's list into two names.
-    func testRarIsNeverGivenANameWithALineBreakIsAKnownIssue() throws {
+    func testRarIsNeverGivenANameWithALineBreak() throws {
         let info = try rarArchive()
         let told = printed { _ = finished { Ops.delete(info: info, names: ["a1.txt\na2.txt"], password: nil, host: nil, completion: $0) } }
-        XCTExpectFailure("rar is given the name and reads it as two lines")
         XCTAssertTrue(told.contains(loc.t("rar_wildcard_delete", "a1.txt\na2.txt")), told)
         XCTAssertEqual(entries(info.path), names.sorted())
     }

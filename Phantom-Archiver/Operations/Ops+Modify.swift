@@ -14,6 +14,10 @@ extension Ops {
             Dialogs.error(loc.t("add_failed_title"), problem)
             completion(false, password); return
         }
+        if info.kind == .rar, let part = rarPattern(in: items) {
+            Dialogs.error(loc.t("add_failed_title"), loc.t("rar_wildcard_add", part))
+            completion(false, password); return
+        }
         if info.kind == .rar, !RarTools.ensureAvailable() { completion(false, password); return }
         var pw = password
         if info.hasEncryptedFiles, pw == nil {
@@ -67,6 +71,10 @@ extension Ops {
     ) {
         guard info.supportsModification else {
             Dialogs.error(loc.t("not_supported_title"), loc.t("delete_tar_compressed_unsupported"))
+            completion(false, password); return
+        }
+        if info.kind == .rar, let part = rarPattern(in: names) {
+            Dialogs.error(loc.t("delete_failed_title"), loc.t("rar_wildcard_delete", part))
             completion(false, password); return
         }
         if info.kind == .rar, !RarTools.ensureAvailable() { completion(false, password); return }
