@@ -183,6 +183,41 @@ final class HostWindowToolbarTests: XCTestCase {
         }
         XCTAssertFalse(named.isEmpty, "the button with a menu has no name")
     }
+
+    /// The app's icon stands before the title: a navigational item, which a unified toolbar puts at its leading edge,
+    /// showing the app's icon as tall as a button with its label. It runs nothing, stays enabled whatever the window
+    /// allows (a disabled item is drawn dimmed), has no label and VoiceOver passes over it. The archive window's
+    /// toolbar starts with it.
+    func testTheAppsIconStandsBeforeTheTitle() throws {
+        var windowSpec = WindowSpec(chrome: .appKit(title: { _ in "first.zip" }), style: [.titled, .closable, .resizable],
+                                    sizing: .resizable(min: NSSize(width: 600, height: 200), initial: NSSize(width: 900, height: 300)))
+        windowSpec.toolbar = ToolbarSpec(name: "IconToolbar", style: .unified, items: [
+            .appIcon, .command(.testArchive, symbol: "checkmark.shield", label: "toolbar_test", tip: "toolbar_test_tooltip"),
+        ])
+        let model = Model()
+        model.allowed = []
+        let host = Hosted(model: model, spec: windowSpec, localization: manager) { _ in Content() }
+        defer { host.close() }
+        let toolbar = try XCTUnwrap(host.window?.toolbar)
+        toolbar.validateVisibleItems()
+        let icon = try XCTUnwrap(toolbar.items.first)
+        let view = try XCTUnwrap(icon.view as? NSImageView)
+        XCTAssertTrue(icon.isNavigational)
+        XCTAssertTrue(view.image === NSApp.applicationIconImage, "not the app's icon")
+        XCTAssertEqual(view.fittingSize, NSSize(width: ToolbarBuilder.appIconSide, height: ToolbarBuilder.appIconSide))
+        XCTAssertEqual(ToolbarBuilder.appIconSide, 32)
+        XCTAssertNil(icon.action)
+        XCTAssertNil((icon as? CommandCarrying)?.command)
+        XCTAssertTrue(icon.isEnabled, "the icon is drawn dimmed")
+        XCTAssertEqual(icon.label, "")
+        XCTAssertFalse(view.isAccessibilityElement())
+        XCTAssertFalse(toolbar.items[1].isNavigational, "a button went before the title")
+
+        guard case .appIcon = try XCTUnwrap(ToolbarSpec.archiveWindow.items.first) else {
+            return XCTFail("the archive window's toolbar does not start with the app's icon")
+        }
+        XCTAssertEqual(ToolbarSpec.archiveWindow.items.filter { if case .appIcon = $0 { true } else { false } }.count, 1)
+    }
 }
 
 /// A window's model that records the commands and the search the toolbar sends it, and whose name is the title.

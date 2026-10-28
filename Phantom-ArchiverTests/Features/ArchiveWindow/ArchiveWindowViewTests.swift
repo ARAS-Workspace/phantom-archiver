@@ -65,7 +65,9 @@ final class ArchiveWindowViewTests: XCTestCase {
         XCTAssertEqual(window.subtitle, "")
         XCTAssertEqual(window.toolbarStyle, .unified, "the toolbar is not beside the title")
         let labels = ["extract", "add", "delete", "toolbar_test", "toolbar_info", "action_close_archive", "search_label"]
-        XCTAssertEqual(window.toolbar?.items.map(\.label), labels.map { manager.t($0) })
+        // The app's icon first, before the title, without a label
+        XCTAssertEqual(window.toolbar?.items.map(\.label), [""] + labels.map { manager.t($0) })
+        XCTAssertEqual(window.toolbar?.items.first?.isNavigational, true)
         XCTAssertFalse(archive.showsInspector, "the info panel came up open")
 
         let path = workspace.path("pack.zip")
