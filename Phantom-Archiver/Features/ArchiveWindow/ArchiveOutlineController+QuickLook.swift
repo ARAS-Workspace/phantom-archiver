@@ -18,7 +18,7 @@ extension ArchiveOutlineController {
             guard let self else { return }
             self.archive?.keep(pw)
             guard ok else { return }
-            self.previewURLs = files.map { URL(fileURLWithPath: (tmp as NSString).appendingPathComponent($0.path)) }
+            self.previewURLs = files.map { URL(fileURLWithPath: ArchiveWindowModel.extracted($0, in: tmp)) }
             completion()
         }
     }

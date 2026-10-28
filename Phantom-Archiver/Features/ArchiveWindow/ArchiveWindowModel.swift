@@ -167,4 +167,12 @@ final class ArchiveWindowModel {
     }
 
     static func paths(for nodes: [Node]) -> [String] { outermost(nodes).map { $0.path } }
+
+    /// Where 7-Zip writes `node` when it extracts it into `folder`: its name without empty, "." and ".." parts, which
+    /// 7-Zip takes out. Joined as it was, a name such as "dir/../../x.txt" pointed outside the folder, at a local file
+    /// that opening, Quick Look and a drag then took for the archive's item.
+    nonisolated static func extracted(_ node: Node, in folder: String) -> String {
+        let parts = node.path.split(separator: "/").map(String.init).filter { $0 != "." && $0 != ".." }
+        return (folder as NSString).appendingPathComponent(parts.joined(separator: "/"))
+    }
 }

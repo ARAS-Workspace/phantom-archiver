@@ -211,7 +211,7 @@ final class ArchiveWindowDragTests: XCTestCase {
     /// An item whose name climbs out ("dir/../../x.txt") is the archive's own item, which 7-Zip writes as "dir/x.txt",
     /// never a file of the same name outside the temporary folder: the drag took the path from the raw name and moved
     /// a local file the archive pointed at into the destination.
-    func testANameThatClimbsOutBringsTheArchivesItemIsAKnownIssue() throws {
+    func testANameThatClimbsOutBringsTheArchivesItem() throws {
         let victimName = "victim-\(UUID().uuidString).txt"
         let victim = FileManager.default.temporaryDirectory.appendingPathComponent(victimName)
         try Data("local".utf8).write(to: victim)
@@ -224,7 +224,6 @@ final class ArchiveWindowDragTests: XCTestCase {
         let destination = try folder()
         let results = try drag(["dir/../../\(victimName)"], from: controller, to: destination, answering: Answering())
         XCTAssertEqual(results.values.first, "ok")
-        XCTExpectFailure("the drag takes the path from the raw name")
         XCTAssertEqual(try? String(contentsOf: victim, encoding: .utf8), "local", "the local file was taken")
         XCTAssertEqual(try? String(contentsOf: destination.appendingPathComponent(victimName), encoding: .utf8), "archived")
     }

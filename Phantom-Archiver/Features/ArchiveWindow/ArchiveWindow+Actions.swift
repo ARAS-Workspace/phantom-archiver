@@ -143,7 +143,7 @@ extension ArchiveWindow {
         Ops.extract(extraction, password: model.password, host: window, quiet: true) { [weak self] ok, pw in
             self?.keep(pw)
             guard ok else { return }
-            let target = (tmp as NSString).appendingPathComponent(node.path)
+            let target = ArchiveWindowModel.extracted(node, in: tmp)
             NSWorkspace.shared.open(URL(fileURLWithPath: target))
         }
     }

@@ -133,7 +133,7 @@ final class ExtractOperationTests: XCTestCase {
 
     /// Items an archive marks read-only get the archive's quarantine too, and keep their mode: 7-Zip writes them
     /// read-only, the quarantine could not be set on them, and a downloaded read-only script came out untagged.
-    func testReadOnlyItemsCarryTheQuarantineIsAKnownIssue() throws {
+    func testReadOnlyItemsCarryTheQuarantine() throws {
         let archive = workspace.path("readonly.zip")
         try HostileArchive.zip([
             HostileArchive.ZipEntry(name: "run.command", data: Data("echo hi\n".utf8), mode: 0o100555),
@@ -145,7 +145,6 @@ final class ExtractOperationTests: XCTestCase {
         guard case .ok(let info) = ArchiveReader.list(archive, password: nil) else { return XCTFail("not listed") }
         let destination = try workspace.makeDirectory("readonly")
         XCTAssertTrue(finished { Ops.extract(.init(info: info, names: nil, dest: destination), password: nil, host: nil, completion: $0) })
-        XCTExpectFailure("the quarantine cannot be set on a read-only item")
         for (item, mode) in [("run.command", 0o555), ("locked/inner.txt", 0o444)] {
             let path = workspace.path("readonly/\(item)")
             XCTAssertEqual(Quarantine.value(of: path), quarantine, item)

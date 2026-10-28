@@ -54,7 +54,7 @@ extension ArchiveOutlineController: NSFilePromiseProviderDelegate {
     /// copied: moved, either would leave the other short, whichever Finder asks for first. The rest is moved, and what
     /// is left goes with the temporary folder.
     static func putInPlace(_ node: Node, of nodes: [Node], from tmp: String, at url: URL, answer: Dialogs.OverwriteMode) throws {
-        let src = URL(fileURLWithPath: (tmp as NSString).appendingPathComponent(node.path))
+        let src = URL(fileURLWithPath: ArchiveWindowModel.extracted(node, in: tmp))
         var target = url
         if FileManager.default.fileExists(atPath: url.path) {
             switch answer {
