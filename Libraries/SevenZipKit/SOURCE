@@ -1,6 +1,5 @@
-Release:     https://github.com/ARAS-Workspace/7zip/releases/tag/mac-v26.04%2BMacRAR.Patch.2
+Release:     https://github.com/ARAS-Workspace/7zip/releases/tag/mac-v26.05%2BMacRAR.Patch.1
 Branch:      apple
-CI Workflow: https://github.com/ARAS-Workspace/7zip/actions/runs/38348043582
-LICENSE:     DOC/License.txt of 7-Zip 26.04 (tag 26.04 of ip7z/7zip), as in the release archive
-LGPL text:   copying.txt is DOC/copying.txt of 7-Zip 26.04 (tag 26.04); the release archive
-             carries DOC/License.txt only
+CI Workflow: https://github.com/ARAS-Workspace/7zip/actions/runs/40698022128
+LICENSE:     DOC/License.txt of 7-Zip 26.05 (tag 26.05 of ip7z/7zip), as in the release archive
+LGPL text:   copying.txt is DOC/copying.txt of 7-Zip 26.05 (tag 26.05), as in the release archive

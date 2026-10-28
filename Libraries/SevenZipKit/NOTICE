@@ -36,8 +36,8 @@ release scripts in a directory of its own. Its one change to 7-Zip's
 sources, on Apple systems only, reads ZIP names stored in a Windows code
 page with the code pages the application gives it
 (CPP/7zip/Archive/Zip/ZipItem.cpp, CPP/Common/StringConvert.cpp and
-StringConvert.h). The fork adds no copyright line of its own to 7-Zip's
-files.
+StringConvert.h); each of those files says so, with the date of the
+change. The fork adds no copyright line of its own to 7-Zip's files.
 
 Phantom-Archiver is not affiliated with the 7-Zip project. Its name
 appears here only to identify the software this library was built from,

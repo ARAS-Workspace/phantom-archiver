@@ -45,8 +45,7 @@ final class LiteralNameTests: XCTestCase {
     // MARK: Wildcard characters
 
     /// Deleting "a*.txt" and "b?.txt" deleted a1.txt, a2.txt and bx.txt with them: the whole archive.
-    func testDeletingANameWithAWildcardDeletesItAloneIsAKnownIssue() throws {
-        XCTExpectFailure("7-Zip reads the names as wildcards")
+    func testDeletingANameWithAWildcardDeletesItAlone() throws {
         for format in ["zip", "7z"] {
             let info = try sevenZip(format, names)
             XCTAssertTrue(finished { Ops.delete(info: info, names: ["a*.txt", "b?.txt"], password: nil, host: nil, completion: $0) })
@@ -55,21 +54,19 @@ final class LiteralNameTests: XCTestCase {
     }
 
     /// Extracting the selected "a*.txt", as the window, a drag and opening an item do, wrote a1.txt and a2.txt too.
-    func testExtractingANameWithAWildcardExtractsItAloneIsAKnownIssue() throws {
+    func testExtractingANameWithAWildcardExtractsItAlone() throws {
         let info = try sevenZip("zip", names)
         let destination = try workspace.makeDirectory("out")
         let extraction = Ops.Extraction(info: info, names: ["a*.txt"], dest: destination)
         XCTAssertTrue(finished { Ops.extract(extraction, password: nil, host: nil, completion: $0) })
-        XCTExpectFailure("7-Zip reads the names as wildcards")
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: destination).sorted(), ["a*.txt"])
     }
 
     /// Adding the file "a*.txt" added a1.txt and a2.txt from its folder too; a file in a folder named "x*y" came with
     /// the same file of every folder that name matches, each under its folder's name.
-    func testAddingAFileWithAWildcardAddsItAloneIsAKnownIssue() throws {
+    func testAddingAFileWithAWildcardAddsItAlone() throws {
         let info = try sevenZip("zip", ["bx.txt"])
         XCTAssertTrue(finished { Ops.add(info: info, items: [workspace.path("names/a*.txt")], password: nil, host: nil, completion: $0) })
-        XCTExpectFailure("7-Zip reads the sources' names and paths as wildcards")
         XCTAssertEqual(entries(info.path), ["a*.txt", "bx.txt"])
 
         for folder in ["x*y", "xay"] {
@@ -82,12 +79,11 @@ final class LiteralNameTests: XCTestCase {
     }
 
     /// Archiving "a*.txt" with "delete source files after archiving" archived and deleted a1.txt and a2.txt too.
-    func testDeletingAfterArchivingDeletesTheChosenFileAloneIsAKnownIssue() throws {
+    func testDeletingAfterArchivingDeletesTheChosenFileAlone() throws {
         var options = CompressOptions(archivePath: workspace.path("after.zip"), format: .zip)
         options.deleteAfter = true
         let created = compress([workspace.path("names/a*.txt")], options)
         XCTAssertTrue(created.ok)
-        XCTExpectFailure("7-Zip reads the sources as wildcards and deletes what they match")
         XCTAssertEqual(entries(created.path), ["a*.txt"])
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: workspace.path("names")).sorted(),
                        ["a1.txt", "a2.txt", "b?.txt", "bx.txt"])
@@ -105,10 +101,9 @@ final class LiteralNameTests: XCTestCase {
     }
 
     /// Deleting "./a.txt" deleted the top-level a.txt instead, "/abs.txt" deleted abs.txt, and "." deleted every item.
-    func testDeletingANameWithDotsDeletesThatItemIsAKnownIssue() throws {
+    func testDeletingANameWithDotsDeletesThatItem() throws {
         let info = try dottedTar()
         XCTAssertEqual(entries(info.path), [".", "./a.txt", "./sub/b.txt", "/abs.txt", "a.txt", "abs.txt"])
-        XCTExpectFailure("7-Zip matches the name's last part, and \".\" matches every item")
         XCTAssertTrue(finished { Ops.delete(info: info, names: ["./a.txt"], password: nil, host: nil, completion: $0) })
         XCTAssertEqual(entries(info.path), [".", "./sub/b.txt", "/abs.txt", "a.txt", "abs.txt"], "./a.txt")
         XCTAssertTrue(finished { Ops.delete(info: info, names: ["/abs.txt"], password: nil, host: nil, completion: $0) })
@@ -119,23 +114,21 @@ final class LiteralNameTests: XCTestCase {
 
     /// Extracting into a folder with "*" in its name wrote into a folder named after the archive instead, which the
     /// overwrite question and the quarantine never looked at.
-    func testADestinationWithAStarIsTheFolderWrittenIntoIsAKnownIssue() throws {
+    func testADestinationWithAStarIsTheFolderWrittenInto() throws {
         let info = try sevenZip("zip", ["bx.txt"])
         let destination = try workspace.makeDirectory("out*star")
         XCTAssertTrue(finished { Ops.extract(.init(info: info, names: nil, dest: destination), password: nil, host: nil, completion: $0) })
         let written = (try? FileManager.default.contentsOfDirectory(atPath: workspace.root.path)) ?? []
-        XCTExpectFailure("7-Zip reads the destination's * as the archive's name")
         XCTAssertTrue(workspace.exists("out*star/bx.txt"), "\(written)")
     }
 
     /// Adding to and deleting from an archive without an extension wrote "noext.zip" or "noext.7z" beside it and
     /// reported success, the archive unchanged.
-    func testAnArchiveWithoutAnExtensionIsTheFileChangedIsAKnownIssue() throws {
+    func testAnArchiveWithoutAnExtensionIsTheFileChanged() throws {
         update(workspace.path("noext.zip"), [workspace.path("names/bx.txt")], SevenZipBridge.UpdateOptions(format: "zip"))
         try FileManager.default.moveItem(atPath: workspace.path("noext.zip"), toPath: workspace.path("noext"))
         let info = try listed(workspace.path("noext"))
         XCTAssertTrue(finished { Ops.add(info: info, items: [workspace.path("names/a1.txt")], password: nil, host: nil, completion: $0) })
-        XCTExpectFailure("7-Zip adds an extension to the archive it changes")
         XCTAssertEqual(entries(info.path), ["a1.txt", "bx.txt"])
         XCTAssertTrue(finished { Ops.delete(info: info, names: ["bx.txt"], password: nil, host: nil, completion: $0) })
         XCTAssertEqual(entries(info.path), ["a1.txt"])
