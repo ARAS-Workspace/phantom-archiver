@@ -114,6 +114,19 @@ extension ArchiveWindow {
         }
     }
 
+    /// Moves the items at `names` into `folder`, "" for the top, as a drag inside the list asks, and selects them where
+    /// they went.
+    func moveItems(_ names: [String], into folder: String) {
+        guard let info = model.info else { return }
+        Ops.move(.init(info: info, names: names, folder: folder), password: model.password, host: window) { [weak self] ok, pw in
+            guard let self else { return }
+            self.keep(pw)
+            guard ok else { return }
+            self.reload()
+            self.list.reveal(names.map { Ops.movePairs([$0], into: folder).first?.to ?? $0 })
+        }
+    }
+
     private func deleteSelected() {
         guard let info = model.info else { return }
         let names = selectedPaths()

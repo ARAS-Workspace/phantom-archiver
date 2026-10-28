@@ -1,21 +1,66 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// Drops onto the list, and drags out of it to Finder as file promises extracted when Finder asks.
+extension NSPasteboard.PasteboardType {
+    /// An archive window's item being dragged, which its own list takes as a move.
+    static let archiveItem = NSPasteboard.PasteboardType("com.arasworkspace.Phantom-Archiver.archive-item")
+}
+
+/// A file promise that also carries the item's path in its archive, under the app's own type.
+final class ArchiveItemPromise: NSFilePromiseProvider {
+    override func writableTypes(for pasteboard: NSPasteboard) -> [NSPasteboard.PasteboardType] {
+        super.writableTypes(for: pasteboard) + [.archiveItem]
+    }
+
+    override func pasteboardPropertyList(forType type: NSPasteboard.PasteboardType) -> Any? {
+        guard type == .archiveItem else { return super.pasteboardPropertyList(forType: type) }
+        return (userInfo as? Node)?.path
+    }
+}
+
+/// Drops onto the list, drags inside it, which move items, and drags out of it to Finder as file promises extracted
+/// when Finder asks.
 extension ArchiveOutlineController {
-    // Drag and drop: open a dropped archive file, add other files to the archive
+    /// A drop from Finder opens archives and adds other files; the list's own items dragged inside it move, into the
+    /// folder under the drop: a folder's row, a file's folder, or the top.
     func outlineView(
         _ outlineView: NSOutlineView, validateDrop info: NSDraggingInfo, proposedItem item: Any?, proposedChildIndex index: Int
     ) -> NSDragOperation {
-        guard info.draggingSource as? NSOutlineView !== outlineView else { return [] }
+        if info.draggingSource as? NSOutlineView === outlineView {
+            guard info.draggingPasteboard.types?.contains(.archiveItem) == true else { return [] }
+            let target = Self.folder(under: item as? Node)
+            let folder = target?.path ?? ""
+            guard Self.moves(ArchiveWindowModel.paths(for: dragNodes), into: folder) else { return [] }
+            outlineView.setDropItem(target, dropChildIndex: NSOutlineViewDropOnItemIndex)
+            dropFolder = folder
+            return .move
+        }
+        // Another archive window's items carry no file to add, only promises
         guard let urls = info.draggingPasteboard.readObjects(forClasses: [NSURL.self]) as? [URL], !urls.isEmpty else { return [] }
         outlineView.setDropItem(nil, dropChildIndex: NSOutlineViewDropOnItemIndex)
         return .copy
     }
+
     func outlineView(_ outlineView: NSOutlineView, acceptDrop info: NSDraggingInfo, item: Any?, childIndex index: Int) -> Bool {
+        if info.draggingSource as? NSOutlineView === outlineView {
+            archive?.moveItems(ArchiveWindowModel.paths(for: dragNodes), into: Self.folder(under: item as? Node)?.path ?? "")
+            return true
+        }
         guard let urls = info.draggingPasteboard.readObjects(forClasses: [NSURL.self]) as? [URL], !urls.isEmpty else { return false }
         archive?.handleDrop(urls)
         return true
+    }
+
+    /// The folder a drop onto `node` goes into: the node when it is a folder, a file's folder, nil for the top.
+    static func folder(under node: Node?) -> Node? {
+        guard let node else { return nil }
+        let folder = node.isDir ? node : node.parent
+        return folder?.path.isEmpty == false ? folder : nil
+    }
+
+    /// Whether moving `paths` into `folder` changes anything: an item not there yet, and no folder into itself.
+    static func moves(_ paths: [String], into folder: String) -> Bool {
+        !Ops.movePairs(paths, into: folder).isEmpty && !paths.contains { folder == $0 || folder.hasPrefix($0 + "/") }
     }
 
     // Dragging from the archive to Finder (file promises)
@@ -39,7 +84,7 @@ extension ArchiveOutlineController {
         } else {
             type = UTType(filenameExtension: (node.name as NSString).pathExtension)?.identifier ?? UTType.data.identifier
         }
-        let provider = NSFilePromiseProvider(fileType: type, delegate: self)
+        let provider = ArchiveItemPromise(fileType: type, delegate: self)
         provider.userInfo = node
         return provider
     }
