@@ -195,7 +195,7 @@ enum SevenZipBridge {
                             var raw = SevenZipUpdateOptions(
                                 format: format, level: options.level, solid: options.solid, password: password,
                                 encrypt_headers: options.encryptHeaders, zip_aes256: options.zipAES256,
-                                volume_size: options.volumeSize, delete_sources: options.deleteSources
+                                volume_size: options.volumeSize, delete_sources: options.deleteSources, archive_prefix: nil
                             )
                             return sevenzip_update(archive, paths, count, &raw, &callbacks)
                         }

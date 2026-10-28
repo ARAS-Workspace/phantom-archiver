@@ -2,7 +2,7 @@
 
 Pre-built universal static library for [7-Zip](https://github.com/ARAS-Workspace/7zip) (macOS arm64 + x86_64), with the C interface in `include/7zip_apple.h`.
 
-**Source**: Built from the `apple` branch via the [Release macOS workflow](https://github.com/ARAS-Workspace/7zip/actions/runs/40698022128), published as [mac-v26.05+MacRAR.Patch.1](https://github.com/ARAS-Workspace/7zip/releases/tag/mac-v26.05%2BMacRAR.Patch.1). The same details are recorded in `SOURCE`; the licence and the attribution it carries are in `LICENSE` and `NOTICE`, and the full GNU LGPL 2.1 that `LICENSE` refers to is in `copying.txt`.
+**Source**: Built from the `apple` branch via the [Release macOS workflow](https://github.com/ARAS-Workspace/7zip/actions/runs/40783880751), published as [mac-v26.05+MacRAR.Patch.2](https://github.com/ARAS-Workspace/7zip/releases/tag/mac-v26.05%2BMacRAR.Patch.2). The same details are recorded in `SOURCE`; the licence and the attribution it carries are in `LICENSE` and `NOTICE`, and the full GNU LGPL 2.1 that `LICENSE` refers to is in `copying.txt`.
 
 ### Verify checksum
 

@@ -44,6 +44,7 @@ extern "C" {
 #define SEVENZIP_ERR_FAILED              -9   /* anything else; see sevenzip_last_error() */
 #define SEVENZIP_ERR_NOT_FOUND          -10   /* sevenzip_rename: a name matches no item */
 #define SEVENZIP_ERR_EXISTS             -11   /* sevenzip_rename: a new path is taken */
+#define SEVENZIP_ERR_NO_SPACE           -12   /* a compressed tar would unpack past the scratch limit */
 
 /* ═══════════════════════════════════════════════════════════════
  * Extraction overwrite policy (7zz -aoa / -aou / -aos)
@@ -131,6 +132,11 @@ typedef struct {
     bool        zip_aes256;      /* -mem=AES256 (zip) */
     uint64_t    volume_size;     /* -v…b: 0 for a single file */
     bool        delete_sources;  /* -sdel */
+    const char *archive_prefix;  /* the folder in the archive the sources go into, "docs/inner"; NULL or "" for the
+                                    top. An item already at a source's path there is replaced, and the folder and
+                                    those above it get entries of their own. Not a path inside an archive (a "/" at
+                                    either end, an empty, "." or ".." part), or two sources of one name:
+                                    SEVENZIP_ERR_INVALID_PARAM */
 } SevenZipUpdateOptions;
 
 /* Creates the archive or adds sources (files or folders) to an existing one;
@@ -172,6 +178,18 @@ int32_t sevenzip_rename(
     const char              *password,
     const SevenZipCallbacks *callbacks
 );
+
+/* ═══════════════════════════════════════════════════════════════
+ * Compressed tars
+ * ═══════════════════════════════════════════════════════════════ */
+
+/* A compressed tar (tar.gz, tar.bz2, …) is unpacked into a scratch folder in
+   TMPDIR before it is listed, extracted or tested. The unpacked tar may take
+   at most `bytes`; past it the call stops with SEVENZIP_ERR_NO_SPACE and the
+   scratch folder goes. 0, the default, allows the free space of the scratch
+   folder's volume less a margin of 1 GiB or a tenth of it, whichever is more.
+   Applies to the calls that start after it; never call it while one runs. */
+void sevenzip_set_scratch_limit(uint64_t bytes);
 
 /* ═══════════════════════════════════════════════════════════════
  * Names in a Windows code page
