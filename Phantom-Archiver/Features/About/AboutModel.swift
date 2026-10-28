@@ -9,6 +9,8 @@ struct AboutIdentity: Equatable {
     var repository: URL
     /// 7-Zip's own copyright notice, from its licence: "7-Zip Copyright (C) 1999-2026 Igor Pavlov."
     var sevenZipNotice: String
+    /// Where 7-Zip's source is: the fork the app's library is built from
+    var sevenZipSource = AppDelegate.sevenZipSource
 
     /// This build's: the name, version and copyright in Info.plist, this distribution's repository, and the notice in
     /// the 7-Zip licence the app carries.
@@ -35,6 +37,9 @@ enum AboutLine: Hashable {
     case link(String, URL)
     /// A notice, with a link to the licence it is under: 7-Zip's, which section 6 of the LGPL asks the app to show.
     case notice(String, link: String, licence: LicenceDocument)
+    /// The page of the source of what the notice is about, under the notice: 7-Zip's, which section 6 of the LGPL asks
+    /// an app that links it statically to offer.
+    case source(String, URL)
 }
 
 /// The About window's model: the lines it shows in a language, and what a click on one of them does. Pages open
@@ -59,13 +64,14 @@ final class AboutModel: HostedModel {
             .detail(identity.copyright),
             .link((identity.repository.host ?? "") + identity.repository.path, identity.repository),
             .notice(identity.sevenZipNotice, link: loc.t("about_lgpl"), licence: .lgpl),
+            .source(loc.t("about_sevenzip_source"), identity.sevenZipSource),
         ]
     }
 
-    /// A link opens its page and a notice its licence; the other lines do nothing.
+    /// A link and a source open their page, and a notice its licence; the other lines do nothing.
     func open(_ line: AboutLine) {
         switch line {
-        case .link(_, let page): openPage(page)
+        case .link(_, let page), .source(_, let page): openPage(page)
         case .notice(_, _, let licence): showLicence(licence)
         case .name, .detail: break
         }

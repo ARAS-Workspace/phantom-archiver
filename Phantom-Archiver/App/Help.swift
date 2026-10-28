@@ -9,6 +9,8 @@ extension AppDelegate {
     }
 
     static let repository = URL(string: "https://github.com/\(UpdateChecker.repo)")!
+    /// The repository of the 7-Zip fork the app's library is built from, which holds its complete source.
+    static let sevenZipSource = URL(string: "https://github.com/ARAS-Workspace/7zip")!
 
     static func helpPage(_ page: HelpPage, language: LocalizationManager.Language) -> URL {
         switch page {

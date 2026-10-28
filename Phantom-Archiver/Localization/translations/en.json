@@ -290,6 +290,7 @@
   "update_skip_version": "Skip This Version",
   "about_version": "Version %@",
   "about_lgpl": "GNU LGPL 2.1 or later",
+  "about_sevenzip_source": "7-Zip source code",
   "about_licences": "Licences…",
   "licences_title": "Licences",
   "licence_third_party": "Third-party notices"

@@ -32,6 +32,8 @@ struct AboutView: View {
                 Button { model.open(line) } label: { Text(verbatim: link) }.buttonStyle(.link).font(.caption)
             }
             .padding(.top, 10)
+        case .source(let title, _):
+            Button { model.open(line) } label: { Text(verbatim: title) }.buttonStyle(.link).font(.caption)
         }
     }
 }

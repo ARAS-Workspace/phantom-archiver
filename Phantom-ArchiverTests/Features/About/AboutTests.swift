@@ -71,7 +71,7 @@ final class AboutTests: XCTestCase {
             let shown = model().lines(manager(language)).flatMap { line -> [String] in
                 switch line {
                 case .name(let text), .detail(let text): return [text]
-                case let .link(text, page): return [text, page.absoluteString]
+                case let .link(text, page), let .source(text, page): return [text, page.absoluteString]
                 case let .notice(text, link, _): return [text, link]
                 }
             }
@@ -86,8 +86,8 @@ final class AboutTests: XCTestCase {
         try String(contentsOf: try XCTUnwrap(Bundle.main.url(forResource: "LICENSE", withExtension: nil)), encoding: .utf8)
     }
 
-    /// 7-Zip's notice is a whole line of its licence, and the link to the LGPL is in the app's language. Nothing
-    /// follows: the unRAR credit is in 7-Zip's licence, under About > Licences.
+    /// 7-Zip's notice is a whole line of its licence, and the links to the LGPL and to 7-Zip's source are in the app's
+    /// language. Nothing follows: the unRAR credit is in 7-Zip's licence, under About > Licences.
     func testAboutShows7ZipsNoticeAndALinkToTheLgplInBothLanguages() throws {
         let notice = AboutIdentity.bundled.sevenZipNotice
         let licence = try String(contentsOf: Repository.root.appendingPathComponent("Libraries/SevenZipKit/LICENSE"), encoding: .utf8)
@@ -95,7 +95,8 @@ final class AboutTests: XCTestCase {
         XCTAssertTrue(notice.hasPrefix("7-Zip Copyright (C) ") && notice.hasSuffix(" Igor Pavlov."), notice)
         for language in [LocalizationManager.Language.en, .tr] {
             XCTAssertEqual(Array(model().lines(manager(language)).dropFirst(4)),
-                           [.notice(notice, link: try text("about_lgpl", in: language), licence: .lgpl)], "\(language)")
+                           [.notice(notice, link: try text("about_lgpl", in: language), licence: .lgpl),
+                            .source(try text("about_sevenzip_source", in: language), AppDelegate.sevenZipSource)], "\(language)")
         }
     }
 
@@ -103,7 +104,7 @@ final class AboutTests: XCTestCase {
     /// window to the app's own licence.
     func testTheLgplLinkOpensTheLgplText() throws {
         let model = try shownModel()
-        model.open(try XCTUnwrap(model.lines(loc).last))
+        model.open(try XCTUnwrap(model.lines(loc).first { if case .notice = $0 { true } else { false } }))
         let licences = try XCTUnwrap(AboutWindows.licences)
         let window = try XCTUnwrap(licences.window)
         XCTAssertTrue(window.isVisible)
@@ -121,6 +122,21 @@ final class AboutTests: XCTestCase {
         let model = try shownModel()
         let link = try XCTUnwrap(model.lines(loc).first { if case .link = $0 { true } else { false } })
         XCTAssertEqual(printed { model.open(link) }, "open \(AppDelegate.repository.absoluteString)\n")
+    }
+
+    /// About offers 7-Zip's source, as section 6 of the LGPL asks of an app that links it statically: one of its lines
+    /// opens the repository of the release the app is built with, through the debug answers.
+    func testAboutOpens7ZipsSource() throws {
+        let model = try shownModel()
+        let repository = try BundledLicencesTests.sevenZipRelease().repository
+        let opened = model.lines(loc).map { line in printed { model.open(line) } }
+        XCTAssertTrue(opened.contains("open \(repository)\n"), "\(opened)")
+
+        // The window draws it as a link, which opens the page when pressed
+        let window = try XCTUnwrap(AboutWindows.about?.window)
+        XCTAssertTrue(Hosting.wakeAccessibility(of: window))
+        let pressed = printed { XCTAssertTrue(Hosting.press(loc.t("about_sevenzip_source"), in: window)) }
+        XCTAssertEqual(pressed, "open \(repository)\n")
     }
 
     /// The app menu's first item, sent as AppKit sends it, opens About unseen, registered and titled in the app's

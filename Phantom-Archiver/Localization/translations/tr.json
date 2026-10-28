@@ -290,6 +290,7 @@
   "update_skip_version": "Bu Sürümü Atla",
   "about_version": "Sürüm %@",
   "about_lgpl": "GNU LGPL 2.1 veya sonrası",
+  "about_sevenzip_source": "7-Zip kaynak kodu",
   "about_licences": "Lisanslar…",
   "licences_title": "Lisanslar",
   "licence_third_party": "Üçüncü taraf bildirimleri"
