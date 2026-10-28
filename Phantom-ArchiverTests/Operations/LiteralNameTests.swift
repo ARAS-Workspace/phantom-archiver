@@ -21,6 +21,7 @@ final class LiteralNameTests: XCTestCase {
 
     override func tearDown() {
         clearDebugAnswers()
+        try? FileManager.default.removeItem(atPath: Ops.testTrash)
         workspace = nil
     }
 
