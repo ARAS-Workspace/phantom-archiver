@@ -76,4 +76,64 @@ final class ArchiveWindowPlacementTests: XCTestCase {
             XCTAssertLessThan(later.frame.minX - earlier.frame.minX, 60, "more than a step")
         }
     }
+
+    /// Skips a test where the window server makes an archive window main on its own, as on CI, where the test host is
+    /// the app in front: it hands main to a window while the test opens the next ones, the app follows it
+    /// (`windowDidBecomeMain`), and the third window cascades from the first. On a Mac the test host is in the
+    /// background and no window becomes main. Several archives opened at once from Finder, with the app in front, came
+    /// up each a step from the last.
+    private func skipWhereTheWindowServerMakesOneMain() throws {
+        try XCTSkipIf(NSApp.mainWindow.map(ArchiveWindow.isArchiveWindow) == true,
+                      "the window server made an archive window main while the test opened them")
+    }
+
+    /// Opens `count` archive windows at `saved`, one after another, as `show` puts them up.
+    private func open(_ count: Int, at saved: NSWindow.PersistableFrameDescriptor) -> [ArchiveWindow] {
+        (0..<count).map { _ in
+            let controller = ArchiveWindow.make(savedFrame: saved)
+            controller.show()
+            return controller
+        }
+    }
+
+    /// A new window cascades from the one placed last, whatever order the window server keeps: here the first window
+    /// goes back to the front of that order, where the window to cascade from was taken. Skipped where the window
+    /// server makes windows main.
+    func testANewWindowCascadesFromTheOnePlacedLastWhateverTheWindowServersOrderIsAKnownIssue() throws {
+        let saved = try saved(at: frame(in: try screen())).descriptor
+        var controllers = open(2, at: saved)
+        defer { for controller in controllers { controller.close() } }
+        controllers[0].window?.orderFront(nil)
+        controllers += open(1, at: saved)
+        try skipWhereTheWindowServerMakesOneMain()
+        let second = try XCTUnwrap(controllers[1].window), placed = try XCTUnwrap(controllers[2].window)
+        XCTExpectFailure("the window to cascade from is the window server's first")
+        XCTAssertGreaterThan(placed.frame.minX, second.frame.minX, "not to the right of the window placed last")
+        XCTAssertLessThan(placed.frame.maxY, second.frame.maxY, "not below the window placed last")
+    }
+
+    /// A window the user makes main, by clicking it, is the one a new window cascades from: it comes up a step from the
+    /// first window, where the second came up.
+    func testANewWindowCascadesFromTheOneMadeMainLastIsAKnownIssue() throws {
+        let saved = try saved(at: frame(in: try screen())).descriptor
+        var controllers = open(2, at: saved)
+        defer { for controller in controllers { controller.close() } }
+        let second = try XCTUnwrap(controllers[1].window).frame
+        NotificationCenter.default.post(name: NSWindow.didBecomeMainNotification, object: controllers[0].window)
+        controllers += open(1, at: saved)
+        XCTExpectFailure("the window to cascade from is the window server's first")
+        XCTAssertEqual(controllers[2].window?.frame, second)
+    }
+
+    /// With the window in front closed, a new window cascades from the one in front before it: it comes up where the
+    /// closed one was, not on top of the first window.
+    func testANewWindowCascadesFromTheOneBeforeTheWindowClosed() throws {
+        let saved = try saved(at: frame(in: try screen())).descriptor
+        var controllers = open(2, at: saved)
+        defer { for controller in controllers { controller.close() } }
+        let second = try XCTUnwrap(controllers[1].window).frame
+        controllers[1].close()
+        controllers += open(1, at: saved)
+        XCTAssertEqual(controllers[2].window?.frame, second)
+    }
 }

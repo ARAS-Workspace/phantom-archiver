@@ -130,4 +130,30 @@ final class ExtractOperationTests: XCTestCase {
         }
         XCTAssertEqual(workspace.contents("out/sub/b.bin"), workspace.contents("src/sub/b.bin"))
     }
+
+    /// Items an archive marks read-only get the archive's quarantine too, and keep their mode: 7-Zip writes them
+    /// read-only, the quarantine could not be set on them, and a downloaded read-only script came out untagged.
+    func testReadOnlyItemsCarryTheQuarantineIsAKnownIssue() throws {
+        let archive = workspace.path("readonly.zip")
+        try HostileArchive.zip([
+            HostileArchive.ZipEntry(name: "run.command", data: Data("echo hi\n".utf8), mode: 0o100555),
+            HostileArchive.ZipEntry(name: "locked/", data: Data(), mode: 0o040555),
+            HostileArchive.ZipEntry(name: "locked/inner.txt", data: Data("x".utf8), mode: 0o100444),
+        ]).write(to: URL(fileURLWithPath: archive))
+        let quarantine = Data("0083;66f1a2b3;Safari;".utf8)
+        _ = quarantine.withUnsafeBytes { setxattr(archive, "com.apple.quarantine", $0.baseAddress, quarantine.count, 0, 0) }
+        guard case .ok(let info) = ArchiveReader.list(archive, password: nil) else { return XCTFail("not listed") }
+        let destination = try workspace.makeDirectory("readonly")
+        XCTAssertTrue(finished { Ops.extract(.init(info: info, names: nil, dest: destination), password: nil, host: nil, completion: $0) })
+        XCTExpectFailure("the quarantine cannot be set on a read-only item")
+        for (item, mode) in [("run.command", 0o555), ("locked/inner.txt", 0o444)] {
+            let path = workspace.path("readonly/\(item)")
+            XCTAssertEqual(Quarantine.value(of: path), quarantine, item)
+            let attributes = try FileManager.default.attributesOfItem(atPath: path)
+            XCTAssertEqual((attributes[.posixPermissions] as? Int).map { $0 & 0o777 }, mode, "\(item) kept its mode")
+        }
+        XCTAssertEqual(Quarantine.value(of: workspace.path("readonly/locked")), quarantine, "the folder")
+        // The workspace goes in tearDown, which a read-only folder would stop
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: workspace.path("readonly/locked"))
+    }
 }

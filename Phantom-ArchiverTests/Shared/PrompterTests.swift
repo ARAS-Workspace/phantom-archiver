@@ -109,4 +109,13 @@ final class PrompterTests: XCTestCase {
             .choose(Panel(title: "Open", message: "Open", prompt: "Open", folders: false, multiple: true, archivesOnly: true)),
         ])
     }
+
+    /// In a test run (PHANTOM_ARCHIVER_DEBUG_UNSEEN) a question no debug variable answers never reaches a real alert
+    /// or panel, whichever test class asks it: behind the debug answers stands AppKitPrompter, whose alert waits for a
+    /// click, wherever a test class has not put an unseen screen behind them.
+    func testATestRunNeverShowsAQuestionIsAKnownIssue() throws {
+        let front = try XCTUnwrap(Dialogs.prompter as? DebugPrompter)
+        XCTExpectFailure("behind the debug answers stands AppKitPrompter")
+        XCTAssertFalse(front.base is AppKitPrompter, "\(type(of: front.base))")
+    }
 }
