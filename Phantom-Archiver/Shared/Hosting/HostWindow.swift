@@ -164,6 +164,10 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
         return target.shouldClose()
     }
 
+    func windowDidBecomeMain(_ notification: Notification) {
+        target.didBecomeMain()
+    }
+
     func windowWillClose(_ notification: Notification) {
         target.didClose()
         unregister()

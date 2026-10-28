@@ -141,21 +141,35 @@ final class RarInstallTests: XCTestCase {
     }
 
     /// A beta of rar answers -iver with its beta number, "7.30 beta 1", and was refused as a build for another Mac.
-    func testABetaIsTakenAtTheVersionItReportsIsAKnownIssue() throws {
-        XCTExpectFailure("the version answer takes no beta number")
+    func testABetaIsTakenAtTheVersionItReports() throws {
         XCTAssertEqual(RarTools.reportedVersion(of: try answering("7.30 beta 1")), "7.30 beta 1")
         XCTAssertEqual(RarTools.reportedVersion(of: try answering("7.23")), "7.23")
         XCTAssertNil(RarTools.reportedVersion(of: try answering("7.30 beta")))
         XCTAssertNil(RarTools.reportedVersion(of: try answering("RAR 7.23")))
     }
 
+    /// Why a tool gave no version: it did not start, or the system stopped it, as a build for another processor or a
+    /// damaged one (the architecture message); or it ran and failed or answered something else (a message of its own).
+    func testTheVersionAnswerSaysWhetherTheToolRan() throws {
+        XCTAssertEqual(RarTools.versionAnswer(of: try answering("7.30 beta 1")), .version("7.30 beta 1"))
+        XCTAssertEqual(RarTools.versionAnswer(of: try answering("7.23")), .version("7.23"))
+        XCTAssertEqual(RarTools.versionAnswer(of: try answering("hello")), .other)
+        let failing = workspace.path("failing")
+        try "#!/bin/sh\necho 7.23\nexit 1\n".write(toFile: failing, atomically: true, encoding: .utf8)
+        let stopped = workspace.path("stopped")
+        try "#!/bin/sh\necho 7.23\nkill -KILL $$\n".write(toFile: stopped, atomically: true, encoding: .utf8)
+        for path in [failing, stopped] { try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: path) }
+        XCTAssertEqual(RarTools.versionAnswer(of: URL(fileURLWithPath: failing)), .other)
+        XCTAssertEqual(RarTools.versionAnswer(of: URL(fileURLWithPath: stopped)), .didNotRun)
+        XCTAssertEqual(RarTools.versionAnswer(of: URL(fileURLWithPath: workspace.path("missing"))), .didNotRun)
+    }
+
     /// A RARLAB build that runs but does not answer -iver as rar does is refused with a message of its own: it was
     /// told to fetch the build for its processor, which it had.
-    func testAToolThatRunsButAnswersOtherwiseIsToldSoIsAKnownIssue() throws {
+    func testAToolThatRunsButAnswersOtherwiseIsToldSo() throws {
         try RarTools.install(from: rar.url.deletingLastPathComponent(), into: target)
         let otherwise = try answeringOtherwise()
         XCTAssertTrue(RarTools.looksLikeRarlabRar(at: otherwise.path))
-        XCTExpectFailure("every refusal tells of the architecture")
         assertRefused(otherwise, "rar_tool_err_no_version")
         XCTAssertEqual(RarTools.reportedVersion(of: installed), RarTools.reportedVersion(of: rar.url), "the installed tool is gone")
     }

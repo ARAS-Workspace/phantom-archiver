@@ -13,6 +13,8 @@ protocol HostedModel: AnyObject, Observable {
     /// Whether the window may close now, asked when the user closes it.
     func shouldClose() -> Bool
     func didClose()
+    /// The window has become the main one, as the user clicked it or the app brought it forward.
+    func didBecomeMain()
     /// What the toolbar's search field holds, as it is typed.
     func search(_ text: String)
 }
@@ -23,6 +25,7 @@ extension HostedModel {
     func perform(_ command: Command) {}
     func shouldClose() -> Bool { true }
     func didClose() {}
+    func didBecomeMain() {}
     func search(_ text: String) {}
 }
 

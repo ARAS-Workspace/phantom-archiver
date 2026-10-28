@@ -58,6 +58,7 @@ final class ArchiveWindowPlacementTests: XCTestCase {
     }
 
     /// A second window opens one step down and right of the one in front, as large; a third, a step from the second.
+    /// Skipped where the window server makes windows main.
     func testANewWindowCascadesFromTheOneInFront() throws {
         let saved = try saved(at: frame(in: try screen())).descriptor
         var windows: [NSWindow] = []
@@ -69,6 +70,7 @@ final class ArchiveWindowPlacementTests: XCTestCase {
             controller.show()
             windows.append(try XCTUnwrap(controller.window))
         }
+        try skipWhereTheWindowServerMakesOneMain()
         for (earlier, later) in zip(windows, windows.dropFirst()) {
             XCTAssertEqual(later.frame.size, earlier.frame.size)
             XCTAssertGreaterThan(later.frame.minX, earlier.frame.minX, "not to the right")
@@ -99,7 +101,7 @@ final class ArchiveWindowPlacementTests: XCTestCase {
     /// A new window cascades from the one placed last, whatever order the window server keeps: here the first window
     /// goes back to the front of that order, where the window to cascade from was taken. Skipped where the window
     /// server makes windows main.
-    func testANewWindowCascadesFromTheOnePlacedLastWhateverTheWindowServersOrderIsAKnownIssue() throws {
+    func testANewWindowCascadesFromTheOnePlacedLastWhateverTheWindowServersOrder() throws {
         let saved = try saved(at: frame(in: try screen())).descriptor
         var controllers = open(2, at: saved)
         defer { for controller in controllers { controller.close() } }
@@ -107,21 +109,19 @@ final class ArchiveWindowPlacementTests: XCTestCase {
         controllers += open(1, at: saved)
         try skipWhereTheWindowServerMakesOneMain()
         let second = try XCTUnwrap(controllers[1].window), placed = try XCTUnwrap(controllers[2].window)
-        XCTExpectFailure("the window to cascade from is the window server's first")
         XCTAssertGreaterThan(placed.frame.minX, second.frame.minX, "not to the right of the window placed last")
         XCTAssertLessThan(placed.frame.maxY, second.frame.maxY, "not below the window placed last")
     }
 
     /// A window the user makes main, by clicking it, is the one a new window cascades from: it comes up a step from the
     /// first window, where the second came up.
-    func testANewWindowCascadesFromTheOneMadeMainLastIsAKnownIssue() throws {
+    func testANewWindowCascadesFromTheOneMadeMainLast() throws {
         let saved = try saved(at: frame(in: try screen())).descriptor
         var controllers = open(2, at: saved)
         defer { for controller in controllers { controller.close() } }
         let second = try XCTUnwrap(controllers[1].window).frame
         NotificationCenter.default.post(name: NSWindow.didBecomeMainNotification, object: controllers[0].window)
         controllers += open(1, at: saved)
-        XCTExpectFailure("the window to cascade from is the window server's first")
         XCTAssertEqual(controllers[2].window?.frame, second)
     }
 

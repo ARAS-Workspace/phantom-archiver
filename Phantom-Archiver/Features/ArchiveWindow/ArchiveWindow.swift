@@ -50,18 +50,36 @@ final class ArchiveWindow: HostedModel {
     /// Whether `window` is an archive window's.
     static func isArchiveWindow(_ window: NSWindow) -> Bool { window.windowController is Host }
 
+    /// When the window last came to the front through the app: placed, or made main after (`didBecomeMain`). A new
+    /// window cascades from the archive window up with the latest, and not from the window server's order or main
+    /// window, which differ between an app in front and one in the background: on CI, where the test host is the app
+    /// in front, the first window stayed main and first in that order, and the third window came up on top of the
+    /// second; on a Mac, where the test host is in the background, no window is main.
+    @ObservationIgnored private var cameToFront = 0
+    private static var fronts = 0
+
+    private func comeToFront() {
+        Self.fronts += 1
+        cameToFront = Self.fronts
+    }
+
+    func didBecomeMain() { comeToFront() }
+
     /// Puts the window where the user's archive windows saved their frame, or in the middle when none is saved, and
-    /// one step down and right of the archive window in front when one is up. It takes the saved frame once it has its
-    /// toolbar: given it before, the toolbar made the window taller every time it opened. A test run leaves the frame,
-    /// columns and sort order the user's windows saved as they were (PHANTOM_ARCHIVER_DEBUG_UNSEEN).
+    /// one step down and right of the archive window last in front when one is up. It takes the saved frame once it
+    /// has its toolbar: given it before, the toolbar made the window taller every time it opened. A test run leaves the
+    /// frame, columns and sort order the user's windows saved as they were (PHANTOM_ARCHIVER_DEBUG_UNSEEN).
     private func place(savedFrame: NSWindow.PersistableFrameDescriptor?) {
         guard let window else { return }
-        let front = NSApp.orderedWindows.first { $0 !== window && $0.isVisible && Self.isArchiveWindow($0) }
+        let front = NSApp.windows.compactMap { ($0.windowController as? Host)?.model }
+            .filter { $0 !== self && $0.window?.isVisible == true }
+            .max { $0.cameToFront < $1.cameToFront }?.window
         let saved = savedFrame ?? (UnseenWindows.isOn ? nil : UserDefaults.standard.string(forKey: "NSWindow Frame \(Self.frameName)"))
         if let saved { window.setFrame(from: saved) } else { window.center() }
         // The first archive window up takes the name and saves its frame from then on
         if !UnseenWindows.isOn { window.setFrameAutosaveName(Self.frameName) }
         if let front { window.setFrameTopLeftPoint(window.cascadeTopLeft(from: NSPoint(x: front.frame.minX, y: front.frame.maxY))) }
+        comeToFront()
     }
 
     func show() { host?.showWindow(nil) }
