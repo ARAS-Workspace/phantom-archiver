@@ -53,7 +53,4 @@ struct ArchiveInfo {
     }
     /// The volumes the archive is split into; 1 for an archive in one file
     var volumes = 1
-    /// Are adding / deleting files supported? Not for a compressed tar, nor for an archive in volumes, which neither
-    /// 7-Zip nor rar can change.
-    var supportsModification: Bool { !tarCompressed && volumes <= 1 }
 }

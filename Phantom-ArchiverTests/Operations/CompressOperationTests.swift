@@ -103,6 +103,22 @@ final class CompressOperationTests: XCTestCase {
         XCTAssertTrue(told.contains(loc.t("compress_sources_kept_inside", "holder")), told)
     }
 
+    /// The folder among the items that holds the archive is found however deep it is, spelled as Foundation spells it,
+    /// decomposed (NFD), while the disk has it composed, and through a link to it; a folder beside the archive is not.
+    func testTheFolderHoldingTheArchiveIsFoundHoweverItIsNamed() throws {
+        let turkish = "kutu ğüş".precomposedStringWithCanonicalMapping
+        try workspace.makeComposedDirectory("\(turkish)/iç")
+        let folder = workspace.path(turkish)
+        let archive = "\(folder)/iç/in.zip"
+        update(archive, [workspace.path("src/a.txt")], SevenZipBridge.UpdateOptions(format: "zip"))
+        let dropped = folder.decomposedStringWithCanonicalMapping
+        XCTAssertEqual(Ops.folder(holding: archive, among: [workspace.path("src/a.txt"), dropped]), dropped)
+        XCTAssertNil(Ops.folder(holding: archive, among: [workspace.path("src")]), "a folder beside it was taken")
+        let link = workspace.path("link")
+        try FileManager.default.createSymbolicLink(atPath: link, withDestinationPath: folder)
+        XCTAssertEqual(Ops.folder(holding: archive, among: [link]), link, "a link to the folder was not taken")
+    }
+
     /// A source that cannot be moved to the Trash is reported under a title of its own, not as a failed compression:
     /// the archive was written, and it is shown.
     func testASourceThatCannotBeTrashedIsReportedAsSuch() throws {
@@ -167,6 +183,31 @@ final class CompressOperationTests: XCTestCase {
         XCTAssertEqual(again.path, workspace.path("set 2.7z.001"))
         XCTAssertEqual(try workspace.files(startingWith: "set.7z."), earlier, "the earlier set changed")
         guard case .ok = ArchiveReader.list(again.path, password: nil) else { return XCTFail("\(again.path) did not list") }
+    }
+
+    /// A name already taken is never written into, in any format: the question offers Create New Archive, which writes
+    /// beside it under a free name, and Cancel, which writes nothing. ZIP, 7z and tar also offered to add the items to
+    /// the archive there.
+    func testATakenNameOffersANewNameOrCancel() throws {
+        for format in [ArchiveFormat.zip, .sevenZip, .tar] {
+            let name = "taken.\(format.ext)"
+            XCTAssertTrue(compress([workspace.path("src/a.txt")], options(format, name)).ok, format.ext)
+            let before = try Data(contentsOf: workspace.url(name))
+            var question = Question(topic: .question, title: loc.t("compress_exists_title", name))
+            question.message = loc.t("compress_exists_message")
+            question.buttons = [loc.t("compress_create_new"), loc.t("cancel")]
+
+            let screen = UnseenScreen()
+            var cancelled = (ok: true, path: "")
+            withPrompter(screen) { cancelled = compress(workspace.sources, options(format, name)) }
+            XCTAssertFalse(cancelled.ok, format.ext)
+            XCTAssertEqual(screen.reached, [.ask(question)], format.ext)
+
+            let made = compress(workspace.sources, options(format, name))
+            XCTAssertTrue(made.ok, format.ext)
+            XCTAssertEqual(made.path, workspace.path("taken 2.\(format.ext)"))
+            XCTAssertEqual(try Data(contentsOf: workspace.url(name)), before, "\(format.ext): the archive there changed")
+        }
     }
 
     /// rar numbers its volumes with as many digits as their count needs, and a self-extracting set starts with .sfx.

@@ -1,10 +1,10 @@
 import XCTest
 @testable import PhantomArchiver
 
-/// Archive windows the way the user reaches them: what is dropped onto an open archive goes into it, the archive is
-/// never packed into itself, and a file that does not open leaves the windows the user had. Drops go through
-/// handleDrop, as AppKit's drop does, and the app's questions get the tests' debug answers. Each test starts and ends
-/// with the host as it launched, one empty window. RAR archives are made and changed with RarTool when it is fetched.
+/// Archive windows the way the user reaches them: what is dropped onto an open archive opens or goes to Create Archive,
+/// never into it, and a file that does not open leaves the windows the user had. Drops go through handleDrop, as
+/// AppKit's drop does, and the app's questions get the tests' debug answers. Each test starts and ends with the host as
+/// it launched, one empty window. RAR archives are made with RarTool when it is fetched.
 @MainActor
 final class ArchiveWindowTests: XCTestCase {
     private var workspace: Workspace!
@@ -93,20 +93,23 @@ final class ArchiveWindowTests: XCTestCase {
 
     // MARK: Drops
 
-    /// Upstream 1.4.3 (533ce7e): archives dropped onto an open archive together with other items were left out
-    /// without a word, while the rest went in; every dropped item goes in.
-    func testFilesAndArchivesDroppedTogetherAreAllAdded() throws {
+    /// Onto an open archive, archives open in windows of their own and the other items open Create Archive with them;
+    /// the open archive stays as it was. They all went into it.
+    func testItemsDroppedOntoAnOpenArchiveOpenOrCreateArchives() throws {
         let extra = try makeArchive("extra.zip", of: [workspace.path("src/a.txt")])
         try Data("note\n".utf8).write(to: workspace.url("note.txt"))
-        let turkish = "öğrenci notu.txt".precomposedStringWithCanonicalMapping
-        try workspace.writeComposed(Data("not\n".utf8), to: turkish)
-        for format in formats {
-            let target = try window(showing: try makeArchive("target.\(format)"))
-            target.handleDrop([URL(fileURLWithPath: extra), workspace.url("note.txt"), workspace.url(turkish)])
-            XCTAssertTrue(eventually { names(target).contains("note.txt") }, "\(format): nothing was added")
-            XCTAssertTrue(names(target).contains(turkish), "\(format): \(names(target))")
-            XCTAssertTrue(names(target).contains("extra.zip"), "\(format): \(names(target))")
-        }
+        let target = try window(showing: try makeArchive("target.7z"))
+        let before = names(target)
+        var asked: String?
+        Hosting.whileModal({ window in
+            asked = HostWindow.registered.compactMap { $0 as? Hosted<CompressFormModel, CompressFormView> }.first?.model.path
+            Hosting.press(.escape, in: window)
+        }, run: { target.handleDrop([URL(fileURLWithPath: extra), workspace.url("note.txt")]) })
+        XCTAssertEqual(asked.map { ($0 as NSString).lastPathComponent.hasPrefix("note.") }, true, asked ?? "no Create Archive")
+        XCTAssertTrue(app.windows.contains { $0.model.archivePath.map(AppDelegate.resolved) == AppDelegate.resolved(extra) },
+                      "the dropped archive did not open")
+        XCTAssertEqual(names(target), before)
+        XCTAssertEqual(names(in: target.model.archivePath ?? ""), before)
     }
 
     /// Archives dropped on their own onto an open archive open in windows of their own; nothing is added.
@@ -119,72 +122,6 @@ final class ArchiveWindowTests: XCTestCase {
                       "the dropped archive did not open")
         XCTAssertEqual(names(target), before)
         XCTAssertEqual(names(in: target.model.archivePath ?? ""), before)
-    }
-
-    /// 7-Zip packs a copy of the archive it updates when the archive is among the items, and rar leaves it out: the
-    /// open archive dropped onto its own window with other items never ends up inside itself.
-    func testTheOpenArchiveDroppedWithOtherItemsIsNotPackedIntoItself() throws {
-        try Data("note\n".utf8).write(to: workspace.url("note.txt"))
-        for format in formats {
-            let archive = try makeArchive("own.\(format)")
-            let target = try window(showing: archive)
-            target.handleDrop([URL(fileURLWithPath: archive), workspace.url("note.txt")])
-            XCTAssertTrue(eventually { names(target).contains("note.txt") }, "\(format): nothing was added")
-            XCTAssertFalse(names(target).contains("own.\(format)"), "\(format): the archive was packed into itself")
-            XCTAssertEqual(run(.test(archive: archive, password: nil)).code, .ok, format)
-        }
-    }
-
-    /// The archive is known among the items by the file it is, not by how its path is spelled: a name with Turkish
-    /// letters in the other Unicode form, in other letter case (the disk ignores case, String comparison does not), or a
-    /// link to it, is left out as well.
-    func testTheArchiveIsLeftOutOfItsOwnItemsHoweverItIsNamed() throws {
-        let name = "öğrenci arşivi.7z".precomposedStringWithCanonicalMapping
-        try workspace.writeComposed(Data(), to: name)
-        let archive = workspace.path(name)
-        let decomposed = workspace.path(name.decomposedStringWithCanonicalMapping)
-        let upper = workspace.path(name.uppercased())
-        XCTAssertNotEqual(upper, archive)
-        let link = workspace.path("link.7z")
-        try FileManager.default.createSymbolicLink(atPath: link, withDestinationPath: archive)
-        let note = workspace.path("src/a.txt")
-        XCTAssertEqual(Ops.itemsToAdd([archive, decomposed, upper, link, note], into: archive), [note])
-        XCTAssertEqual(Ops.itemsToAdd([note], into: decomposed), [note])
-    }
-
-    /// The folder that holds the open archive, however deep, added to it by a drop or Add Files: 7-Zip packed a copy
-    /// of the archive into itself along with the folder, so for 7z and ZIP the folder is refused with an explanation
-    /// and the archive is left as it was. rar leaves the archive out, so RAR takes the folder.
-    func testAFolderHoldingTheOpenArchiveIsNotPackedIntoIt() throws {
-        let turkish = "kutu ğüş".precomposedStringWithCanonicalMapping
-        for format in formats {
-            try workspace.makeComposedDirectory("\(turkish) \(format)/iç")
-            let folder = workspace.path("\(turkish) \(format)")
-            let archive = try makeArchive("\(turkish) \(format)/iç/in.\(format)", of: [workspace.path("src/a.txt")])
-            try Data("n\n".utf8).write(to: URL(fileURLWithPath: folder).appendingPathComponent("n.txt"))
-            guard case .ok(let info) = ArchiveReader.list(archive, password: nil) else { return XCTFail("\(format) did not list") }
-            let before = names(in: archive)
-            // The folder as Foundation spells it, decomposed (NFD), while the disk has it composed
-            let dropped = folder.decomposedStringWithCanonicalMapping
-            let added = finished { Ops.add(info: info, items: [dropped], password: nil, host: nil, completion: $0) }
-            let after = names(in: archive)
-            XCTAssertFalse(after.contains { $0.hasSuffix("in.\(format)") }, "\(format): the archive was packed into itself")
-            if format == "rar" {
-                XCTAssertTrue(added, "rar refused the folder")
-                XCTAssertNil(Ops.addProblem([dropped], into: info))
-                XCTAssertTrue(after.contains("\(turkish) \(format)/n.txt"), "\(after)")
-            } else {
-                XCTAssertFalse(added, "\(format): the folder was added")
-                XCTAssertEqual(after, before, format)
-                XCTAssertEqual(Ops.addProblem([workspace.path("src/a.txt"), dropped], into: info),
-                               loc.t("add_folder_holds_archive", "\(turkish) \(format)"))
-                XCTAssertNil(Ops.addProblem([workspace.path("src")], into: info), "\(format): a folder beside it was refused")
-                // A link to the folder: 7-Zip follows it and packs the archive all the same
-                let link = workspace.path("link \(format)")
-                try FileManager.default.createSymbolicLink(atPath: link, withDestinationPath: folder)
-                XCTAssertNotNil(Ops.addProblem([link], into: info), "\(format): a link to the folder was taken")
-            }
-        }
     }
 
     // MARK: Volume sets

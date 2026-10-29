@@ -142,19 +142,6 @@ final class SevenZipBridgeTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(listing.volumes, 4)
     }
 
-    func testDeleteThenAdd() throws {
-        let archive = workspace.path("plain.7z")
-        let options = SevenZipBridge.UpdateOptions(format: "7z")
-        update(archive, workspace.sources, options)
-
-        let delete = run(.delete(archive: archive, items: ["a.txt"], password: nil, encryptHeaders: false))
-        XCTAssertEqual(delete.code, .ok, delete.error)
-        XCTAssertEqual(try SevenZipBridge.list(archive, password: nil).get().items.count, 3)
-
-        update(archive, [workspace.path("src/a.txt")], options)
-        XCTAssertEqual(try SevenZipBridge.list(archive, password: nil).get().items.count, 4)
-    }
-
     func testNotAnArchive() {
         if case .failure(let failure) = SevenZipBridge.list(workspace.path("src/a.txt"), password: nil) {
             XCTAssertEqual(failure.code, .notArchive)

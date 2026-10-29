@@ -30,7 +30,6 @@ final class ArchiveReaderTests: XCTestCase {
         XCTAssertEqual(info.type, "7z")
         XCTAssertEqual(info.kind, .other)
         XCTAssertFalse(info.tarCompressed)
-        XCTAssertTrue(info.supportsModification)
         XCTAssertEqual(info.fileCount, 3)
 
         let binary = try XCTUnwrap(info.entries.first { $0.name == "sub/b.bin" })
@@ -52,7 +51,6 @@ final class ArchiveReaderTests: XCTestCase {
         let info = try XCTUnwrap(info(archive))
         XCTAssertEqual(info.details, "tar + gzip")
         XCTAssertTrue(info.tarCompressed)
-        XCTAssertFalse(info.supportsModification)
     }
 
     func testEncryptedHeadersAskForThePassword() throws {

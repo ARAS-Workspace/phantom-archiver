@@ -27,7 +27,6 @@ enum ArchiveFormat: Int, CaseIterable {
         }
     }
     var isRar: Bool { self == .rar5 }
-    var isTarFamily: Bool { self == .tar || self == .tgz || self == .txz || self == .tbz2 }
     var supportsPassword: Bool { isRar || self == .sevenZip || self == .zip }
     var supportsEncryptNames: Bool { isRar || self == .sevenZip }
     var supportsSolid: Bool { isRar || self == .sevenZip }
@@ -35,7 +34,6 @@ enum ArchiveFormat: Int, CaseIterable {
     var supportsSFX: Bool { isRar }
     var supportsVolumes: Bool { isRar || self == .sevenZip || self == .zip }
     var supportsLevel: Bool { self != .tar }
-    var supportsAppend: Bool { !isTarFamily || self == .tar }
 
     static func detect(fromPath path: String) -> ArchiveFormat? {
         let lower = path.lowercased()

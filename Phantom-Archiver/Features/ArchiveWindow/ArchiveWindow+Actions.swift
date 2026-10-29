@@ -13,8 +13,6 @@ extension ArchiveWindow {
         case .extractSelectedTo: extractSelectedTo()
         case .testArchive: testArchive()
         case .showInfo: showsInspector.toggle()
-        case .addFiles: addFiles()
-        case .deleteSelected: deleteSelected()
         case .openSelected: openSelected()
         case .quickLook: list.quickLook()
         case .expandAll: list.outline.expandItem(nil, expandChildren: true)
@@ -98,56 +96,6 @@ extension ArchiveWindow {
         }
     }
 
-    private func addFiles() {
-        guard model.info != nil else { newArchive(); return }
-        let items = Dialogs.chooseFiles(title: loc.t("panel_add_files_message"), prompt: loc.t("add"), archivesOnly: false)
-        guard !items.isEmpty else { return }
-        addItems(items)
-    }
-
-    func addItems(_ items: [String]) {
-        guard let info = model.info else { return }
-        Ops.add(info: info, items: items, password: model.password, host: window) { [weak self] ok, pw in
-            guard let self else { return }
-            self.keep(pw)
-            if ok { self.reload() }
-        }
-    }
-
-    /// Moves the items at `names` into `folder`, "" for the top, as a drag inside the list asks, and selects them where
-    /// they went.
-    func moveItems(_ names: [String], into folder: String) {
-        guard let info = model.info else { return }
-        Ops.move(.init(info: info, names: names, folder: folder), password: model.password, host: window) { [weak self] ok, pw in
-            guard let self else { return }
-            self.keep(pw)
-            guard ok else { return }
-            self.reload()
-            self.list.reveal(names.map { Ops.movePairs([$0], into: folder).first?.to ?? $0 })
-        }
-    }
-
-    private func deleteSelected() {
-        guard let info = model.info else { return }
-        let names = selectedPaths()
-        guard !names.isEmpty else { return }
-        if let shared = ArchiveWindowModel.sharedName(among: self.list.selectedNodes(), in: model.root) {
-            Dialogs.error(loc.t("delete_failed_title"), loc.t("delete_shared_name", shared))
-            return
-        }
-        let list = names.prefix(5).map { ($0 as NSString).lastPathComponent }.joined(separator: ", ") + (names.count > 5 ? " …" : "")
-        guard
-            Dialogs.confirm(
-                loc.t("delete_confirm_title", names.count), list + loc.t("delete_confirm_irreversible"), okTitle: loc.t("delete"),
-                destructive: true)
-        else { return }
-        Ops.delete(info: info, names: names, password: model.password, host: window) { [weak self] ok, pw in
-            guard let self else { return }
-            self.keep(pw)
-            if ok { self.reload() }
-        }
-    }
-
     func openSelected() {
         for node in list.selectedNodes() { openItem(node) }
     }
@@ -175,19 +123,13 @@ extension ArchiveWindow {
 
     // MARK: Drops
 
-    /// Items dropped onto the window: onto an open archive, a drop with anything but archives in it goes in whole;
-    /// archives alone open in windows of their own, a volume set once, from its first volume; other items dropped onto
-    /// the empty window are compressed.
+    /// Items dropped onto the window: archives open, a volume set once, from its first volume, in this window when it
+    /// is empty and in windows of their own otherwise; the other items open Create Archive with them, and the archive
+    /// made opens the same way.
     func handleDrop(_ urls: [URL]) {
-        let paths = urls.map { $0.path }
-        // The archives among the items are added too, not left out without a word
-        if model.info != nil, paths.contains(where: { !AppDelegate.isArchive($0) }) {
-            DispatchQueue.main.async { [weak self] in self?.addItems(paths) }
-            return
-        }
-        let picked = VolumeSets.firstVolumes(paths)
+        let picked = VolumeSets.firstVolumes(urls.map { $0.path })
         for archive in picked where AppDelegate.isArchive(archive) {
-            AppDelegate.shared.openArchive(archive, reuse: model.info == nil ? self : nil)
+            AppDelegate.shared.openArchive(archive, reuse: self)
         }
         let others = picked.filter { !AppDelegate.isArchive($0) }
         if !others.isEmpty {

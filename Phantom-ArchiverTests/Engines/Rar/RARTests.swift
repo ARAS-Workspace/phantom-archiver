@@ -99,7 +99,6 @@ final class RARTests: XCTestCase {
         XCTAssertEqual(Set(info.entries.map(\.name)), ["a.txt", "sub", "sub/b.bin", "sub/çalışma ğüş.txt"])
         XCTAssertEqual(info.entries.first { $0.name == "sub/b.bin" }?.size, 1 << 20)
         XCTAssertFalse(info.hasEncryptedFiles)
-        XCTAssertTrue(info.supportsModification)
 
         XCTAssertEqual(try extract(archive, into: "out").code, .ok)
         assertSourcesExtracted(into: "out")
@@ -250,25 +249,6 @@ final class RARTests: XCTestCase {
         XCTAssertEqual(info.entries.map(\.name), ["a.txt"])
     }
 
-    /// rar writes its temporary archive in its working directory. The test host's is /, as is the app's when Finder
-    /// opens it, so Ops.add and Ops.delete run rar in the archive's folder; inheriting / failed with
-    /// "Cannot create __rar_….rartemp".
-    func testAddingAndDeletingGoThroughRar() throws {
-        let archive = try makeRar("edit.rar")
-        try Data("added\n".utf8).write(to: workspace.url("added.txt"))
-        let added = workspace.path("added.txt")
-
-        let before = try XCTUnwrap(info(archive))
-        XCTAssertTrue(finished { Ops.add(info: before, items: [added], password: nil, host: nil, completion: $0) })
-        let afterAdding = try XCTUnwrap(info(archive))
-        XCTAssertTrue(afterAdding.entries.contains { $0.name == "added.txt" })
-
-        XCTAssertTrue(finished { Ops.delete(info: afterAdding, names: ["a.txt"], password: nil, host: nil, completion: $0) })
-        let names = try XCTUnwrap(info(archive)).entries.map(\.name)
-        XCTAssertFalse(names.contains("a.txt"), "\(names)")
-        XCTAssertTrue(names.contains("added.txt"), "\(names)")
-    }
-
     /// rar packs exactly the chosen items. With -r it read each chosen file name as a mask for the folders below: a file
     /// whose name holds Turkish letters composed on disk, as shell tools, git and archives made elsewhere write them, was
     /// left out without an error, since Process hands names over decomposed, and a same-named file in a folder nobody
@@ -301,41 +281,6 @@ final class RARTests: XCTestCase {
         XCTAssertTrue(isDirectoryPath(workspace.path("out/boş")))
     }
 
-    /// Ops.add hands rar exactly the chosen items as well, a dropped folder with everything in it.
-    func testAddingTakesExactlyTheChosenItems() throws {
-        let archive = try makeRar("edit.rar")
-        _ = try workspace.makeDirectory("more/other")
-        try Data("chosen\n".utf8).write(to: workspace.url("more/added.txt"))
-        try Data("not chosen\n".utf8).write(to: workspace.url("more/other/added.txt"))
-        try workspace.writeComposed(Data("Türkçe\n".utf8), to: "more/eklenen ğüş.txt")
-        try workspace.writeComposed(Data("iç içe\n".utf8), to: "more/Yeni klasör/iç/e.txt")
-
-        let before = try XCTUnwrap(info(archive))
-        let items = ["added.txt", "eklenen ğüş.txt", "Yeni klasör"].map { workspace.path("more/\($0)") }
-        XCTAssertTrue(finished { Ops.add(info: before, items: items, password: nil, host: nil, completion: $0) })
-        let after = try XCTUnwrap(info(archive)).entries.map(\.name)
-        let expected = ["added.txt", "eklenen ğüş.txt", "Yeni klasör", "Yeni klasör/iç", "Yeni klasör/iç/e.txt"]
-        XCTAssertEqual(Set(after).subtracting(before.entries.map(\.name)), Set(expected))
-        XCTAssertEqual(after.count, before.entries.count + expected.count, "\(after)")
-    }
-
-    /// Adding to an archive with encrypted names keeps them encrypted (-hp), and so does deleting from it.
-    func testEncryptedNamesStayEncrypted() throws {
-        let archive = try makeRar("hidden.rar", ["-hppw"])
-        try Data("added\n".utf8).write(to: workspace.url("added.txt"))
-        let added = workspace.path("added.txt")
-
-        let before = try XCTUnwrap(info(archive, password: "pw"))
-        XCTAssertTrue(finished { Ops.add(info: before, items: [added], password: "pw", host: nil, completion: $0) })
-        guard case .wrongPassword = ArchiveReader.list(archive, password: nil) else { return XCTFail("the names are no longer encrypted") }
-        let afterAdding = try XCTUnwrap(info(archive, password: "pw"))
-        XCTAssertTrue(afterAdding.entries.contains { $0.name == "added.txt" })
-
-        XCTAssertTrue(finished { Ops.delete(info: afterAdding, names: ["a.txt"], password: "pw", host: nil, completion: $0) })
-        guard case .wrongPassword = ArchiveReader.list(archive, password: nil) else { return XCTFail("deleting decrypted the names") }
-        XCTAssertFalse(try XCTUnwrap(info(archive, password: "pw")).entries.contains { $0.name == "a.txt" })
-    }
-
     /// rar on macOS looks for default.sfx in the home directory, /usr/lib or /usr/local/lib rather than next to itself,
     /// and names a self-extracting archive .sfx. The app passes the module beside rar and asks for that name; a bare
     /// -sfx stopped with "Cannot open /usr/local/etc/default.sfx".
@@ -356,25 +301,6 @@ final class RARTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(info(written)).details, "RAR 5")
         XCTAssertEqual(try extract(written, into: "out").code, .ok)
         assertSourcesExtracted(into: "out")
-    }
-
-    /// A self-extracting archive is RAR by its content, so adding to and deleting from it go to rar, which keeps it
-    /// self-extracting; by its .sfx name it went to 7-Zip, which cannot write RAR.
-    func testSelfExtractingArchiveIsChangedThroughRar() throws {
-        let archive = try makeRar("tool.sfx", ["-sfx" + sfxModule])
-        try Data("added\n".utf8).write(to: workspace.url("added.txt"))
-        let added = workspace.path("added.txt")
-
-        let before = try XCTUnwrap(info(archive))
-        XCTAssertEqual(before.kind, .rar)
-        XCTAssertTrue(finished { Ops.add(info: before, items: [added], password: nil, host: nil, completion: $0) })
-        let afterAdding = try XCTUnwrap(info(archive))
-        XCTAssertTrue(finished { Ops.delete(info: afterAdding, names: ["a.txt"], password: nil, host: nil, completion: $0) })
-
-        let names = try XCTUnwrap(info(archive)).entries.map(\.name)
-        XCTAssertTrue(names.contains("added.txt"), "\(names)")
-        XCTAssertFalse(names.contains("a.txt"), "\(names)")
-        XCTAssertEqual(workspace.contents("tool.sfx")?.prefix(4), Data([0xCF, 0xFA, 0xED, 0xFE]), "no longer self-extracting")
     }
 
     /// A rar operation counts as under way from its start until it has reported (OperationCenter), so the questions the
@@ -451,32 +377,6 @@ final class RARTests: XCTestCase {
 // MARK: - Names, passwords and large files
 
 extension RARTests {
-    /// Deleting takes the names the archive window lists, byte for byte as the archive holds them. rar got them as
-    /// arguments, which Process hands over decomposed, so a name stored with letters such as ü or ş composed matched
-    /// nothing: nothing was deleted, and the deletion reported success. A folder goes with everything in it, and a name
-    /// with spaces at either end is the name it is; 7z, which gets the names as they are, does the same.
-    func testDeletingFindsItemsWithTurkishNames() throws {
-        for relative in ["pack/Klasör ğ/iç/d.txt", "pack/Klasör ğ/üst.txt", "pack/ boşluk .txt", "pack/çalışma.txt", "pack/a.txt"] {
-            try workspace.writeComposed(Data("\(relative)\n".utf8), to: relative)
-        }
-        let doomed = ["pack/Klasör ğ", "pack/ boşluk .txt", "pack/çalışma.txt"]
-        for format in [ArchiveFormat.rar5, .sevenZip] {
-            var options = CompressOptions(archivePath: workspace.path("names.\(format.ext)"))
-            options.format = format
-            XCTAssertTrue(compress([workspace.path("pack")], options).ok, format.ext)
-            let before = try XCTUnwrap(info(options.archivePath))
-            // The names the window lists, as the archive holds them: composed, read from the disk
-            let names = doomed.compactMap { wanted in before.entries.first { $0.name == wanted }?.name }
-            XCTAssertEqual(names.count, doomed.count, "\(format.ext): \(before.entries.map(\.name))")
-            XCTAssertTrue(names.contains { $0.unicodeScalars.contains("\u{011F}") }, "\(format.ext): the names are not stored composed")
-
-            XCTAssertTrue(finished { Ops.delete(info: before, names: names, password: nil, host: nil, completion: $0) }, format.ext)
-            let left = Set(try XCTUnwrap(info(options.archivePath)).entries.map(\.name))
-            XCTAssertEqual(left, ["pack", "pack/a.txt"], format.ext)
-        }
-        let temporary = try FileManager.default.contentsOfDirectory(atPath: NSTemporaryDirectory())
-        XCTAssertEqual(temporary.filter { $0.hasPrefix("rar-names-") }, [], "the name list was left")
-    }
 
     // MARK: Passwords
 
@@ -529,41 +429,7 @@ extension RARTests {
         var listed: ArchiveInfo?
         withEnvironment([.password: typed]) { listed = Ops.listInteractive(archive: names, password: &password) }
         XCTAssertEqual(scalars(password), decomposed)
-        let namesInfo = try XCTUnwrap(listed)
-        XCTAssertTrue(finished { Ops.delete(info: namesInfo, names: ["a.txt"], password: typed, host: nil, completion: $0) })
-        let left = try XCTUnwrap(info(names, password: typed.decomposedStringWithCanonicalMapping))
-        XCTAssertFalse(left.entries.contains { $0.name == "a.txt" })
-    }
-
-    /// Files added to an archive whose files are encrypted, under a password other than its own, were locked with that
-    /// one: the archive ended up under two passwords, neither of which opened it whole. The password is checked first, a
-    /// mistyped one is asked again, cancelling writes nothing, and an archive locked the earlier way is added to under
-    /// its own form.
-    func testAddingFindsTheArchivesOwnPasswordFirst() throws {
-        try Data("added\n".utf8).write(to: workspace.url("added.txt"))
-        try Data("not added\n".utf8).write(to: workspace.url("skipped.txt"))
-        var options = CompressOptions(archivePath: workspace.path("locked.rar"))
-        options.format = .rar5
-        options.password = typed
-        XCTAssertTrue(compress(workspace.sources, options).ok)
-        let locked = try XCTUnwrap(info(options.archivePath))
-
-        let added = [workspace.path("added.txt")], skipped = [workspace.path("skipped.txt")]
-        withEnvironment([.passwordRetry: typed]) {
-            XCTAssertTrue(finished { Ops.add(info: locked, items: added, password: "Şifre", host: nil, completion: $0) })
-        }
-        withEnvironment([.passwordRetry: "__cancel__"]) {
-            XCTAssertFalse(finished { Ops.add(info: locked, items: skipped, password: "Şifre", host: nil, completion: $0) })
-        }
-        let names = try XCTUnwrap(info(options.archivePath)).entries.map(\.name)
-        XCTAssertTrue(names.contains("added.txt"))
-        XCTAssertFalse(names.contains("skipped.txt"))
-        XCTAssertEqual(run(.test(archive: options.archivePath, password: typed)).code, .ok, "the archive is under two passwords")
-
-        let earlier = try makeRar("earlier.rar", ["-p\(typed)"])
-        let earlierInfo = try XCTUnwrap(info(earlier))
-        XCTAssertTrue(finished { Ops.add(info: earlierInfo, items: added, password: typed, host: nil, completion: $0) })
-        XCTAssertEqual(run(.test(archive: earlier, password: typed.decomposedStringWithCanonicalMapping)).code, .ok)
+        XCTAssertNotNil(listed)
     }
 
     /// The large files packed the way the Create Archive dialog has rar pack them: the progress names each file as rar

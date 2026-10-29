@@ -9,7 +9,7 @@ enum Command: String, CaseIterable {
     // The window's: the archive window in front answers them; with none in front they are disabled.
     case openArchive, newArchive
     case extractHere, extractToFolder, extractTo, extractSelectedHere, extractSelectedTo
-    case testArchive, showInfo, addFiles, deleteSelected
+    case testArchive, showInfo
     case openSelected, quickLook, expandAll, collapseAll, refresh, revealArchive, closeArchive
 
     /// Who answers a command.
@@ -25,8 +25,8 @@ enum Command: String, CaseIterable {
         case .showAbout, .checkForUpdates, .showSettings, .showAssociations, .installQuickActions, .openHelp, .openReleaseNotes:
             return .app
         case .openArchive, .newArchive, .extractHere, .extractToFolder, .extractTo, .extractSelectedHere, .extractSelectedTo,
-             .testArchive, .showInfo, .addFiles, .deleteSelected, .openSelected, .quickLook, .expandAll, .collapseAll, .refresh,
-             .revealArchive, .closeArchive:
+             .testArchive, .showInfo, .openSelected, .quickLook, .expandAll, .collapseAll, .refresh, .revealArchive,
+             .closeArchive:
             return .window
         }
     }

@@ -19,8 +19,6 @@ final class ArchiveOutlineController: NSViewController {
     }()
     // Drag-to-Finder session (the question is asked once, the items are extracted in one go)
     var dragNodes: [Node] = []
-    /// The folder the drop being dragged over would move the items into, "" for the top
-    var dropFolder: String?
     var dragDecision: Bool?
     /// What to do with the dragged items already at the destination, asked with the drag's first promise.
     var dragOverwrite: Dialogs.OverwriteMode?
@@ -90,9 +88,8 @@ final class ArchiveOutlineController: NSViewController {
         outline.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
         outline.target = self
         outline.doubleAction = #selector(doubleClicked)
-        outline.registerForDraggedTypes([.fileURL, .archiveItem])
+        outline.registerForDraggedTypes([.fileURL])
         outline.setDraggingSourceOperationMask(.copy, forLocal: false)
-        outline.setDraggingSourceOperationMask(.move, forLocal: true)
 
         scroll.documentView = outline
         scroll.hasVerticalScroller = true
@@ -128,21 +125,6 @@ final class ArchiveOutlineController: NSViewController {
     func reloadData() {
         outline.reloadData()
         syncSelection()
-    }
-
-    /// Opens the folders holding the items at `paths` and selects them.
-    func reveal(_ paths: [String]) {
-        var all: [Node] = []
-        model.root.flatten(into: &all)
-        let nodes = all.filter { paths.contains($0.path) }
-        for node in nodes {
-            var folders: [Node] = []
-            var parent = node.parent
-            while let folder = parent, !folder.path.isEmpty { folders.insert(folder, at: 0); parent = folder.parent }
-            folders.forEach { outline.expandItem($0) }
-        }
-        // The list tells the model of its selection as it changes (outlineViewSelectionDidChange)
-        outline.selectRowIndexes(IndexSet(nodes.map { outline.row(forItem: $0) }.filter { $0 >= 0 }), byExtendingSelection: false)
     }
 
     func selectedNodes() -> [Node] {

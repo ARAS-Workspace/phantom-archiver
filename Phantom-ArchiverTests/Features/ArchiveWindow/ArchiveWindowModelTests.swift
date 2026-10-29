@@ -32,14 +32,6 @@ final class ArchiveWindowModelTests: XCTestCase {
         return path
     }
 
-    /// A TAR of the sources, compressed by gzip, as Create Archive makes one.
-    private func compressedTar() -> String {
-        let tar = archive("kept.tar", "tar")
-        let path = workspace.path("kept.tar.gz")
-        update(path, [tar], SevenZipBridge.UpdateOptions(format: "gzip"))
-        return path
-    }
-
     private func opened(_ path: String) -> ArchiveWindowModel {
         let model = model()
         model.open(path)
@@ -164,42 +156,23 @@ final class ArchiveWindowModelTests: XCTestCase {
         XCTAssertFalse(model.status(turkish).contains("solid"), model.status(turkish))
     }
 
-    /// Which commands the window allows: nothing about an archive without one, a selection's commands with one, Quick
-    /// Look for files, and no change to a compressed TAR.
+    /// Which commands the window allows: nothing about an archive without one, a selection's commands with one, and
+    /// Quick Look for files.
     func testTheCommandsAllowed() throws {
         let empty = model()
-        XCTAssertTrue(empty.canPerform(.openArchive) && empty.canPerform(.addFiles))
+        XCTAssertTrue(empty.canPerform(.openArchive) && empty.canPerform(.newArchive))
         XCTAssertFalse(empty.canPerform(.extractTo) || empty.canPerform(.showInfo) || empty.canPerform(.refresh))
         XCTAssertFalse(empty.canPerform(.showSettings), "the app's command was taken")
 
         let zip = opened(archive("kept.zip", "zip"))
         XCTAssertTrue(zip.canPerform(.extractTo) && zip.canPerform(.testArchive) && zip.canPerform(.expandAll))
-        XCTAssertFalse(zip.canPerform(.deleteSelected) || zip.canPerform(.openSelected) || zip.canPerform(.quickLook))
+        XCTAssertFalse(zip.canPerform(.extractSelectedTo) || zip.canPerform(.openSelected) || zip.canPerform(.quickLook))
         let sub = try XCTUnwrap(zip.root.children.first { $0.name == "sub" })
         zip.selection = [sub]
-        XCTAssertTrue(zip.canPerform(.deleteSelected) && zip.canPerform(.extractSelectedTo))
+        XCTAssertTrue(zip.canPerform(.openSelected) && zip.canPerform(.extractSelectedTo))
         XCTAssertFalse(zip.canPerform(.quickLook), "Quick Look for a folder")
         zip.selection = [sub] + sub.children
         XCTAssertTrue(zip.canPerform(.quickLook))
-
-        let tgz = opened(compressedTar())
-        tgz.selection = tgz.root.children
-        XCTAssertFalse(tgz.canPerform(.addFiles) || tgz.canPerform(.deleteSelected))
-        XCTAssertTrue(tgz.canPerform(.extractSelectedHere))
-    }
-
-    /// An archive in volumes cannot be changed (7-Zip answers "Not implemented", rar refuses to modify a volume), yet
-    /// Add and Delete were offered for it and ended in the engine's error.
-    func testAVolumeSetTakesNoAdditionsOrDeletions() throws {
-        var options = SevenZipBridge.UpdateOptions(format: "7z")
-        options.volumeSize = 256 * 1024
-        update(workspace.path("parts.7z"), workspace.sources, options)
-        let parts = opened(workspace.path("parts.7z.001"))
-        XCTAssertTrue(parts.info?.details.contains("volume") == true, "listed as one archive in volumes")
-        parts.selection = parts.root.children
-        XCTAssertTrue(parts.canPerform(.extractSelectedHere))
-        XCTAssertFalse(parts.info?.supportsModification ?? true)
-        XCTAssertFalse(parts.canPerform(.addFiles) || parts.canPerform(.deleteSelected))
     }
 
     func testTheOutermostOfASelection() throws {

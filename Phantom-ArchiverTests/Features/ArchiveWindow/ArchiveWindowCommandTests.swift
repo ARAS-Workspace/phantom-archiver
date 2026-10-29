@@ -2,10 +2,9 @@ import XCTest
 @testable import PhantomArchiver
 
 /// The commands an archive window enables in the File and View menus, on its toolbar and in its context menu, for
-/// each state it can be in: no archive, an archive, a file or a folder selected in it, and a compressed tar, which
-/// takes no additions or deletions; and that each surface runs the commands it sends. The window is never shown; the
-/// archives are opened in it directly, and what is extracted is not revealed in Finder (RevealAfterExtract NO in the
-/// argument domain).
+/// each state it can be in: no archive, an archive, a file or a folder selected in it, and a compressed tar; and that
+/// each surface runs the commands it sends. The window is never shown; the archives are opened in it directly, and
+/// what is extracted is not revealed in Finder (RevealAfterExtract NO in the argument domain).
 @MainActor
 final class ArchiveWindowCommandTests: XCTestCase {
     private var workspace: Workspace!
@@ -38,20 +37,19 @@ final class ArchiveWindowCommandTests: XCTestCase {
 
     /// The commands enabled in each state; every other command on the three surfaces is disabled.
     private static let enabled: [String: Set<String>] = [
-        "no archive": always.union(["addFiles"]),
-        "an archive": archive.union(["addFiles"]),
-        "a file selected": archive.union(selection).union(["addFiles", "deleteSelected", "quickLook"]),
-        "a folder selected": archive.union(selection).union(["addFiles", "deleteSelected"]),
+        "no archive": always,
+        "an archive": archive,
+        "a file selected": archive.union(selection).union(["quickLook"]),
+        "a folder selected": archive.union(selection),
         "a compressed tar with a file selected": archive.union(selection).union(["quickLook"]),
     ]
 
     /// The commands each surface offers.
     private static let surfaces: [String: Set<String>] = [
         "menu bar": archive.subtracting(["search"])
-            .union(["extractSelectedHere", "extractSelectedTo", "addFiles", "deleteSelected", "quickLook"]),
-        "toolbar": ["search", "extractTo", "extractHere", "extractToFolder", "testArchive", "addFiles", "deleteSelected", "showInfo",
-                    "closeArchive"],
-        "context menu": selection.union(["deleteSelected", "quickLook"]),
+            .union(["extractSelectedHere", "extractSelectedTo", "quickLook"]),
+        "toolbar": ["search", "extractTo", "extractHere", "extractToFolder", "testArchive", "showInfo", "closeArchive"],
+        "context menu": selection.union(["quickLook"]),
     ]
 
     /// Whether the window enables each command a surface offers, by its name: the File and View menus, the toolbar's
@@ -212,50 +210,13 @@ final class ArchiveWindowCommandTests: XCTestCase {
         XCTAssertFalse(controller.showsInspector)
     }
 
-    /// The context menu's Extract Selected Here takes the selection alone, and Delete from Archive removes it once
-    /// PHANTOM_ARCHIVER_DEBUG_CONFIRM has confirmed.
-    func testTheContextMenuExtractsAndDeletesTheSelection() throws {
+    /// The context menu's Extract Selected Here takes the selection alone.
+    func testTheContextMenuExtractsTheSelection() throws {
         let controller = try opened(try makeArchive(in: "context"))
         try select("a.txt", in: controller)
         controller.host?.performCommand(try contextItem(.extractSelectedHere, of: controller))
         waitForOperations()
         XCTAssertEqual(workspace.contents("context/a.txt"), workspace.contents("src/a.txt"))
         XCTAssertFalse(workspace.exists("context/sub"))
-        try select("a.txt", in: controller)
-        controller.host?.performCommand(try contextItem(.deleteSelected, of: controller))
-        waitForOperations()
-        XCTAssertEqual(controller.model.info?.entries.map(\.name).contains("a.txt"), false)
-    }
-
-    /// A file and a folder of one name are two rows, but 7-Zip deletes by name, and the file's name selects the folder
-    /// and everything in it too: deleting the file is refused, and says why, where it took the folder's items with it.
-    func testDeletingAFileThatSharesAFoldersNameIsRefused() throws {
-        let zip = workspace.path("shared.zip")
-        try HostileArchive.zip([.file("a", "file"), .file("a/b.txt", "inner"), .file("c.txt")]).write(to: URL(fileURLWithPath: zip))
-        let controller = try opened(zip)
-        let outline = controller.list.outline
-        outline.expandItem(nil, expandChildren: true)
-        let file = try XCTUnwrap((0..<outline.numberOfRows).first {
-            guard let node = outline.item(atRow: $0) as? Node else { return false }
-            return node.path == "a" && !node.isDir
-        })
-        outline.selectRowIndexes(IndexSet(integer: file), byExtendingSelection: false)
-        let told = printed {
-            controller.host?.performCommand(try? menuItem(.deleteSelected))
-            waitForOperations()
-        }
-        XCTAssertTrue(told.contains(loc.t("delete_shared_name", "a")), told)
-        let left = try SevenZipBridge.list(zip, password: nil).get().items.map(\.path).sorted()
-        XCTAssertEqual(left, ["a", "a/b.txt", "c.txt"])
-
-        // Chosen with its folder, the file goes with the folder, as asked
-        let rows = (0..<outline.numberOfRows).filter { (outline.item(atRow: $0) as? Node)?.path == "a" }
-        outline.selectRowIndexes(IndexSet(rows), byExtendingSelection: false)
-        let both = printed {
-            controller.host?.performCommand(try? menuItem(.deleteSelected))
-            waitForOperations()
-        }
-        XCTAssertFalse(both.contains(loc.t("delete_shared_name", "a")), both)
-        XCTAssertEqual(try SevenZipBridge.list(zip, password: nil).get().items.map(\.path), ["c.txt"])
     }
 }

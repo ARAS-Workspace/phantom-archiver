@@ -47,9 +47,6 @@ extension MenuSpec {
             command(.testArchive, loc.t("action_test_archive"), Shortcut("t")),
             command(.showInfo, loc.t("action_archive_info"), Shortcut("i")),
             .separator,
-            command(.addFiles, loc.t("action_add_files"), Shortcut("a", [.command, .shift])),
-            command(.deleteSelected, loc.t("action_delete_selected"), Shortcut("\u{8}")),
-            .separator,
             standard(#selector(NSWindow.performClose(_:)), loc.t("menu_close"), Shortcut("w")),
             command(.closeArchive, loc.t("action_close_archive"), Shortcut("w", [.command, .shift])),
         ])

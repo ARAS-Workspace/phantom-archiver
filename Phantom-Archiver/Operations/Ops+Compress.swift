@@ -20,15 +20,8 @@ extension Ops {
             Dialogs.error(loc.t("compress_failed_title"), loc.t("compress_invalid_volume_size", options.volumeSize ?? ""))
             completion(false, options.archivePath); return
         }
-        switch answerToExisting(options) {
-        case .write(let path):
-            options.archivePath = path
-        case .add(let existing, let password):
-            add(info: existing, items: items, password: password, host: host) { ok, _ in completion(ok, options.archivePath) }
-            return
-        case .cancel:
-            completion(false, options.archivePath); return
-        }
+        guard let path = pathToWrite(options) else { completion(false, options.archivePath); return }
+        options.archivePath = path
         let steps = options.buildSteps(items: items)
         runSteps(steps, index: 0, archive: options.archivePath, host: host) { ok, path, warnings in
             if ok, options.deleteAfter { moveSourcesToTrash(items, archive: path, password: options.password, warnings: warnings) }
@@ -75,55 +68,18 @@ extension Ops {
     }
 
     /// What to do about an archive already under the new archive's name.
-    private enum Existing {
-        /// Write the new archive at this path: the one asked for, or a free name beside it
-        case write(String)
-        /// Add the items to the existing archive instead, opened with this password
-        case add(ArchiveInfo, String?)
-        case cancel
-    }
-
-    /// Asks what to do when the new archive's name is taken. A split set under the name counts as there when the new
-    /// archive is split as well: rar would write over its first volumes and leave the rest behind, and 7-Zip cannot
-    /// update a split set.
-    private static func answerToExisting(_ options: CompressOptions) -> Existing {
+    /// Where the new archive is written: the path asked for, or, when an archive is there already, a free name beside
+    /// it once the user chooses Create New Archive; nil when the user cancels. A split set under the name counts as
+    /// there when the new archive is split as well: rar would write over its first volumes and leave the rest behind.
+    private static func pathToWrite(_ options: CompressOptions) -> String? {
         let path = options.archivePath
         let existingSet = options.isSplit ? firstVolume(of: path) : path
         let setExists = existingSet != path
-        guard FileManager.default.fileExists(atPath: path) || setExists else { return .write(path) }
+        guard FileManager.default.fileExists(atPath: path) || setExists else { return path }
         var question = Question(topic: .question, title: loc.t("compress_exists_title", name(existingSet)))
-        guard options.format.supportsAppend, !setExists else {
-            question.message = loc.t(setExists ? "compress_exists_split_message" : "compress_exists_no_append_message")
-            question.buttons.append(loc.t("compress_create_new"))
-            question.buttons.append(loc.t("cancel"))
-            return Dialogs.ask(question).button == 0 ? .write(uniquePath(path, taken: isTaken)) : .cancel
-        }
-        let encrypted = isEncrypted(path)
-        question.message = loc.t(encrypted ? "compress_exists_encrypted_message" : "compress_exists_message")
-        question.buttons.append(loc.t("compress_create_new"))
-        question.buttons.append(loc.t(encrypted ? "compress_add_to_encrypted" : "compress_add_to_existing"))
-        question.buttons.append(loc.t("cancel"))
-        switch Dialogs.ask(question).button {
-        case 0:
-            return .write(uniquePath(path, taken: isTaken))
-        case 1:
-            // An encrypted archive is opened first, which asks for its password; any other is written into as it is
-            guard encrypted else { return .write(path) }
-            var password: String?
-            guard let existing = listInteractive(archive: path, password: &password) else { return .cancel }
-            return .add(existing, password)
-        default:
-            return .cancel
-        }
-    }
-
-    /// Whether the archive at `path` has encrypted files, as far as it lists without a password.
-    private static func isEncrypted(_ path: String) -> Bool {
-        switch ArchiveReader.list(path, password: nil) {
-        case .ok(let listing): return listing.hasEncryptedFiles
-        case .wrongPassword: return true
-        case .error: return false
-        }
+        question.message = loc.t(setExists ? "compress_exists_split_message" : "compress_exists_message")
+        question.buttons = [loc.t("compress_create_new"), loc.t("cancel")]
+        return Dialogs.ask(question).button == 0 ? uniquePath(path, taken: isTaken) : nil
     }
 
     /// The file a finished compression wrote under the archive's name, which the callers reveal in Finder and open. A

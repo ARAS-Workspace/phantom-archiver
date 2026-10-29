@@ -14,7 +14,7 @@ struct RarOutput {
     private var percent = -1
 
     private static let verbs = [
-        "Extracting", "Adding", "Testing", "Updating", "Creating", "Deleting", "Compressing", "Fresh", "Calculating",
+        "Extracting", "Adding", "Testing", "Updating", "Creating", "Compressing", "Fresh", "Calculating",
     ]
     private static let percentRegex = NSRegularExpression(literal: #"^(\d{1,3})%( \d+)?$"#)
     private static let tailRegex = NSRegularExpression(literal: #"\s*(\d{1,3}%|OK|Failed|CRC failed)\s*$"#)
@@ -74,9 +74,9 @@ struct RarOutput {
     }
 
     /// The file a line names before its first backspace: "Adding <file>", or "... <file>" when a file goes on in the
-    /// next volume. None for the archive itself ("Creating archive", "Deleting from") or any other line. A line that
-    /// ends with its status instead of rewriting it ("Adding <file>  OK", from older rar versions) loses that status;
-    /// otherwise a name may well end with "100%" or "OK" itself.
+    /// next volume. None for the archive itself ("Creating archive") or any other line. A line that ends with its status
+    /// instead of rewriting it ("Adding <file>  OK", from older rar versions) loses that status; otherwise a name may
+    /// well end with "100%" or "OK" itself.
     private static func name(in head: String, endsWithStatus: Bool) -> (name: String, nextVolume: Bool)? {
         let text = head.trimmingCharacters(in: .whitespaces)
         var candidate: String?

@@ -142,10 +142,6 @@ final class ArchiveWindowModel {
             return true
         case .extractHere, .extractToFolder, .extractTo, .testArchive, .showInfo:
             return info != nil
-        case .addFiles:
-            return info == nil || info?.supportsModification == true
-        case .deleteSelected:
-            return info?.supportsModification == true && !selection.isEmpty
         case .extractSelectedHere, .extractSelectedTo, .openSelected:
             return info != nil && !selection.isEmpty
         case .quickLook:
@@ -167,16 +163,6 @@ final class ArchiveWindowModel {
     }
 
     static func paths(for nodes: [Node]) -> [String] { outermost(nodes).map { $0.path } }
-
-    /// The path of a selected file that is also a folder's path in `root`, the folder not selected with it: 7-Zip
-    /// deletes by name, and the file's name takes the folder and everything in it too. nil when there is none.
-    static func sharedName(among nodes: [Node], in root: Node) -> String? {
-        var all: [Node] = []
-        root.flatten(into: &all)
-        let folders = Set(all.filter(\.isDir).map(\.path))
-        let chosenFolders = Set(nodes.filter(\.isDir).map(\.path))
-        return nodes.first { !$0.isDir && folders.contains($0.path) && !chosenFolders.contains($0.path) }?.path
-    }
 
     /// Where 7-Zip writes `node` when it extracts it into `folder`: its name without empty, "." and ".." parts, which
     /// 7-Zip takes out. Joined as it was, a name such as "dir/../../x.txt" pointed outside the folder, at a local file

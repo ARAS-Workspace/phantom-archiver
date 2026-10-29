@@ -122,50 +122,11 @@ final class PasswordTests: XCTestCase {
         XCTAssertTrue(sameContents(in: "\(name)-again"), context)
     }
 
-    // MARK: Adding and deleting
-
-    /// Additions and deletions keep the archive under its one password: a mistyped password is asked again, cancelling
-    /// writes nothing, and the archive opens whole afterwards.
-    func testAddingAndDeletingKeepOnePassword() throws {
-        try workspace.writeComposed(Data("eklenen\n".utf8), to: "more/eklenen ğ.txt")
-        try Data("yazım hatası\n".utf8).write(to: workspace.url("more/typo.txt"))
-        try Data("vazgeçildi\n".utf8).write(to: workspace.url("more/cancelled.txt"))
-        for lock in locks {
-            for password in [Self.turkish, "kilit 🔐 açık", "  boşluk  ", "pw"] where lock.takes(password) {
-                let context = "\(lock), \(password)"
-                let archive = try make(lock, password, in: "edit-\(lock)-\(password.unicodeScalars.count)")
-                func listing() throws -> ArchiveInfo { try XCTUnwrap(open(archive, typing: password).info, context) }
-                func more(_ name: String) -> [String] { [workspace.path("more/\(name)")] }
-
-                var info = try listing()
-                XCTAssertTrue(finished { Ops.add(info: info, items: more("eklenen ğ.txt"), password: password, host: nil, completion: $0) },
-                              context)
-                let mistyped = password + "!"
-                info = try listing()
-                withEnvironment([.passwordRetry: password]) {
-                    XCTAssertTrue(finished { Ops.add(info: info, items: more("typo.txt"), password: mistyped, host: nil, completion: $0) },
-                                  "\(context): a mistyped password")
-                }
-                info = try listing()
-                let cancelled = more("cancelled.txt")
-                XCTAssertFalse(finished { Ops.add(info: info, items: cancelled, password: mistyped, host: nil, completion: $0) },
-                               "\(context): cancelled")
-                info = try listing()
-                XCTAssertTrue(finished { Ops.delete(info: info, names: ["a.txt"], password: password, host: nil, completion: $0) }, context)
-
-                let names = Set(try listing().entries.map(\.name))
-                XCTAssertTrue(names.isSuperset(of: ["eklenen ğ.txt", "typo.txt", "sub/b.bin"]), "\(context): \(names)")
-                XCTAssertTrue(names.isDisjoint(with: ["cancelled.txt", "a.txt"]), "\(context): \(names)")
-                XCTAssertTrue(opensWhole(archive, with: password), "\(context): the archive is not under one password")
-            }
-        }
-    }
-
     // MARK: Archives locked the earlier way
 
     /// Earlier versions, and the original app, handed rar and 7zz the password on their command line, decomposed. Such an
     /// archive does not open with the bytes typed; it opens with the password as typed all the same, everywhere in the
-    /// app, and stays under its own form when it is added to.
+    /// app.
     func testArchivesLockedTheEarlierWayOpenWithThePasswordAsTyped() throws {
         let typed = Self.turkish
         let decomposed = typed.decomposedStringWithCanonicalMapping
@@ -182,24 +143,15 @@ final class PasswordTests: XCTestCase {
             XCTAssertEqual(scalars(extracted.password), scalars(decomposed), context)
             XCTAssertTrue(sameContents(in: "earlier-\(lock)-out"), context)
             XCTAssertTrue(finished { Ops.test(info: info, password: typed, host: nil, completion: $0) }, context)
-
-            let more = [workspace.path("src/a.txt")]
-            XCTAssertTrue(finished { Ops.add(info: info, items: more, password: typed, host: nil, completion: $0) }, context)
-            let added = try XCTUnwrap(open(archive, typing: typed).info, context)
-            XCTAssertTrue(finished { Ops.delete(info: added, names: ["sub/b.bin"], password: typed, host: nil, completion: $0) }, context)
-            XCTAssertTrue(opensWhole(archive, with: decomposed), "\(context): the archive is not under its own password")
         }
     }
 
     // MARK: Out of sight
 
-    /// A stand-in rar records its arguments and its standard input while the app creates, adds to and deletes from
-    /// RAR archives: each password arrives on the input byte for byte, and only "-p" or "-hp", without it, among the
-    /// arguments.
+    /// A stand-in rar records its arguments and its standard input while the app creates RAR archives: each password
+    /// arrives on the input byte for byte, and only "-p" or "-hp", without it, among the arguments.
     func testRarGetsThePasswordByteForByteAndNeverInItsArguments() throws {
         guard rar != nil else { throw XCTSkip("RARLAB's rar is not fetched; run External/fetch-rar.sh") }
-        let real = try make(.rarNames, Self.turkish, in: "real")
-        let realInfo = try XCTUnwrap(open(real, typing: Self.turkish).info)
         let record = try workspace.makeDirectory("record")
         let standIn = workspace.url("stand-in-rar")
         try """
@@ -216,24 +168,15 @@ final class PasswordTests: XCTestCase {
             options.format = .rar5
             options.password = password.value
             options.encryptNames = index.isMultiple(of: 2)
-            let runs: [(String, () -> Bool)] = [
-                ("create", { self.compress(self.workspace.sources, options).ok }),
-                ("add", { self.finished { Ops.add(info: realInfo, items: [self.workspace.path("src/a.txt")], password: password.value,
-                                                  host: nil, completion: $0) } }),
-                ("delete", { self.finished { Ops.delete(info: realInfo, names: ["a.txt"], password: password.value, host: nil,
-                                                        completion: $0) } }),
-            ]
-            for (operation, run) in runs {
-                let context = "\(operation), \(password.kind)"
-                XCTAssertTrue(run(), context)
-                let input = try XCTUnwrap(FileManager.default.contents(atPath: "\(record)/input"), context)
-                XCTAssertEqual(input, Data((password.value + "\n").utf8), "\(context): not the bytes typed")
-                let arguments = try String(contentsOfFile: "\(record)/arguments", encoding: .utf8).components(separatedBy: "\n")
-                XCTAssertTrue(arguments.contains("-p") || arguments.contains("-hp"), "\(context): \(arguments)")
-                XCTAssertFalse(arguments.contains { ($0.hasPrefix("-p") && $0 != "-p") || ($0.hasPrefix("-hp") && $0 != "-hp") },
-                               "\(context): \(arguments)")
-                if password.value.count > 2 { XCTAssertFalse(arguments.contains { $0.contains(password.value) }, context) }
-            }
+            let context = password.kind
+            XCTAssertTrue(compress(workspace.sources, options).ok, context)
+            let input = try XCTUnwrap(FileManager.default.contents(atPath: "\(record)/input"), context)
+            XCTAssertEqual(input, Data((password.value + "\n").utf8), "\(context): not the bytes typed")
+            let arguments = try String(contentsOfFile: "\(record)/arguments", encoding: .utf8).components(separatedBy: "\n")
+            XCTAssertTrue(arguments.contains("-p") || arguments.contains("-hp"), "\(context): \(arguments)")
+            XCTAssertFalse(arguments.contains { ($0.hasPrefix("-p") && $0 != "-p") || ($0.hasPrefix("-hp") && $0 != "-hp") },
+                           "\(context): \(arguments)")
+            if password.value.count > 2 { XCTAssertFalse(arguments.contains { $0.contains(password.value) }, context) }
         }
     }
 

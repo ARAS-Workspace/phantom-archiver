@@ -89,12 +89,6 @@ final class RarOutputTests: XCTestCase {
         ])
     }
 
-    /// rar d names each item it deletes on a line of its own; the archive it deletes from is not an item.
-    func testDeletedItemsAreNamed() {
-        let output = "\nDeleting from /x/a.rar\nDeleting a.txt\nDeleting sub/çalışma ğüş.txt\nDone\n"
-        XCTAssertEqual(read([Data(output.utf8)]).events, [.file("a.txt"), .file("sub/çalışma ğüş.txt")])
-    }
-
     /// A name may end the way rar's status does; only a line that ends with its status unrewritten, as older rar
     /// versions print it, loses that status.
     func testANameEndingLikeAStatusIsKept() {

@@ -1,7 +1,7 @@
 import AppKit
 
 extension MenuSpec {
-    /// The archive window's context menu: opening and looking at what is selected, extracting it, and deleting it.
+    /// The archive window's context menu: opening and looking at what is selected, and extracting it.
     static func archiveContextMenu(loc: LocalizationManager) -> [Item] {
         [
             command(.openSelected, loc.t("open")),
@@ -9,8 +9,6 @@ extension MenuSpec {
             .separator,
             command(.extractSelectedHere, loc.t("action_extract_selected_here")),
             command(.extractSelectedTo, loc.t("action_extract_selected_to")),
-            .separator,
-            command(.deleteSelected, loc.t("action_delete_from_archive")),
         ]
     }
 }
