@@ -10,10 +10,6 @@ struct ToolbarSpec {
         case menu(Command, symbol: String, label: String, tip: String, items: [(command: Command, title: String)])
         case search(label: String, placeholder: String)
         case flexibleSpace
-        /// The app's icon, before the title: a navigational item, which a unified toolbar puts at its leading edge. It
-        /// runs nothing, AppKit leaves a view item unvalidated, and VoiceOver passes over an image without a
-        /// description, as the title beside it names the app.
-        case appIcon
     }
 
     /// The toolbar's identifier
@@ -114,27 +110,10 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
             field.searchField.action = #selector(searchChanged(_:))
             field.searchField.sendsSearchStringImmediately = true
             item = field
-        case .appIcon:
-            item = Self.appIconItem(id)
         case .flexibleSpace:
             return nil
         }
         label(item, index)
-        return item
-    }
-
-    /// The side of the app's icon before the title, as tall as a button with its label under it.
-    static let appIconSide: CGFloat = 32
-
-    private static func appIconItem(_ id: NSToolbarItem.Identifier) -> NSToolbarItem {
-        let item = NSToolbarItem(itemIdentifier: id)
-        let icon = NSImageView(image: NSApp.applicationIconImage ?? NSImage())
-        icon.imageScaling = .scaleProportionallyUpOrDown
-        icon.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([icon.widthAnchor.constraint(equalToConstant: appIconSide),
-                                     icon.heightAnchor.constraint(equalToConstant: appIconSide)])
-        item.view = icon
-        item.isNavigational = true
         return item
     }
 
@@ -165,7 +144,7 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
         case let .search(label, placeholder):
             item.label = loc.t(label)
             (item as? NSSearchToolbarItem)?.searchField.placeholderString = loc.t(placeholder)
-        case .appIcon, .flexibleSpace:
+        case .flexibleSpace:
             break
         }
     }
