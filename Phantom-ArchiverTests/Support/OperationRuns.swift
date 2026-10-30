@@ -2,7 +2,7 @@ import XCTest
 @testable import PhantomArchiver
 
 extension XCTestCase {
-    /// An operation such as Ops.extract or Ops.add run to its completion; whether it worked.
+    /// An operation such as Ops.extract or Ops.compress run to its completion; whether it worked.
     func finished(_ operation: (@escaping (Bool, String?) -> Void) -> Void) -> Bool {
         let done = expectation(description: "operation finished")
         var succeeded = false

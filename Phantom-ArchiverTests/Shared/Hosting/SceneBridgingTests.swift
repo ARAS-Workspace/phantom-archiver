@@ -33,7 +33,7 @@ final class SceneBridgingTests: XCTestCase {
                 .navigationSubtitle(loc.t("toolbar_test"))
                 .toolbar {
                     ToolbarItem {
-                        Button {} label: { Label(loc.t("toolbar_extract"), systemImage: "arrow.up.bin") }
+                        Button {} label: { Label(loc.t("extract"), systemImage: "arrow.up.bin") }
                     }
                 }
         }
@@ -68,7 +68,7 @@ final class SceneBridgingTests: XCTestCase {
 
     func testToolbarItemLabelsReachTheWindowAndFollowTheLanguage() throws {
         let (window, manager) = show(.toolbars)
-        let english = try text("toolbar_extract", in: .en), turkish = try text("toolbar_extract", in: .tr)
+        let english = try text("extract", in: .en), turkish = try text("extract", in: .tr)
         XCTAssertTrue(Hosting.eventually { labels(window) == [english] }, "\(labels(window))")
         manager.current = .tr
         XCTAssertTrue(Hosting.eventually { labels(window) == [turkish] }, "\(labels(window))")

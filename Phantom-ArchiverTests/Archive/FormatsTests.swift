@@ -10,13 +10,6 @@ final class FormatsTests: XCTestCase {
         XCTAssertFalse(Formats.isArchive("/a/b.txt"))
     }
 
-    func testMultiVolumeNames() {
-        for name in ["x.part1.rar", "x.part02.RAR", "x.7z.001", "x.r00", "x.z01"] {
-            XCTAssertTrue(Formats.isMultiVolume(name), name)
-        }
-        XCTAssertFalse(Formats.isMultiVolume("x.rar"))
-    }
-
     func testFolderNamedAfterArchive() {
         XCTAssertEqual(Ops.folderNamedAfterArchive("/a/photos.zip"), "/a/photos")
         XCTAssertEqual(Ops.folderNamedAfterArchive("/a/photos.part1.rar"), "/a/photos")

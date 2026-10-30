@@ -20,9 +20,4 @@ enum Formats {
         if ext == "rar" || ext.range(of: #"^r\d\d$"#, options: .regularExpression) != nil { return .rar }
         return .other
     }
-
-    static func isMultiVolume(_ path: String) -> Bool {
-        let name = (path as NSString).lastPathComponent
-        return name.range(of: #"\.part\d+\.rar$|\.\d{3}$|\.r\d\d$|\.z\d\d$"#, options: [.regularExpression, .caseInsensitive]) != nil
-    }
 }

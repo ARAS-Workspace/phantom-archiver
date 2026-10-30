@@ -171,6 +171,7 @@ enum RarTools {
         case other
     }
 
+    /// @witness RarInstallTests.testABetaIsTakenAtTheVersionItReports
     static func versionAnswer(of rar: URL) -> VersionAnswer {
         let process = Process()
         process.executableURL = rar
@@ -184,12 +185,6 @@ enum RarTools {
         let version = output.trimmingCharacters(in: .whitespacesAndNewlines)
         let reported = process.terminationStatus == 0 && version.range(of: #"^\d+\.\d+( beta \d+)?$"#, options: .regularExpression) != nil
         return reported ? .version(version) : .other
-    }
-
-    /// @witness RarInstallTests.testABetaIsTakenAtTheVersionItReports
-    static func reportedVersion(of rar: URL) -> String? {
-        guard case .version(let version) = versionAnswer(of: rar) else { return nil }
-        return version
     }
 
     private static func findRarDir(in dir: String) -> String? {

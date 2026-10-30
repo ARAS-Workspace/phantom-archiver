@@ -41,8 +41,6 @@ final class ArchiveWindow: HostedModel {
         return archive
     }
 
-    static func isArchiveWindow(_ window: NSWindow) -> Bool { window.windowController is Host }
-
     @ObservationIgnored private var cameToFront = 0
     private static var fronts = 0
 

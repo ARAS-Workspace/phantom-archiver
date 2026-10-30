@@ -18,7 +18,6 @@ struct ArchiveEntry {
     var compression: String = ""
 
     var displayName: String { (name as NSString).lastPathComponent }
-    var parentPath: String { (name as NSString).deletingLastPathComponent }
 }
 
 struct ArchiveInfo {
@@ -31,7 +30,6 @@ struct ArchiveInfo {
     var tarCompressed: Bool = false
 
     var hasEncryptedFiles: Bool { headersEncrypted || entries.contains { $0.encrypted } }
-    var isSolid: Bool { details.contains("solid") }
     var fileCount: Int { entries.filter { !$0.isDirectory }.count }
     var totalSize: Int64 { entries.reduce(0) { $0 + $1.size } }
     var totalPacked: Int64 { entries.reduce(0) { $0 + $1.packedSize } }

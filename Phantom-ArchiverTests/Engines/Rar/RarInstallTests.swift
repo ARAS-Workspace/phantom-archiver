@@ -19,6 +19,12 @@ final class RarInstallTests: XCTestCase {
         workspace = nil
     }
 
+    /// The version `rar` reports, nil when it answers otherwise or does not run.
+    private func reportedVersion(of rar: URL) -> String? {
+        guard case .version(let version) = RarTools.versionAnswer(of: rar) else { return nil }
+        return version
+    }
+
     private func quarantine(_ path: String) {
         let value = Data("0083;00000000;Safari;".utf8)
         _ = value.withUnsafeBytes { setxattr(path, "com.apple.quarantine", $0.baseAddress, value.count, 0, XATTR_NOFOLLOW) }
@@ -84,7 +90,7 @@ final class RarInstallTests: XCTestCase {
 
     func testRarlabsDownloadIsInstalledWithoutItsQuarantine() throws {
         try RarTools.install(from: try download(), into: target)
-        XCTAssertEqual(RarTools.reportedVersion(of: installed), RarTools.reportedVersion(of: rar.url))
+        XCTAssertEqual(reportedVersion(of: installed), reportedVersion(of: rar.url))
         XCTAssertNil(Quarantine.value(of: installed.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: "\(target)/default.sfx"))
     }
@@ -99,14 +105,14 @@ final class RarInstallTests: XCTestCase {
         withEnvironment([.rarTool: "choose", .choose: tarball.path]) {
             _ = printed { XCTAssertTrue(RarTools.askForTool(into: target)) }
         }
-        XCTAssertEqual(RarTools.reportedVersion(of: installed), RarTools.reportedVersion(of: rar.url))
+        XCTAssertEqual(reportedVersion(of: installed), reportedVersion(of: rar.url))
     }
 
     func testTheRarFolderAndTheProgramAreTakenToo() throws {
         try RarTools.install(from: rar.url.deletingLastPathComponent(), into: target)
-        XCTAssertNotNil(RarTools.reportedVersion(of: installed))
+        XCTAssertNotNil(reportedVersion(of: installed))
         try RarTools.install(from: rar.url, into: target)
-        XCTAssertNotNil(RarTools.reportedVersion(of: installed))
+        XCTAssertNotNil(reportedVersion(of: installed))
     }
 
     /// The light check: a Mach-O program carrying RARLAB's copyright. The tool cannot be run to ask it before its
@@ -135,17 +141,17 @@ final class RarInstallTests: XCTestCase {
         try handle.close()
         XCTAssertTrue(RarTools.looksLikeRarlabRar(at: broken.path))
         assertRefused(broken, "rar_tool_err_wrong_arch")
-        XCTAssertNotNil(RarTools.reportedVersion(of: installed), "the installed tool is gone")
+        XCTAssertNotNil(reportedVersion(of: installed), "the installed tool is gone")
         let leftovers = try FileManager.default.contentsOfDirectory(atPath: workspace.root.path).filter { $0.contains(".installing-") }
         XCTAssertEqual(leftovers, [])
     }
 
     /// A beta of rar answers -iver with its beta number, "7.30 beta 1", and was refused as a build for another Mac.
     func testABetaIsTakenAtTheVersionItReports() throws {
-        XCTAssertEqual(RarTools.reportedVersion(of: try answering("7.30 beta 1")), "7.30 beta 1")
-        XCTAssertEqual(RarTools.reportedVersion(of: try answering("7.23")), "7.23")
-        XCTAssertNil(RarTools.reportedVersion(of: try answering("7.30 beta")))
-        XCTAssertNil(RarTools.reportedVersion(of: try answering("RAR 7.23")))
+        XCTAssertEqual(reportedVersion(of: try answering("7.30 beta 1")), "7.30 beta 1")
+        XCTAssertEqual(reportedVersion(of: try answering("7.23")), "7.23")
+        XCTAssertNil(reportedVersion(of: try answering("7.30 beta")))
+        XCTAssertNil(reportedVersion(of: try answering("RAR 7.23")))
     }
 
     /// Why a tool gave no version: it did not start, or the system stopped it, as a build for another processor or a
@@ -171,7 +177,7 @@ final class RarInstallTests: XCTestCase {
         let otherwise = try answeringOtherwise()
         XCTAssertTrue(RarTools.looksLikeRarlabRar(at: otherwise.path))
         assertRefused(otherwise, "rar_tool_err_no_version")
-        XCTAssertEqual(RarTools.reportedVersion(of: installed), RarTools.reportedVersion(of: rar.url), "the installed tool is gone")
+        XCTAssertEqual(reportedVersion(of: installed), reportedVersion(of: rar.url), "the installed tool is gone")
     }
 
     func testAFolderWithoutRarIsRefused() throws {

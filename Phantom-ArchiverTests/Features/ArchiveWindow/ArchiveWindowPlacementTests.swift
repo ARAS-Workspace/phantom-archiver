@@ -10,7 +10,7 @@ final class ArchiveWindowPlacementTests: XCTestCase {
     private var putAway: [NSWindow] = []
 
     override func setUp() {
-        putAway = NSApp.windows.filter { $0.isVisible && ArchiveWindow.isArchiveWindow($0) }
+        putAway = NSApp.windows.filter { $0.isVisible && $0.windowController is ArchiveWindow.Host }
         for window in putAway { window.orderOut(nil) }
     }
 
@@ -85,7 +85,7 @@ final class ArchiveWindowPlacementTests: XCTestCase {
     /// background and no window becomes main. Several archives opened at once from Finder, with the app in front, came
     /// up each a step from the last.
     private func skipWhereTheWindowServerMakesOneMain() throws {
-        try XCTSkipIf(NSApp.mainWindow.map(ArchiveWindow.isArchiveWindow) == true,
+        try XCTSkipIf(NSApp.mainWindow?.windowController is ArchiveWindow.Host,
                       "the window server made an archive window main while the test opened them")
     }
 
