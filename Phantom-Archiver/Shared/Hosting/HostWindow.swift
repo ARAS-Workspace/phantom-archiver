@@ -70,13 +70,14 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
 
     /// @witness HostWindowToolbarTests.testTheTitleAndSubtitleFollowTheModelAndTheLanguage
     /// @witness HostWindowTests.testTheTitleFollowsTheLanguage
+    /// @witness ModelViewControllerTests.testAModalRunFromTheMainQueueFollowsTheModel
     private func followChrome() {
         guard title != nil || subtitle != nil else { return }
         withObservationTracking {
             if let title { window?.title = title(localization) }
             if let subtitle { window?.subtitle = subtitle(localization) }
         } onChange: { [weak self] in
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.followChrome() } }
+            Dialogs.later { self?.followChrome() }
         }
     }
 

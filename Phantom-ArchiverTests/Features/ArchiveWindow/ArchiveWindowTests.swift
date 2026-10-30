@@ -42,10 +42,10 @@ final class ArchiveWindowTests: XCTestCase {
     // MARK: Helpers
 
     /// Leaves the app's windows as the host launched with them: one empty window.
-    /// Drops `urls` onto `window` and turns the run loop, in which the drop does its work.
+    /// Drops `urls` onto `window` and turns the run loop until the drop has done its work.
     private func drop(_ urls: [URL], onto window: ArchiveWindow) {
         window.handleDrop(urls)
-        Hosting.spin(0.05)
+        XCTAssertTrue(Hosting.drainLater(), "the drop's work did not run")
     }
 
     private func settle() {
@@ -101,18 +101,23 @@ final class ArchiveWindowTests: XCTestCase {
     // MARK: Drops
 
     /// Onto an open archive, archives open in windows of their own and the other items open Create Archive with them;
-    /// the open archive stays as it was. They all went into it.
+    /// the open archive stays as it was. They all went into it. While Create Archive is up, what is queued on the main
+    /// queue, such as an operation's progress, still runs.
     func testItemsDroppedOntoAnOpenArchiveOpenOrCreateArchives() throws {
         let extra = try makeArchive("extra.zip", of: [workspace.path("src/a.txt")])
         try Data("note\n".utf8).write(to: workspace.url("note.txt"))
         let target = try window(showing: try makeArchive("target.7z"))
         let before = names(target)
         var asked: String?
+        var queued = false
         Hosting.whileModal({ window in
             asked = HostWindow.registered.compactMap { $0 as? HostedAppKit<CompressFormModel> }.first?.model.path
+            DispatchQueue.main.async { queued = true }
+            _ = Hosting.eventually(within: 1) { queued }
             Hosting.press(.escape, in: window)
         }, run: { drop([URL(fileURLWithPath: extra), workspace.url("note.txt")], onto: target) })
         XCTAssertEqual(asked.map { ($0 as NSString).lastPathComponent.hasPrefix("note.") }, true, asked ?? "no Create Archive")
+        XCTAssertTrue(queued, "the main queue stood still while Create Archive was up")
         XCTAssertTrue(app.windows.contains { $0.model.archivePath.map(AppDelegate.resolved) == AppDelegate.resolved(extra) },
                       "the dropped archive did not open")
         XCTAssertEqual(names(target), before)
@@ -128,7 +133,7 @@ final class ArchiveWindowTests: XCTestCase {
         let opened = { self.app.windows.contains { $0.model.archivePath.map(AppDelegate.resolved) == AppDelegate.resolved(other) } }
         target.handleDrop([URL(fileURLWithPath: other)])
         XCTAssertFalse(opened(), "the archive opened before the drop returned")
-        Hosting.spin(0.05)
+        XCTAssertTrue(Hosting.drainLater(), "the drop's work did not run")
         XCTAssertTrue(opened(), "the dropped archive did not open")
         XCTAssertEqual(names(target), before)
         XCTAssertEqual(names(in: target.model.archivePath ?? ""), before)

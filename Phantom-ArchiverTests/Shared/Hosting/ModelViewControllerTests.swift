@@ -93,6 +93,33 @@ final class ModelViewControllerTests: XCTestCase {
         XCTAssertNil(run { window, _ in window.performClose(nil) })
     }
 
+    /// Run modally from a block on the main dispatch queue, as an operation's completion runs, the content and the
+    /// window's title still follow the model: the queue takes nothing more until that block has returned. They are
+    /// read by a timer that fires in the modal run, which turns the loop in its own mode.
+    func testAModalRunFromTheMainQueueFollowsTheModel() {
+        let model = SampleModel()
+        let host = HostedAppKit(model: model, spec: WindowSpec(chrome: .appKit(title: { _ in "Sample " + model.text })),
+                                localization: manager) { SampleController(model: $0, localization: $1) }
+        var followed: [Bool] = []
+        var returned = false
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                Hosting.whileModal({ window in
+                    guard let content = host.controller as? SampleController else { return XCTFail("no content") }
+                    Hosting.type("x", into: content.field)
+                    RunLoop.main.add(Timer(timeInterval: 0.3, repeats: false) { _ in
+                        MainActor.assumeIsolated {
+                            followed = [content.label.stringValue == "OK x", window.title == "Sample x"]
+                            window.performClose(nil)
+                        }
+                    }, forMode: .common)
+                }, run: { _ = host.runModally(); returned = true })
+            }
+        }
+        XCTAssertTrue(Hosting.eventually(within: 10) { returned }, "the modal run did not end")
+        XCTAssertEqual(followed, [true, true], "[content, title]")
+    }
+
     func testAPreviewDrawsTheContentAndFollowsASwitch() throws {
         let preview = { AppKitPreview { SampleController(model: SampleModel(), localization: $0) } }
         let english = try Hosting.image(preview().environment(manager))

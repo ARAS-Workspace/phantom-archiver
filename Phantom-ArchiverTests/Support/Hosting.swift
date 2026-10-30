@@ -1,6 +1,7 @@
 import ApplicationServices
 import SwiftUI
 import XCTest
+@testable import PhantomArchiver
 
 /// SwiftUI drawn and driven the way the tests may: without a window where that is enough, otherwise in a window no one
 /// sees. A hosting view with no window draws text, controls and representables, the same state into the same bytes;
@@ -185,6 +186,14 @@ enum Hosting {
     /// Turns the run loop for `seconds`.
     static func spin(_ seconds: TimeInterval) {
         RunLoop.current.run(until: Date(timeIntervalSinceNow: seconds))
+    }
+
+    /// Turns the run loop until what was handed to `Dialogs.later` before this call has run, a window it ran modally
+    /// included, and says whether it did within `timeout`: the work is run in the order it was handed over.
+    static func drainLater(within timeout: TimeInterval = 10) -> Bool {
+        var reached = false
+        Dialogs.later { reached = true }
+        return eventually(within: timeout) { reached }
     }
 
     /// Runs `body`, which runs a window modally, with `action` done to the modal window once it is up; a run that does

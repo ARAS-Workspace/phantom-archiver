@@ -90,7 +90,7 @@ final class ArchiveWindowViewTests: XCTestCase {
         for (button, panel) in panels {
             let pressed = printed { XCTAssertTrue(Hosting.press(manager.t(button), in: window, settling: false), button) }
             XCTAssertFalse(pressed.contains("choose"), "\(button) asked before its press returned: \(pressed)")
-            let asked = printed { Hosting.spin(0.05) }
+            let asked = printed { XCTAssertTrue(Hosting.drainLater(), button) }
             XCTAssertTrue(asked.contains("choose \(loc.t(panel))"), asked)
         }
     }

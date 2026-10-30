@@ -13,8 +13,10 @@ enum Dialogs {
 
     /// @witness ArchiveWindowViewTests.testTheEmptyWindowOffersOpenAndNew
     /// @witness ArchiveWindowTests.testArchivesDroppedAloneOpenInTheirOwnWindows
+    /// @witness ArchiveWindowTests.testItemsDroppedOntoAnOpenArchiveOpenOrCreateArchives
+    /// @witness ModelViewControllerTests.testAModalRunFromTheMainQueueFollowsTheModel
     static func later(_ action: @escaping @MainActor () -> Void) {
-        DispatchQueue.main.async { MainActor.assumeIsolated(action) }
+        RunLoop.main.perform(inModes: [.common]) { MainActor.assumeIsolated(action) }
     }
 
     /// @witness LaunchQuestionsTests.testASheetIsWaitedFor

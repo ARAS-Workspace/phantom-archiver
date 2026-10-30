@@ -37,9 +37,10 @@ class ModelViewController: NSViewController {
     }
 
     /// @witness ModelViewControllerTests.testTheContentFollowsTheModelAndTheLanguage
+    /// @witness ModelViewControllerTests.testAModalRunFromTheMainQueueFollowsTheModel
     private func follow() {
         withObservationTracking { render() } onChange: { [weak self] in
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.follow() } }
+            Dialogs.later { self?.follow() }
         }
         fit()
     }
