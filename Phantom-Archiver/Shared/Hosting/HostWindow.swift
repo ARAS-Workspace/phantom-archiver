@@ -1,18 +1,14 @@
 import AppKit
 import SwiftUI
 
-/// The one bridge between an AppKit window and SwiftUI content. The window is made first and given its content after,
-/// since a window given its content at creation loses the first title SwiftUI bridges into it. It applies
-/// PHANTOM_ARCHIVER_DEBUG_UNSEEN, is registered while it is open, and lets go of its model once it has closed. Menu
-/// items reach the model through performCommand(_:), by the CommandResponder extension the archive window uses; a
-/// window whose model takes no commands does not answer performCommand: at all, so they go on to the window behind it.
+/// @witness HostWindowTests
+/// @witness HostWindowCommandTests
+/// @witness SceneBridgingTests
+/// @witness HostWindowToolbarTests.testAResizableWindowNeverShrinksWhileItTakesItsContent
 @MainActor
 class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NSToolbarItemValidation, @MainActor CommandResponder {
-    /// The hosted windows open now.
     private(set) static var registered: [HostWindow] = []
-    /// How many times the window has come up, for the tests of a delayed presentation.
     private(set) var presentations = 0
-    /// What the chrome bridges from SwiftUI: nothing when AppKit gives the title.
     private(set) var bridging: NSHostingSceneBridgingOptions = []
     private let target: any HostedModel
     private let localization: LocalizationManager
@@ -52,8 +48,6 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
         case .bridged(let options):
             bridging = options
         }
-        // A resizable window keeps its size when it takes its content: given the content's own, still empty, it shrank
-        // for a moment and squeezed the toolbar's title, which AppKit logged as conflicting constraints
         if case .resizable = spec.sizing { content.view.setFrameSize(initial) }
         window.contentViewController = content
         if case .resizable(let min, let size) = spec.sizing {
@@ -64,7 +58,7 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
 
     required init?(coder: NSCoder) { fatalError("HostWindow is made in code") }
 
-    /// Empties the toolbar's search field without sending its action: the model has let go of what it held.
+    /// @witness ArchiveWindowViewTests.testClosingTheArchiveEmptiesTheWindow
     func clearSearch() {
         for case let search as NSSearchToolbarItem in window?.toolbar?.items ?? [] { search.searchField.stringValue = "" }
     }
@@ -74,8 +68,8 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
         if let toolbar = window?.toolbar { toolbarBuilder?.relabel(toolbar) }
     }
 
-    /// Sets the title and subtitle, and again whenever what they read changes: the model's state, as an archive opening,
-    /// or the language.
+    /// @witness HostWindowToolbarTests.testTheTitleAndSubtitleFollowTheModelAndTheLanguage
+    /// @witness HostWindowTests.testTheTitleFollowsTheLanguage
     private func followChrome() {
         guard title != nil || subtitle != nil else { return }
         withObservationTracking {
@@ -130,7 +124,7 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
         }
     }
 
-    /// Takes the window off the screen, or keeps it from coming up if it is still waiting out its delay.
+    /// @witness HostWindowTests.testADelayedWindowNeverShowsForAnInstantOperation
     func dismiss() {
         pending?.cancel()
         pending = nil
@@ -155,7 +149,8 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
 
     // MARK: Closing
 
-    /// A modal window's close button cancels its run; another window asks its model.
+    /// @witness HostWindowTests.testClosingAsksTheModel
+    /// @witness HostWindowTests.testTheModalsCloseButtonCancels
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         if isModal {
             endModal(nil)
@@ -175,7 +170,6 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
 
     // MARK: Running modally
 
-    /// Runs the window modally, as Create Archive's window is run, and returns what endModal(_:) was given.
     fileprivate func runModalSession() -> Any? {
         guard let window else { return nil }
         isModal = true
@@ -197,7 +191,7 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
     }
 }
 
-/// A window hosting `Root`, the SwiftUI view of `Model`, with the app's language manager in its environment.
+/// @witness HostWindowTests.testAClosedWindowLetsGoOfItsModel
 final class Hosted<Model: HostedModel, Root: View>: HostWindow {
     let model: Model
 
@@ -216,7 +210,7 @@ final class Hosted<Model: HostedModel, Root: View>: HostWindow {
 }
 
 extension Hosted where Model: ModalModel {
-    /// Runs the window modally until the model finishes, or the user closes it, which cancels: nil.
+    /// @witness HostWindowTests.testTheModalReturnsWhatTheModelFinishesWith
     func runModally() -> Model.Outcome? {
         model.finish = { [weak self] outcome in self?.endModal(outcome) }
         return runModalSession() as? Model.Outcome

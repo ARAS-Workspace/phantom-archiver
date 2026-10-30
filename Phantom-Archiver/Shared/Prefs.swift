@@ -1,7 +1,7 @@
 import AppKit
 
-/// User settings (UserDefaults): the app's own, through the store the Settings window, Create Archive and the
-/// operations share.
+/// @witness PrefsTests
+/// @witness PrefsStoreTests.testPrefsIsTheAppsStore
 enum Prefs {
     static let store = PrefsStore()
 
@@ -32,9 +32,7 @@ enum Prefs {
     }
 }
 
-/// The settings in the UserDefaults the store is given: the app's own for Prefs, a suite of their own for tests and
-/// previews, which then leave the user's settings alone. A format is RAR 5 by default when rar is there, as
-/// `rarAvailable` says.
+/// @witness PrefsStoreTests
 final class PrefsStore {
     let defaults: UserDefaults
     private let rarAvailable: () -> Bool

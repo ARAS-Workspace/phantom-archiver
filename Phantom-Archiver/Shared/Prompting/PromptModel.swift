@@ -1,8 +1,7 @@
 import AppKit
 import Observation
 
-/// A text as the question window reads it: one already in the app's language, as a question arrives, or one read in the
-/// language the window is drawn in, as the previews give.
+/// @witness PromptWindowTests.testTheWindowDrawsInTheLanguageItIsGiven
 struct Phrase {
     let read: @MainActor (LocalizationManager) -> String
 
@@ -13,16 +12,13 @@ struct Phrase {
     }
 }
 
-/// A question as the app asks it in its own window: an icon, a title and a message, what the question adds (boxes to
-/// tick, a password, an error's details, a box against seeing it again) and its buttons, the first of which Return
-/// presses and the one named Cancel Esc. It finishes with the reply.
+/// @witness PromptWindowTests.testAReplyNamesTheButtonTheBoxesAndThePassword
+/// @witness PromptWindowTests.testTheBoxesReachTheReply
 @MainActor
 @Observable
 final class PromptModel: ModalModel {
     enum Icon { case app, caution, lock }
 
-    /// The button pressed, 0 for the first; whether the box against seeing the question again was ticked; the boxes
-    /// ticked, by their place; the password typed.
     struct Reply: Equatable {
         var button: Int
         var suppressed = false
@@ -30,7 +26,6 @@ final class PromptModel: ModalModel {
         var password = ""
     }
 
-    /// A box to tick, with a line beneath it, orange when it warns.
     struct Choice {
         let title: Phrase
         let detail: Phrase
@@ -42,7 +37,6 @@ final class PromptModel: ModalModel {
     let title: Phrase
     let message: Phrase
     let buttons: [Phrase]
-    /// The button Esc presses; none, as for an alert without Cancel
     let cancelButton: Int?
     let suppression: Phrase?
     var suppressed = false
@@ -51,7 +45,6 @@ final class PromptModel: ModalModel {
     let asksPassword: Bool
     var password = ""
     var showsPassword = false
-    /// An error's whole output, shown beneath its message
     let details: String?
     @ObservationIgnored var finish: (Reply?) -> Void = { _ in }
 

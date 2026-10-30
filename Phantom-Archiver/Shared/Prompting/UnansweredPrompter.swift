@@ -1,9 +1,7 @@
 import Foundation
 
-/// What stands behind the debug answers in a test run (PHANTOM_ARCHIVER_DEBUG_UNSEEN) instead of AppKitPrompter: a
-/// question no debug variable answers is printed as "unanswered <title>" and given the answer that changes nothing
-/// (Later for the update alert, the last button elsewhere, no password, Cancel, no file), so a test run never waits at
-/// a real alert or panel, whichever test asked.
+/// @witness PrompterTests.testATestRunNeverShowsAQuestion
+/// @witness PrompterTests.testTheTestsHoldBackUnansweredQuestions
 struct UnansweredPrompter: Prompter {
     func ask(_ question: Question) -> Answer {
         print("unanswered \(question.title)")

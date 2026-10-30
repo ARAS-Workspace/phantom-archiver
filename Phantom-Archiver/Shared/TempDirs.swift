@@ -1,6 +1,5 @@
 import Foundation
 
-/// Temporary folders created during the session; removed on quit
 enum TempDirs {
     private static var created: [String] = []
     private static let lock = NSLock()

@@ -1,7 +1,6 @@
 import AppKit
 
-/// The question window, run modally in the middle of the screen, without a title or a close button, as an alert: it
-/// returns the reply once a button is pressed.
+/// @witness PromptWindowTests.testTheWindowHasNoTitleNorCloseButton
 @MainActor
 enum PromptWindow {
     static func make(_ model: PromptModel) -> Hosted<PromptModel, PromptView> {

@@ -1,9 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// The question window's content, laid out as macOS lays out an alert: the icon above, the title and the message in the
-/// middle, what the question adds, and the buttons beneath, side by side up to two, the first on the right, and one
-/// above another from three, the first on top.
+/// @witness PromptWindowTests
+/// @witness PreviewCatalogTests.testEveryEntryDrawsInBothLanguagesAndSchemesAndFollowsASwitch
 struct PromptView: View {
     @Environment(LocalizationManager.self) private var loc
     @Bindable var model: PromptModel
@@ -51,7 +50,6 @@ struct PromptView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The window puts its first text field, the password's, ready to type in.
     private var password: some View {
         VStack(alignment: .leading, spacing: 6) {
             Group {
@@ -74,7 +72,6 @@ struct PromptView: View {
         }
     }
 
-    /// Return presses the first button and Esc the one named Cancel.
     @ViewBuilder
     private func button(_ index: Int) -> some View {
         let button = Button { model.press(index) } label: {
@@ -91,7 +88,6 @@ struct PromptView: View {
     }
 }
 
-/// An error's whole output, in a box of its own that scrolls, its text selectable.
 private struct DetailsText: View {
     let details: String
 

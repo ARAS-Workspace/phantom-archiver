@@ -1,30 +1,28 @@
 import AppKit
 
-/// The app's questions and reports, asked through Dialogs.prompter, and when the questions it asks on its own come up.
+/// @witness PrompterTests.testTheAppAsksThroughTheDebugAnswersInFrontOfTheScreen
+/// @witness PrompterTests.testATestRunNeverShowsAQuestion
 enum Dialogs {
-    /// What asks: the debug answers in front of the alerts and panels on screen.
     static var prompter: any Prompter = defaultPrompter
 
-    /// The debug answers in front of the alerts and panels on screen, or in a test run (PHANTOM_ARCHIVER_DEBUG_UNSEEN)
-    /// in front of UnansweredPrompter, so that no test can leave a real alert waiting.
     static var defaultPrompter: any Prompter {
         DebugPrompter(base: UnseenWindows.isOn ? UnansweredPrompter() : AppKitPrompter())
     }
 
     static func activate() { NSApp.activate(ignoringOtherApps: true) }
 
-    /// Whether something already waits for the user: a modal window (a password question, the Create Archive dialog,
-    /// an alert), a sheet, or an operation, its progress window up or not yet.
+    /// @witness LaunchQuestionsTests.testASheetIsWaitedFor
+    /// @witness LaunchQuestionsTests.testAModalWindowIsWaitedFor
+    /// @witness LaunchQuestionsTests.testAnOperationIsWaitedFor
     static var isBusy: Bool {
         NSApp.modalWindow != nil || OperationCenter.running > 0 || NSApp.windows.contains { $0.isVisible && $0.attachedSheet != nil }
     }
 
-    /// Blocks waiting in whenIdle.
     private(set) static var waiting = 0
 
-    /// Runs `block` once nothing waits for the user (isBusy), looking again every 1.5 s. The questions the app asks on
-    /// its own as it starts, the file associations and the update alert, wait here instead of coming up over another
-    /// one.
+    /// @witness LaunchQuestionsTests.testNothingUpRunsAtOnce
+    /// @witness LaunchQuestionsTests.testTheAssociationsQuestionWaitsForAnOpenSheet
+    /// @witness LaunchQuestionsTests.testTheUpdateAlertWaitsForAnOpenSheet
     static func whenIdle(_ block: @escaping () -> Void) {
         guard isBusy else { block(); return }
         waiting += 1
@@ -39,7 +37,7 @@ enum Dialogs {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: check)
     }
 
-    /// Opens a page in the browser; with PHANTOM_ARCHIVER_DEBUG_CONFIRM its address goes to stdout instead.
+    /// @witness DebugAnswersTests.testAPageIsPrintedInsteadOfOpened
     static func openInBrowser(_ page: URL) {
         prompter.openInBrowser(page)
     }
@@ -62,12 +60,13 @@ enum Dialogs {
         prompter.report(Report(kind: .info, title: title, detail: detail))
     }
 
-    /// Shows a question and returns the answer; with PHANTOM_ARCHIVER_DEBUG_CONFIRM the question goes to stdout and
-    /// DebugPrompter answers it by its topic.
+    /// @witness PrompterTests.testTheQuestionsAreAnsweredAndShownInOnePlace
     static func ask(_ question: Question) -> Answer {
         prompter.ask(question)
     }
 
+    /// @witness PrompterTests.testAConfirmationIsAQuestionWithItsButtons
+    /// @witness DebugAnswersTests.testAConfirmationIsAnsweredYesUnprinted
     static func confirm(_ title: String, _ detail: String, okTitle: String = loc.t("ok")) -> Bool {
         var question = Question(topic: .confirmation)
         question.title = title
@@ -77,7 +76,9 @@ enum Dialogs {
         return prompter.ask(question).button == 0
     }
 
-    /// The files or folder chosen in an open or save panel; none when it is cancelled.
+    /// @witness PrompterTests.testThePanelsAreValues
+    /// @witness DebugAnswersTests.testThePanelsTakeTheDebugAnswers
+    /// @witness DebugAnswersTests.testAPanelTakesThePathItIsGiven
     static func choose(_ panel: Panel) -> [URL] {
         prompter.choose(panel)
     }

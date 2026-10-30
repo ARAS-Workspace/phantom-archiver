@@ -1,9 +1,8 @@
 import AppKit
 
-/// Menus as data: each item's title in the current language, what it runs and its key equivalent. Built from `loc`
-/// alone, so both languages are tested without NSApp; `MenuSpec.menu(_:_:appTarget:recent:)` and MenuBar render it.
+/// @witness MenuSpecTests
+/// @witness MenuBarTests.testRenderingSendsTheAppsCommandsToTheirTargetAndTheWindowsUpTheChain
 struct MenuSpec: Equatable {
-    /// A key equivalent: the key, and the modifiers held with it.
     struct Shortcut: Equatable {
         let key: String
         let modifiers: NSEvent.ModifierFlags
@@ -14,17 +13,13 @@ struct MenuSpec: Equatable {
         }
     }
 
-    /// What an item runs: one of the app's commands, or an action AppKit's own responders answer.
     enum Action: Equatable {
         case command(Command)
         case standard(Selector)
     }
 
-    /// The submenus that fill themselves.
     enum Submenu: Equatable {
-        /// File > Open Recent, filled from the recent documents each time it opens.
         case openRecent
-        /// The app menu's Services, which AppKit fills with the system's services.
         case services
     }
 
@@ -34,7 +29,6 @@ struct MenuSpec: Equatable {
         case separator
     }
 
-    /// The menus NSApp is told about: the Window menu lists the open windows, the Help menu gets the search field.
     enum Role: Equatable {
         case windows, help
     }
@@ -55,8 +49,6 @@ struct MenuSpec: Equatable {
         .action(.standard(action), title: title, shortcut: shortcut)
     }
 
-    /// The menu for `items`: the app's commands go to `appTarget`, the window's up the responder chain, AppKit's
-    /// actions to AppKit's responders. A Services submenu is `services` when it is given, and a new one otherwise.
     static func menu(_ title: String, _ items: [Item], appTarget: CommandResponder?, recent: NSMenuDelegate?,
                      services: NSMenu? = nil) -> NSMenu {
         let menu = NSMenu(title: title)

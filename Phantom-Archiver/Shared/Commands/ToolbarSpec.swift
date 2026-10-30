@@ -1,9 +1,7 @@
 import AppKit
 
-/// A window's toolbar as data, as MenuSpec is the menus': each button runs a Command, a button with a menu runs one of
-/// its own and holds others, and the search field hands what it holds to the window's model. Labels, tips and the
-/// placeholder are keys, read when the toolbar is built and again when the language changes. AppKit builds it: a button
-/// with a menu is an NSMenuToolbarItem, which VoiceOver names and a test can press, unlike SwiftUI's.
+/// @witness HostWindowToolbarTests.testTheItemsAreBuiltFromTheSpec
+/// @witness HostWindowToolbarTests.testTheButtonsAndMenuItemsRunTheirCommands
 struct ToolbarSpec {
     enum Item {
         case command(Command, symbol: String, label: String, tip: String)
@@ -12,14 +10,11 @@ struct ToolbarSpec {
         case flexibleSpace
     }
 
-    /// The toolbar's identifier
     let name: String
-    /// Where the toolbar stands: beside the title (.unified) or under it (.expanded)
     let style: NSWindow.ToolbarStyle
     let items: [Item]
 }
 
-/// A sender that carries the command it runs, as a menu item does in its represented object.
 protocol CommandCarrying {
     var command: Command? { get }
 }
@@ -30,8 +25,7 @@ final class CommandToolbarItem: NSToolbarItem, CommandCarrying {
 
 final class CommandMenuToolbarItem: NSMenuToolbarItem, CommandCarrying {
     var command: Command?
-    /// Whether the window allows the item's command: AppKit leaves a button with a menu enabled whatever its window
-    /// answers, so it asks itself when AppKit validates it.
+    /// @witness HostWindowToolbarTests.testTheButtonWithAMenuIsEnabledAsTheModelAllows
     var validator: ((NSToolbarItem) -> Bool)?
 
     override func validate() {
@@ -40,7 +34,9 @@ final class CommandMenuToolbarItem: NSMenuToolbarItem, CommandCarrying {
     }
 }
 
-/// Builds and relabels the toolbar a ToolbarSpec describes, for a window whose controller runs the commands.
+/// @witness HostWindowToolbarTests
+/// @witness HostWindowToolbarTests.testTheButtonWithAMenuIsNamedForVoiceOver
+/// @witness HostWindowToolbarTests.testTheSearchFieldReachesTheModel
 @MainActor
 final class ToolbarBuilder: NSObject, NSToolbarDelegate {
     private let spec: ToolbarSpec
@@ -56,7 +52,6 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
         self.validate = validate
     }
 
-    /// The toolbar, as it is: not customizable, so nothing about it is saved.
     func toolbar() -> NSToolbar {
         let toolbar = NSToolbar(identifier: spec.name)
         toolbar.delegate = self
@@ -121,7 +116,7 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
         search(sender.stringValue)
     }
 
-    /// Writes every item's texts again in the manager's language.
+    /// @witness HostWindowToolbarTests.testTheTextsFollowTheLanguage
     func relabel(_ toolbar: NSToolbar) {
         for item in toolbar.items {
             guard let index = spec.items.indices.first(where: { identifier($0) == item.itemIdentifier }) else { continue }
@@ -138,7 +133,6 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
         case let .menu(_, _, label, tip, entries):
             item.label = loc.t(label)
             item.toolTip = loc.t(tip)
-            // Without it VoiceOver names the button by its symbol: "Arrow Down Circle"
             item.image?.accessibilityDescription = loc.t(label)
             for (menuItem, entry) in zip((item as? NSMenuToolbarItem)?.menu.items ?? [], entries) { menuItem.title = loc.t(entry.title) }
         case let .search(label, placeholder):

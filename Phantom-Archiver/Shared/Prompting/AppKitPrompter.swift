@@ -1,10 +1,8 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// The questions as the user sees them: each in the app's question window, run modally over the app brought to the
-/// front, and the system's panels and browser.
+/// @witness AppKitPrompterTests
 struct AppKitPrompter: Prompter {
-    /// Where Copy Details puts an error's output: the general pasteboard; tests keep it.
     var copy: (String) -> Void = { text in
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
@@ -31,7 +29,6 @@ struct AppKitPrompter: Prompter {
         }
     }
 
-    /// An error, with its whole output beneath and Copy Details when there is more to it than the message.
     private func error(_ title: String, _ detail: String, details: String?) {
         let message = detail.isEmpty ? loc.t("unknown_error") : detail
         let full = (details ?? "").replacingOccurrences(of: "\u{8}", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -89,7 +86,6 @@ struct AppKitPrompter: Prompter {
         return (panel as? NSOpenPanel)?.urls ?? panel.url.map { [$0] } ?? []
     }
 
-    /// An open panel with what it may choose: files, folders, more than one, and the archives the app opens.
     private func openPanel(_ request: Panel) -> NSOpenPanel {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = request.folders
