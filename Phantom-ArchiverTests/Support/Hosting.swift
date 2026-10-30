@@ -140,7 +140,8 @@ enum Hosting {
 
     /// What the control `label` names shows: "0" or "1" for a checkbox, the choice for a menu picker.
     static func value(_ label: String, in window: NSWindow) -> String? {
-        control(label, in: window).flatMap(value(of:))
+        guard let found = control(label, in: window) else { return nil }
+        return value(of: found) ?? (found as? NSControl)?.cell.flatMap { value(of: $0) }
     }
 
     /// Every static text `window`'s content reads out, once wakeAccessibility has built the tree.
@@ -157,6 +158,12 @@ enum Hosting {
     }
 
     // MARK: AppKit controls
+
+    /// Chooses the item at `index` in `list` as the mouse does: the item is selected and the list sends its action.
+    static func choose(_ index: Int, in list: NSPopUpButton) {
+        list.selectItem(at: index)
+        list.sendAction(list.action, to: list.target)
+    }
 
     /// Types `text` into `field` as the keyboard does: the field takes the text and its delegate hears of the change.
     static func type(_ text: String, into field: NSTextField) {

@@ -109,7 +109,7 @@ final class ArchiveWindowTests: XCTestCase {
         let before = names(target)
         var asked: String?
         Hosting.whileModal({ window in
-            asked = HostWindow.registered.compactMap { $0 as? Hosted<CompressFormModel, CompressFormView> }.first?.model.path
+            asked = HostWindow.registered.compactMap { $0 as? HostedAppKit<CompressFormModel> }.first?.model.path
             Hosting.press(.escape, in: window)
         }, run: { drop([URL(fileURLWithPath: extra), workspace.url("note.txt")], onto: target) })
         XCTAssertEqual(asked.map { ($0 as NSString).lastPathComponent.hasPrefix("note.") }, true, asked ?? "no Create Archive")

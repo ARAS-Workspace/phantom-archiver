@@ -4,9 +4,9 @@ import XCTest
 
 /// Create Archive's window, run modally and unseen: Return creates with the choices made, which are remembered in a
 /// store of the class's own; without a path it beeps and stays, with passwords that differ it asks and stays; Esc and
-/// the close button cancel; its fields and checkboxes write to the model, what the format does not take is shut, the
-/// lists show the model's choices, and Browse… asks for a save panel. SwiftUI's own controls are pressed and read
-/// through accessibility (Hosting.wakeAccessibility).
+/// the close button cancel; its fields, checkboxes and lists write to the model, what the format does not take is shut,
+/// the lists show the model's choices, and Browse… asks for a save panel. Its AppKit controls are pressed and read
+/// through accessibility, as VoiceOver reads them, and its lists chosen in as the mouse chooses.
 @MainActor
 final class CompressWindowTests: XCTestCase {
     private let suiteName = "Phantom-ArchiverTests-CompressWindowTests"
@@ -117,7 +117,7 @@ final class CompressWindowTests: XCTestCase {
         for app in [LocalizationManager.Language.en, .tr] {
             loc.current = app
             let tar = PreviewFixtures.form("/a/x.tar", .tar, rar: false)
-            drawn.append(try Hosting.image(CompressFormView(model: tar).environment(turkish)))
+            drawn.append(try Hosting.image(of: CompressFormController(model: tar, localization: turkish).view))
         }
         assertSameImage(drawn[0], drawn[1], "the form read the app's language")
     }
@@ -141,14 +141,12 @@ final class CompressWindowTests: XCTestCase {
 
     // MARK: Controls
 
-    /// A form window up and unseen, its accessibility tree woken, so that SwiftUI's own controls can be pressed.
-    private func shown(_ model: CompressFormModel) throws -> (Hosted<CompressFormModel, CompressFormView>, NSWindow) {
+    /// A form window up and unseen.
+    private func shown(_ model: CompressFormModel) throws -> (HostedAppKit<CompressFormModel>, NSWindow) {
         let host = CompressWindow.make(model)
         host.present(.window)
         Hosting.spin(0.2)
-        let window = try XCTUnwrap(host.window)
-        XCTAssertTrue(Hosting.wakeAccessibility(of: window), "SwiftUI built no accessibility tree")
-        return (host, window)
+        return (host, try XCTUnwrap(host.window))
     }
 
     /// The text fields write to the model as they are typed in: the path, the passwords and the split size.
@@ -156,6 +154,7 @@ final class CompressWindowTests: XCTestCase {
         let model = model()
         let (host, window) = try shown(model)
         defer { host.dismiss() }
+        XCTAssertTrue(Hosting.texts(in: window).contains(loc.t("compress_item_count", 2)), "the items are not counted")
         let fields = textFields(in: try XCTUnwrap(window.contentView))
         XCTAssertEqual(fields.count, 4, "the path, the password twice and the split size")
         for (field, text) in zip(fields, ["/b/y.zip", "one", "two", "100m"]) {
@@ -180,6 +179,20 @@ final class CompressWindowTests: XCTestCase {
         XCTAssertEqual(model.path, "/a/x.sfx")
         XCTAssertTrue(Hosting.press(loc.t("compress_sfx"), in: window))
         XCTAssertEqual(model.path, "/a/x.rar")
+    }
+
+    /// The fields and boxes show what the model holds when the window comes up.
+    func testTheFieldsAndBoxesShowTheModel() throws {
+        let model = model("/a/x.rar", .rar5)
+        model.password = "secret"
+        model.volumeSize = "100m"
+        model.solid = true
+        model.deleteAfter = true
+        let (host, window) = try shown(model)
+        defer { host.dismiss() }
+        XCTAssertEqual(textFields(in: try XCTUnwrap(window.contentView)).map(\.stringValue), ["/a/x.rar", "secret", "", "100m"])
+        let boxes = ["compress_solid", "compress_recovery_record", "compress_delete_sources"]
+        XCTAssertEqual(boxes.map { Hosting.value(loc.t($0), in: window) }, ["1", "0", "1"])
     }
 
     /// Browse… asks for a save panel that starts in the archive's folder with its name; cancelled, it leaves the path
@@ -212,8 +225,7 @@ final class CompressWindowTests: XCTestCase {
         }
     }
 
-    /// The format and level lists show the model's choices, and follow them. Choosing in a list is beyond a test:
-    /// pressing one opens its menu.
+    /// The format and level lists show the model's choices, and follow them.
     func testTheListsShowTheModelsChoices() throws {
         let model = model()
         let (host, window) = try shown(model)
@@ -228,9 +240,32 @@ final class CompressWindowTests: XCTestCase {
         XCTAssertEqual(Hosting.value(level, in: window), loc.t("level_best"))
     }
 
-    /// The window's text fields, top to bottom.
+    /// What is chosen in the format and level lists reaches the model, the archive's name following the format.
+    func testChoosingInTheListsWritesToTheModel() throws {
+        let model = model()
+        let (host, window) = try shown(model)
+        defer { host.dismiss() }
+        let lists = popUps(in: try XCTUnwrap(window.contentView))
+        XCTAssertEqual(lists.count, 2, "the format and the level")
+        Hosting.choose(try XCTUnwrap(ArchiveFormat.allCases.firstIndex(of: .sevenZip)), in: lists[0])
+        Hosting.choose(5, in: lists[1])
+        XCTAssertEqual(model.format, .sevenZip)
+        XCTAssertEqual(model.level, 5)
+        XCTAssertEqual(model.path, "/a/x.7z")
+        XCTAssertTrue(Hosting.eventually { self.textFields(in: window.contentView ?? NSView()).first?.stringValue == "/a/x.7z" },
+                      "the path field kept the old name")
+        XCTAssertTrue(Hosting.texts(in: window).contains(model.hint(loc)), "the hint is not the format's")
+    }
+
+    /// The window's lists, top to bottom.
+    private func popUps(in view: NSView) -> [NSPopUpButton] {
+        let own = (view as? NSPopUpButton).map { [$0] } ?? []
+        return own + view.subviews.flatMap(popUps).sorted { $0.convert(NSPoint.zero, to: nil).y > $1.convert(NSPoint.zero, to: nil).y }
+    }
+
+    /// The window's text fields that take typing, top to bottom.
     private func textFields(in view: NSView) -> [NSTextField] {
-        let own = (view as? NSTextField).map { [$0] } ?? []
+        let own = (view as? NSTextField).flatMap { $0.isEditable ? [$0] : nil } ?? []
         return own + view.subviews.flatMap(textFields).sorted { $0.convert(NSPoint.zero, to: nil).y > $1.convert(NSPoint.zero, to: nil).y }
     }
 

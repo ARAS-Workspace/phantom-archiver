@@ -61,11 +61,16 @@ final class ModelViewControllerTests: XCTestCase {
         XCTAssertFalse(host.model.on)
     }
 
+    /// The window fits its content, and follows it as the content grows.
     func testTheWindowFitsItsContent() throws {
         let host = host()
         defer { host.close() }
         let content = try sample(host)
         let window = try XCTUnwrap(host.window)
+        XCTAssertEqual(window.contentLayoutRect.size, content.view.fittingSize)
+        let width = window.contentLayoutRect.width
+        host.model.text = String(repeating: "wide ", count: 40)
+        XCTAssertTrue(Hosting.eventually { window.contentLayoutRect.width > width }, "the window kept its width")
         XCTAssertEqual(window.contentLayoutRect.size, content.view.fittingSize)
     }
 

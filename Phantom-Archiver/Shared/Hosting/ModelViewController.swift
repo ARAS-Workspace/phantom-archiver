@@ -19,10 +19,21 @@ class ModelViewController: NSViewController {
     func render() {}
 
     override func loadView() {
-        let content = build()
-        view = content
+        view = build()
         follow()
-        content.frame.size = content.fittingSize
+    }
+
+    /// @witness PreviewCatalogTests.testEveryEntryDrawsInBothLanguagesAndSchemesAndFollowsASwitch
+    func retitle(_ list: NSPopUpButton, _ titles: [String]) {
+        for (index, title) in titles.enumerated() { list.item(at: index)?.title = title }
+        list.invalidateIntrinsicContentSize()
+    }
+
+    /// @witness ModelViewControllerTests.testTheWindowFitsItsContent
+    func fit() {
+        let size = view.fittingSize
+        guard view.frame.size != size else { return }
+        if let window = view.window, window.contentViewController === self { window.setContentSize(size) } else { view.frame.size = size }
     }
 
     /// @witness ModelViewControllerTests.testTheContentFollowsTheModelAndTheLanguage
@@ -30,6 +41,7 @@ class ModelViewController: NSViewController {
         withObservationTracking { render() } onChange: { [weak self] in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.follow() } }
         }
+        fit()
     }
 }
 

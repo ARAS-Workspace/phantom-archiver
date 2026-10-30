@@ -5,9 +5,9 @@ import AppKit
 /// @witness CompressWindowTests.testTheWindowIsTitledInTheAppsLanguage
 @MainActor
 enum CompressWindow {
-    static func make(_ model: CompressFormModel) -> Hosted<CompressFormModel, CompressFormView> {
-        Hosted(model: model, spec: WindowSpec(chrome: .appKit(title: { loc in loc.t("compress_title") }))) {
-            CompressFormView(model: $0)
+    static func make(_ model: CompressFormModel) -> HostedAppKit<CompressFormModel> {
+        HostedAppKit(model: model, spec: WindowSpec(chrome: .appKit(title: { loc in loc.t("compress_title") }))) {
+            CompressFormController(model: $0, localization: $1)
         }
     }
 
