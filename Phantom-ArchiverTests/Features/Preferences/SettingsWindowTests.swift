@@ -3,9 +3,9 @@ import XCTest
 @testable import PhantomArchiver
 
 /// The Settings window, unseen, on a store, a language manager and a RAR tool of the class's own: its checkboxes save
-/// as they are pressed, the radio buttons switch the language, the RAR tool's button installs and removes, File
-/// Associations… is shown, the lists show the settings, and one window comes forward when it is shown again. SwiftUI's
-/// own controls are pressed and read through accessibility (Hosting.wakeAccessibility).
+/// as they are pressed, the RAR tool's button installs and removes, File Associations… is shown, the lists show the
+/// settings and save what is chosen in them, and one window comes forward when it is shown again. Its AppKit controls
+/// are pressed and read through accessibility, as VoiceOver reads them, and its lists chosen in as the mouse chooses.
 @MainActor
 final class SettingsWindowTests: XCTestCase {
     private let suiteName = "Phantom-ArchiverTests-SettingsWindowTests"
@@ -40,14 +40,12 @@ final class SettingsWindowTests: XCTestCase {
         return SettingsModel(store: store, tool: tool, showAssociations: { [unowned self] in associations += 1 })
     }
 
-    /// A Settings window up and unseen, its accessibility tree woken.
-    private func shown(_ model: SettingsModel) throws -> (Hosted<SettingsModel, SettingsView>, NSWindow) {
+    /// A Settings window up and unseen.
+    private func shown(_ model: SettingsModel) throws -> (HostedAppKit<SettingsModel>, NSWindow) {
         let host = SettingsWindow.make(model, localization: manager)
         host.present(.window)
         Hosting.spin(0.2)
-        let window = try XCTUnwrap(host.window)
-        XCTAssertTrue(Hosting.wakeAccessibility(of: window), "SwiftUI built no accessibility tree")
-        return (host, window)
+        return (host, try XCTUnwrap(host.window))
     }
 
     private func t(_ key: String) -> String { manager.t(key) }
@@ -63,20 +61,19 @@ final class SettingsWindowTests: XCTestCase {
                        [true, true, false, false, false])
     }
 
-    /// A radio button switches the language of the manager the window is drawn with; the app's stays as it was.
-    func testTheRadioButtonsSwitchTheLanguage() throws {
+    /// The window follows a switch of the language it is drawn in, its title and its form; the app's stays as it was.
+    func testTheWindowFollowsItsLanguage() throws {
         let app = loc.current
         let (host, window) = try shown(model())
         defer { host.dismiss() }
-        let turkish = LocalizationManager.Language.tr
-        XCTAssertEqual(Hosting.value("\(turkish.flag) \(turkish.displayName)", in: window), "0")
-        XCTAssertTrue(Hosting.press("\(turkish.flag) \(turkish.displayName)", in: window))
-        XCTAssertEqual(manager.current, .tr)
+        manager.current = .tr
         XCTAssertEqual(loc.current, app)
-        XCTAssertEqual(Hosting.value("\(turkish.flag) \(turkish.displayName)", in: window), "1")
-        Hosting.spin(0.1)
-        XCTAssertEqual(window.title, manager.t("prefs_title"), "the title kept its language")
-        XCTAssertNotNil(Hosting.control(manager.t("compress_solid"), in: window), "the form kept its language")
+        XCTAssertTrue(Hosting.eventually { window.title == self.manager.t("prefs_title") }, "the title kept its language")
+        XCTAssertTrue(Hosting.eventually { Hosting.control(self.manager.t("compress_solid"), in: window) != nil },
+                      "the form kept its language")
+        for language in LocalizationManager.Language.allCases {
+            XCTAssertNil(Hosting.control("\(language.flag) \(language.displayName)", in: window), "the form still chooses the language")
+        }
     }
 
     /// Without a tool the button installs one; installed, the row names its version and the button removes it.
@@ -106,7 +103,8 @@ final class SettingsWindowTests: XCTestCase {
         var drawn: [NSBitmapImageRep] = []
         for app in [LocalizationManager.Language.en, .tr] {
             loc.current = app
-            drawn.append(try Hosting.image(SettingsView(model: PreviewFixtures.settings(rarVersion: nil)).environment(turkish)))
+            let form = SettingsController(model: PreviewFixtures.settings(rarVersion: nil), localization: turkish)
+            drawn.append(try Hosting.image(of: form.view))
         }
         assertSameImage(drawn[0], drawn[1], "the form read the app's language")
     }
@@ -118,14 +116,17 @@ final class SettingsWindowTests: XCTestCase {
         XCTAssertEqual(associations, 1)
     }
 
-    /// The format and level lists show the settings, RAR's name saying when it needs the tool. Choosing in a list is
-    /// beyond a test: pressing one opens its menu.
+    /// The format and level lists show the settings, RAR's name saying when it needs the tool.
     func testTheListsShowTheSettings() throws {
         store.defaultFormat = .rar5
         store.defaultLevel = 5
         let model = model()
         let (host, window) = try shown(model)
         defer { host.dismiss() }
+        let texts = Hosting.texts(in: window)
+        for key in ["prefs_section_quick_compress", "prefs_section_behaviour", "prefs_label_rar_tool", "prefs_label_files"] {
+            XCTAssertTrue(texts.contains(t(key)), key)
+        }
         XCTAssertEqual(Hosting.value(t("compress_label_format"), in: window), t("format_rar5"))
         XCTAssertEqual(Hosting.value(t("compress_label_level"), in: window), t("level_best"))
         model.defaultFormat = .sevenZip
@@ -133,6 +134,24 @@ final class SettingsWindowTests: XCTestCase {
         Hosting.spin(0.1)
         XCTAssertEqual(Hosting.value(t("compress_label_format"), in: window), "7z")
         XCTAssertEqual(Hosting.value(t("compress_label_level"), in: window), t("level_store"))
+    }
+
+    /// What is chosen in the format and level lists is saved.
+    func testChoosingInTheListsSaves() throws {
+        let (host, window) = try shown(model())
+        defer { host.dismiss() }
+        let lists = popUps(in: try XCTUnwrap(window.contentView))
+        XCTAssertEqual(lists.count, 2, "the format and the level")
+        Hosting.choose(try XCTUnwrap(ArchiveFormat.allCases.firstIndex(of: .sevenZip)), in: lists[0])
+        Hosting.choose(1, in: lists[1])
+        XCTAssertEqual(store.defaultFormat, .sevenZip)
+        XCTAssertEqual(store.defaultLevel, 1)
+    }
+
+    /// The window's lists, top to bottom.
+    private func popUps(in view: NSView) -> [NSPopUpButton] {
+        let own = (view as? NSPopUpButton).map { [$0] } ?? []
+        return own + view.subviews.flatMap(popUps).sorted { $0.convert(NSPoint.zero, to: nil).y > $1.convert(NSPoint.zero, to: nil).y }
     }
 
     /// Shown again, the one Settings window comes forward and reads what changed meanwhile. It is the app's, on the

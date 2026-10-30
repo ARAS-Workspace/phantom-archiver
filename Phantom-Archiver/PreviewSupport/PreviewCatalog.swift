@@ -95,8 +95,8 @@ extension PreviewCatalog {
     ]
 
     static let settings: [PreviewEntry] = [
-        PreviewEntry("Settings") { SettingsView(model: PreviewFixtures.settings(rarVersion: "7.23")) },
-        PreviewEntry("Settings without the RAR tool") { SettingsView(model: PreviewFixtures.settings(rarVersion: nil)) },
+        PreviewEntry("Settings") { settings(PreviewFixtures.settings(rarVersion: "7.23")) },
+        PreviewEntry("Settings without the RAR tool") { settings(PreviewFixtures.settings(rarVersion: nil)) },
     ]
 
     static let prompts: [PreviewEntry] = [
@@ -121,6 +121,10 @@ extension PreviewCatalog {
             ArchiveWindowView(archive: PreviewArchives.window(showingInfo: true))
         },
     ]
+
+    private static func settings(_ model: SettingsModel) -> some View {
+        AppKitPreview { SettingsController(model: model, localization: $0) }
+    }
 
     private static func compressForm(_ model: CompressFormModel) -> some View {
         AppKitPreview { CompressFormController(model: model, localization: $0) }

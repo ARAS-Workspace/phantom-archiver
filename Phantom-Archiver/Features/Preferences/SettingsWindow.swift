@@ -2,11 +2,11 @@ import AppKit
 
 @MainActor
 enum SettingsWindow {
-    private(set) static var shown: Hosted<SettingsModel, SettingsView>?
+    private(set) static var shown: HostedAppKit<SettingsModel>?
 
-    static func make(_ model: SettingsModel, localization: LocalizationManager = loc) -> Hosted<SettingsModel, SettingsView> {
-        Hosted(model: model, spec: WindowSpec(chrome: .appKit(title: { loc in loc.t("prefs_title") })), localization: localization) {
-            SettingsView(model: $0)
+    static func make(_ model: SettingsModel, localization: LocalizationManager = loc) -> HostedAppKit<SettingsModel> {
+        HostedAppKit(model: model, spec: WindowSpec(chrome: .appKit(title: { loc in loc.t("prefs_title") })), localization: localization) {
+            SettingsController(model: $0, localization: $1)
         }
     }
 
