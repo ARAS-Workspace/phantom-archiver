@@ -142,6 +142,14 @@ final class ArchiveWindowViewTests: XCTestCase {
         (element as? NSObject)?.value(forKey: "accessibilityValue").map { "\($0)" } ?? ""
     }
 
+    /// The path bar's icons, left to right: the image views outside the list.
+    private func pathIcons(_ archive: ArchiveWindow) throws -> [NSImageView] {
+        func views(_ view: NSView) -> [NSImageView] { ((view as? NSImageView).map { [$0] } ?? []) + view.subviews.flatMap(views) }
+        let content = try XCTUnwrap(archive.window?.contentView)
+        return views(content).filter { !$0.isDescendant(of: archive.list.view) && $0.image != nil }
+            .sorted { $0.convert(NSPoint.zero, to: nil).x < $1.convert(NSPoint.zero, to: nil).x }
+    }
+
     /// Selects the row of the list that shows `name`.
     private func select(_ name: String, in archive: ArchiveWindow) throws {
         let outline = archive.list.outline
@@ -209,6 +217,11 @@ final class ArchiveWindowViewTests: XCTestCase {
         archive.enter(try XCTUnwrap(archive.model.node(at: "sub")))
         try select("b.bin", in: archive)
         XCTAssertTrue(Hosting.eventually { self.path(archive) == [name, "sub", "b.bin (text)"] }, "\(path(archive))")
+        let icons = try pathIcons(archive)
+        XCTAssertEqual(icons.map(\.contentTintColor), [TypeIcon.kind(named: name).color, nil, TypeIcon.kind(named: "b.bin").color],
+                       "the path's icons are not the list's")
+        XCTAssertTrue(icons.first?.image === TypeIcon.icon(named: name).image)
+        XCTAssertFalse(try XCTUnwrap(icons[1].image).isTemplate, "a folder got a symbol")
         XCTAssertEqual(pathElements(archive).first?.accessibilityPerformPress?(), true)
         XCTAssertTrue(Hosting.eventually { archive.model.folder.path == "" }, "the top was not gone to")
         XCTAssertEqual(archive.model.back, ["", "sub"])

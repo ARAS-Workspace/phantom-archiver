@@ -1,6 +1,5 @@
 import AppKit
 import Quartz
-import UniformTypeIdentifiers
 
 /// @witness ArchiveWindowBrowsingTests
 /// @witness ArchiveWindowViewTests.testTheListFollowsTheWindowsLanguage
@@ -176,7 +175,7 @@ extension ArchiveOutlineController: NSOutlineViewDataSource, NSOutlineViewDelega
         switch id {
         case Self.nameCol:
             cell.textField?.stringValue = model.filtered != nil ? node.path : node.name
-            cell.imageView?.image = Self.icon(for: node)
+            (cell as? NameCell)?.show(TypeIcon.icon(for: node))
         case Self.sizeCol:
             cell.textField?.stringValue = Fmt.size(node.totalSize)
         case Self.packedCol:
@@ -195,7 +194,7 @@ extension ArchiveOutlineController: NSOutlineViewDataSource, NSOutlineViewDelega
     }
 
     private static func makeCell(for id: NSUserInterfaceItemIdentifier) -> NSTableCellView {
-        let newCell = NSTableCellView()
+        let newCell = id == Self.nameCol ? NameCell() : NSTableCellView()
         newCell.identifier = id
         let tf = NSTextField(labelWithString: "")
         tf.translatesAutoresizingMaskIntoConstraints = false
@@ -226,25 +225,6 @@ extension ArchiveOutlineController: NSOutlineViewDataSource, NSOutlineViewDelega
             tf.centerYAnchor.constraint(equalTo: newCell.centerYAnchor),
         ])
         return newCell
-    }
-
-    private static var iconCache: [String: NSImage] = [:]
-
-    static func icon(for node: Node) -> NSImage {
-        node.isDir ? NSWorkspace.shared.icon(for: .folder) : icon(named: node.name)
-    }
-
-    static func icon(named name: String) -> NSImage {
-        let ext = (name as NSString).pathExtension.lowercased()
-        if let cached = iconCache[ext] { return cached }
-        let img: NSImage
-        if let utType = UTType(filenameExtension: ext) {
-            img = NSWorkspace.shared.icon(for: utType)
-        } else {
-            img = NSWorkspace.shared.icon(for: .data)
-        }
-        iconCache[ext] = img
-        return img
     }
 
     func outlineViewSelectionDidChange(_ notification: Notification) {

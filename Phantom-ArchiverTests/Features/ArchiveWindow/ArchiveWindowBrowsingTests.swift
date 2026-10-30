@@ -113,6 +113,29 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         outline.selectRowIndexes(IndexSet(rows), byExtendingSelection: false)
     }
 
+    /// The name column shows a folder's system icon and a file's family symbol in its colour, white like the text on a
+    /// row selected in the key window, and in its colour again once the row is not.
+    func testTheListShowsEachTypesSymbolWhiteOnASelection() throws {
+        let controller = try opened(try browsingArchive())
+        let outline = controller.list.outline
+        func cell(_ path: String) throws -> NameCell {
+            let row = try XCTUnwrap((0..<outline.numberOfRows).first { (outline.item(atRow: $0) as? Node)?.path == path }, path)
+            return try XCTUnwrap(outline.view(atColumn: 0, row: row, makeIfNecessary: true) as? NameCell, path)
+        }
+        let folder = try cell("a-folder")
+        XCTAssertFalse(try XCTUnwrap(folder.imageView?.image).isTemplate, "a folder got a symbol")
+        XCTAssertNil(folder.imageView?.contentTintColor)
+        let text = try cell("small.txt")
+        XCTAssertTrue(text.imageView?.image === TypeIcon.icon(named: "small.txt").image)
+        XCTAssertEqual(text.imageView?.contentTintColor, TypeIcon.kind(named: "small.txt").color)
+        let archive = try cell("Big.bin")
+        XCTAssertEqual(archive.imageView?.contentTintColor, TypeIcon.kind(named: "Big.bin").color)
+        text.backgroundStyle = .emphasized
+        XCTAssertNil(text.imageView?.contentTintColor, "the symbol kept its colour on a selection")
+        text.backgroundStyle = .normal
+        XCTAssertEqual(text.imageView?.contentTintColor, TypeIcon.kind(named: "small.txt").color)
+    }
+
     /// Open goes into the one folder selected and the list shows what it holds; the enclosing folder, back and forward
     /// return with the folder left selected.
     func testOpenGoesIntoAFolderAndBackComesOut() throws {

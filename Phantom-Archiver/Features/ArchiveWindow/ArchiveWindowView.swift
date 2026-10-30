@@ -97,7 +97,7 @@ private struct ArchivePathBar: View {
         let label = Label {
             Text(name).lineLimit(1).truncationMode(.middle)
         } icon: {
-            PathIcon(image: top ? ArchiveOutlineController.icon(named: name) : ArchiveOutlineController.icon(for: node))
+            PathIcon(icon: top ? TypeIcon.icon(named: name) : TypeIcon.icon(for: node))
         }
         .font(.system(size: 11))
         .help(top ? archive.model.archivePath ?? name : node.path)
@@ -111,9 +111,13 @@ private struct ArchivePathBar: View {
 }
 
 private struct PathIcon: NSViewRepresentable {
-    let image: NSImage
+    let icon: (image: NSImage, tint: NSColor?)
 
-    func makeNSView(context: Context) -> NSImageView { NSImageView(image: image) }
+    func makeNSView(context: Context) -> NSImageView {
+        let view = NSImageView(image: icon.image)
+        view.contentTintColor = icon.tint
+        return view
+    }
 
     func updateNSView(_ view: NSImageView, context: Context) {}
 
