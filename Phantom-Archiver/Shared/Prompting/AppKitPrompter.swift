@@ -102,7 +102,7 @@ struct AppKitPrompter: Prompter {
         return panel
     }
 
-    func openInBrowser(_ page: URL) {
-        NSWorkspace.shared.open(page)
+    func open(_ url: URL) {
+        NSWorkspace.shared.open(url)
     }
 }

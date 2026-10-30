@@ -21,7 +21,7 @@ extension AppDelegate {
         }
     }
 
-    @objc func openHelp(_ sender: Any?) { Dialogs.openInBrowser(Self.helpPage(.readme, language: loc.current)) }
+    @objc func openHelp(_ sender: Any?) { Dialogs.open(Self.helpPage(.readme, language: loc.current)) }
 
-    @objc func openReleaseNotes(_ sender: Any?) { Dialogs.openInBrowser(Self.helpPage(.changelog, language: loc.current)) }
+    @objc func openReleaseNotes(_ sender: Any?) { Dialogs.open(Self.helpPage(.changelog, language: loc.current)) }
 }

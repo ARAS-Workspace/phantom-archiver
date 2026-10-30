@@ -46,8 +46,8 @@ enum Dialogs {
     }
 
     /// @witness DebugAnswersTests.testAPageIsPrintedInsteadOfOpened
-    static func openInBrowser(_ page: URL) {
-        prompter.openInBrowser(page)
+    static func open(_ url: URL) {
+        prompter.open(url)
     }
 
     static func askPassword(archiveName: String, wrong: Bool = false) -> String? {

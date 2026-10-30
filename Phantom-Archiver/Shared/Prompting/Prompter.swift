@@ -7,5 +7,5 @@ protocol Prompter {
     func askPassword(archiveName: String, wrong: Bool) -> String?
     func askOverwrite(existing: [String], dest: String) -> Dialogs.OverwriteMode
     func choose(_ panel: Panel) -> [URL]
-    func openInBrowser(_ page: URL)
+    func open(_ url: URL)
 }

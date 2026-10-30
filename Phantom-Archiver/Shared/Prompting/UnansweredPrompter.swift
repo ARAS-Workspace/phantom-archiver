@@ -25,5 +25,5 @@ struct UnansweredPrompter: Prompter {
         return []
     }
 
-    func openInBrowser(_ page: URL) { print("unanswered open \(page.absoluteString)") }
+    func open(_ url: URL) { print("unanswered open \(url.absoluteString)") }
 }

@@ -9,7 +9,7 @@ enum AboutWindows {
 
     static func showAbout() {
         let host = about ?? Hosted(
-            model: AboutModel(identity: .bundled, openPage: Dialogs.openInBrowser, showLicence: showLicences),
+            model: AboutModel(identity: .bundled, openPage: Dialogs.open, showLicence: showLicences),
             spec: WindowSpec(chrome: .appKit(title: { loc in loc.t("menu_about", AppInfo.name) }))
         ) { AboutView(model: $0) }
         about = host

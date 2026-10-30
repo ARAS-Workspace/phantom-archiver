@@ -98,7 +98,7 @@ enum UpdateChecker {
     private static func present(latest: String, page: URL) {
         announced.insert(latest)
         switch Dialogs.ask(question(latest: latest)).button {
-        case 0: Dialogs.openInBrowser(page)
+        case 0: Dialogs.open(page)
         case 2: UserDefaults.standard.set(latest, forKey: skipKey)
         default: break
         }

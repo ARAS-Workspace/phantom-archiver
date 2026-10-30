@@ -67,8 +67,8 @@ struct DebugPrompter: Prompter {
         return DebugVariable.choose.value(in: variables).map { [URL(fileURLWithPath: $0)] } ?? []
     }
 
-    func openInBrowser(_ page: URL) {
-        guard DebugVariable.confirm.value(in: environment()) != nil else { return base.openInBrowser(page) }
-        print("open \(page.absoluteString)")
+    func open(_ url: URL) {
+        guard DebugVariable.confirm.value(in: environment()) != nil else { return base.open(url) }
+        print("open \(url.absoluteString)")
     }
 }

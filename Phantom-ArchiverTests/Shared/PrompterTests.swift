@@ -36,7 +36,7 @@ final class PrompterTests: XCTestCase {
         XCTAssertNil(prompter.askPassword(archiveName: "x.7z", wrong: false))
         XCTAssertEqual(prompter.askOverwrite(existing: ["a"], dest: "/tmp"), .cancel)
         XCTAssertEqual(prompter.choose(Panel(title: "p")), [])
-        prompter.openInBrowser(page)
+        prompter.open(page)
         XCTAssertEqual(screen.reached, [
             .ask(question), .report(Report(kind: .error, title: "e", detail: "d")), .password(archiveName: "x.7z", wrong: false),
             .overwrite(existing: ["a"], dest: "/tmp"), .choose(Panel(title: "p")), .open(page),

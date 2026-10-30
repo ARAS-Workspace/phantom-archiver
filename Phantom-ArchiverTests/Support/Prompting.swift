@@ -39,7 +39,7 @@ final class UnseenScreen: Prompter {
         return []
     }
 
-    func openInBrowser(_ page: URL) { reached.append(.open(page)) }
+    func open(_ url: URL) { reached.append(.open(url)) }
 }
 
 extension XCTestCase {

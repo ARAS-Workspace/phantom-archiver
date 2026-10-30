@@ -36,7 +36,7 @@ final class DebugAnswersTests: XCTestCase {
 
     func testAPageIsPrintedInsteadOfOpened() throws {
         let page = try XCTUnwrap(URL(string: "https://www.rarlab.com/download.htm"))
-        XCTAssertEqual(printed { Dialogs.openInBrowser(page) }, "open https://www.rarlab.com/download.htm\n")
+        XCTAssertEqual(printed { Dialogs.open(page) }, "open https://www.rarlab.com/download.htm\n")
     }
 
     /// The first question and the one after a wrong password each take their own variable, printing nothing; an empty

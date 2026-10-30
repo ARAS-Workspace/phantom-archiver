@@ -57,7 +57,7 @@ enum RarTools {
         case 0:
             return chooseAndInstall(into: directory)
         case 1:
-            Dialogs.openInBrowser(downloadPage)
+            Dialogs.open(downloadPage)
             var wait = Question(topic: .rarToolDownloading)
             wait.title = loc.t("rar_tool_wait_title")
             wait.message = loc.t("rar_tool_wait_message")

@@ -38,7 +38,7 @@ final class ArchiveWindowDragTests: XCTestCase {
         }
 
         func choose(_ panel: Panel) -> [URL] { [] }
-        func openInBrowser(_ page: URL) {}
+        func open(_ url: URL) {}
     }
 
     private var workspace: Workspace!
