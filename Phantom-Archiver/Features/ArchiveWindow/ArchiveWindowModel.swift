@@ -17,6 +17,9 @@ final class ArchiveWindowModel {
     private(set) var sortKey = "name"
     private(set) var sortAscending = true
     var selection: [Node] = []
+    private(set) var folderPath = ""
+    private(set) var back: [String] = []
+    private(set) var forward: [String] = []
     @ObservationIgnored private let list: (String, inout String?) -> ArchiveInfo?
     @ObservationIgnored let size: (String) -> Int64?
 
@@ -38,6 +41,9 @@ final class ArchiveWindowModel {
     func open(_ path: String) {
         archivePath = path
         password = nil
+        folderPath = ""
+        back = []
+        forward = []
     }
 
     /// @witness ArchiveWindowModelTests.testAnArchiveThatDoesNotOpen
@@ -63,6 +69,52 @@ final class ArchiveWindowModel {
         filterText = ""
         filtered = nil
         selection = []
+        folderPath = ""
+        back = []
+        forward = []
+    }
+
+    // MARK: Folders
+
+    /// @witness ArchiveWindowModelTests.testGoingIntoFoldersAndBack
+    var folder: Node { node(at: folderPath) ?? root }
+
+    /// @witness ArchiveWindowModelTests.testGoingIntoFoldersAndBack
+    func node(at path: String) -> Node? {
+        var node = root
+        for name in path.split(separator: "/").map(String.init) {
+            guard let child = node.children.first(where: { $0.isDir && $0.name == name }) else { return nil }
+            node = child
+        }
+        return node
+    }
+
+    /// @witness ArchiveWindowModelTests.testGoingIntoFoldersAndBack
+    func enter(_ node: Node) {
+        guard node.isDir, node.path != folder.path else { return }
+        back.append(folder.path)
+        forward = []
+        folderPath = node.path
+    }
+
+    /// @witness ArchiveWindowModelTests.testGoingIntoFoldersAndBack
+    func goBack() {
+        guard let path = back.popLast() else { return }
+        forward.append(folder.path)
+        folderPath = path
+    }
+
+    /// @witness ArchiveWindowModelTests.testGoingIntoFoldersAndBack
+    func goForward() {
+        guard let path = forward.popLast() else { return }
+        back.append(folder.path)
+        folderPath = path
+    }
+
+    /// @witness ArchiveWindowModelTests.testGoingIntoFoldersAndBack
+    func goUp() {
+        guard let parent = folder.parent else { return }
+        enter(parent)
     }
 
     func applyFilter() {
@@ -145,6 +197,12 @@ final class ArchiveWindowModel {
             return info != nil && selection.contains { !$0.isDir }
         case .expandAll, .collapseAll, .refresh, .revealArchive, .closeArchive:
             return info != nil
+        case .goBack:
+            return info != nil && !back.isEmpty
+        case .goForward:
+            return info != nil && !forward.isEmpty
+        case .enclosingFolder:
+            return info != nil && folder.parent != nil
         case .showAbout, .checkForUpdates, .showSettings, .showAssociations, .installQuickActions, .openHelp, .openReleaseNotes:
             return false
         }

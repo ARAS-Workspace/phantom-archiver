@@ -113,6 +113,52 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         outline.selectRowIndexes(IndexSet(rows), byExtendingSelection: false)
     }
 
+    /// Open goes into the one folder selected and the list shows what it holds; the enclosing folder, back and forward
+    /// return with the folder left selected.
+    func testOpenGoesIntoAFolderAndBackComesOut() throws {
+        let controller = try opened(try browsingArchive())
+        let outline = controller.list.outline
+        outline.selectRowIndexes([outline.row(forItem: try XCTUnwrap(controller.model.node(at: "a-folder")))], byExtendingSelection: false)
+        controller.perform(.openSelected)
+        XCTAssertEqual(topLevel(controller), ["a-folder/deep"])
+        let deep = try XCTUnwrap(controller.list.outline.child(0, ofItem: nil))
+        XCTAssertTrue(controller.list.outline.isItemExpanded(deep), "the one folder in the folder is not opened")
+        controller.perform(.enclosingFolder)
+        XCTAssertEqual(Array(topLevel(controller).prefix(2)), ["a-folder", "b-folder"])
+        XCTAssertEqual(controller.model.selection.map(\.path), ["a-folder"], "the folder left is not selected")
+        controller.perform(.goBack)
+        XCTAssertEqual(topLevel(controller), ["a-folder/deep"])
+        controller.perform(.goForward)
+        XCTAssertEqual(controller.model.selection.map(\.path), ["a-folder"])
+    }
+
+    /// A double click goes into a folder, as Finder's does; it does not open it in place.
+    func testADoubleClickGoesIntoAFolder() throws {
+        let controller = try opened(try browsingArchive())
+        let outline = controller.list.outline
+        let row = try XCTUnwrap((0..<outline.numberOfRows).first { (outline.item(atRow: $0) as? Node)?.path == "b-folder" })
+        controller.list.open(row: row)
+        XCTAssertEqual(topLevel(controller), ["b-folder/inner-a.txt", "b-folder/inner-b.bin"])
+        controller.list.open(row: -1)
+        XCTAssertEqual(controller.model.folder.path, "b-folder")
+    }
+
+    /// Going into a folder found by a search ends the search, the toolbar's field emptied: the list shows the folder, not
+    /// the matches.
+    func testASearchEndsWhenAFolderIsEntered() throws {
+        let controller = try opened(try browsingArchive())
+        let field = try XCTUnwrap(controller.window?.toolbar?.items.compactMap { $0 as? NSSearchToolbarItem }.first).searchField
+        field.stringValue = "b-folder"
+        XCTAssertTrue(field.sendAction(field.action, to: field.target))
+        XCTAssertNotNil(controller.model.filtered)
+        try select(["b-folder"], in: controller)
+        controller.perform(.openSelected)
+        XCTAssertEqual(controller.model.filterText, "")
+        XCTAssertNil(controller.model.filtered)
+        XCTAssertEqual(field.stringValue, "", "the search field kept the search")
+        XCTAssertEqual(topLevel(controller), ["b-folder/inner-a.txt", "b-folder/inner-b.bin"])
+    }
+
     /// The status line under the list, in the window's language; ArchiveWindowViewTests reads it off the window.
     private func status(_ controller: ArchiveWindow) throws -> String {
         controller.model.status(controller.localization)

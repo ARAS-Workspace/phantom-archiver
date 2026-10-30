@@ -30,7 +30,7 @@ final class MenuSpecTests: XCTestCase {
         for language in LocalizationManager.Language.allCases {
             let text = try strings(language)
             let spec = MenuSpec(loc: try manager(language), appName: appName)
-            XCTAssertEqual(spec.menus.map(\.role), [nil, nil, nil, nil, .windows, .help], "\(language)")
+            XCTAssertEqual(spec.menus.map(\.role), [nil, nil, nil, nil, nil, .windows, .help], "\(language)")
             let menus = try MenuBar.render(spec, appTarget: nil, recent: nil).main.items.map { try XCTUnwrap($0.submenu) }
             XCTAssertEqual(menus.count, MenuBarTable.menus.count, "\(language)")
             for (expected, menu) in zip(MenuBarTable.menus, menus) {

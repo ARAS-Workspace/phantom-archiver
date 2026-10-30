@@ -1,8 +1,9 @@
 import XCTest
 @testable import PhantomArchiver
 
-/// The commands an archive window enables in the File and View menus, on its toolbar and in its context menu, for
-/// each state it can be in: no archive, an archive, a file or a folder selected in it, and a compressed tar; and that
+/// The commands an archive window enables in the File, View and Go menus, on its toolbar and in its context menu, for
+/// each state it can be in: no archive, an archive, a file or a folder selected in it, inside a folder and back out of
+/// it, and a compressed tar; and that
 /// each surface runs the commands it sends. The window is never shown; the archives are opened in it directly, and
 /// what is extracted is not revealed in Finder (RevealAfterExtract NO in the argument domain).
 @MainActor
@@ -42,13 +43,16 @@ final class ArchiveWindowCommandTests: XCTestCase {
         "a file selected": archive.union(selection).union(["quickLook"]),
         "a folder selected": archive.union(selection),
         "a compressed tar with a file selected": archive.union(selection).union(["quickLook"]),
+        "inside a folder": archive.union(["goBack", "enclosingFolder"]),
+        "back out of a folder": archive.union(selection).union(["goForward"]),
     ]
 
     /// The commands each surface offers.
     private static let surfaces: [String: Set<String>] = [
         "menu bar": archive.subtracting(["search"])
-            .union(["extractSelectedHere", "extractSelectedTo", "quickLook"]),
-        "toolbar": ["search", "extractTo", "extractHere", "extractToFolder", "testArchive", "showInfo", "closeArchive"],
+            .union(["extractSelectedHere", "extractSelectedTo", "quickLook", "openSelected", "goBack", "goForward", "enclosingFolder"]),
+        "toolbar": ["search", "extractTo", "extractHere", "extractToFolder", "testArchive", "showInfo", "closeArchive", "goBack",
+                    "goForward"],
         "context menu": selection.union(["quickLook"]),
     ]
 
@@ -73,11 +77,14 @@ final class ArchiveWindowCommandTests: XCTestCase {
             } else if let command = Command(sender: item) {
                 toolbarAnswers[command.rawValue] = host.validateToolbarItem(item)
             }
+            for button in (item as? NSToolbarItemGroup)?.subitems ?? [] {
+                if let command = Command(sender: button) { toolbarAnswers[command.rawValue] = host.validateToolbarItem(button) }
+            }
             // The button and its menu's item for one command must agree
             if let menu = (item as? NSMenuToolbarItem)?.menu { toolbarAnswers.merge(menuAnswers(menu.items)) { $0 && $1 } }
         }
         return [
-            "menu bar": menuAnswers([1, 3].flatMap { bar[$0].submenu?.items ?? [] }),
+            "menu bar": menuAnswers([1, 3, 4].flatMap { bar[$0].submenu?.items ?? [] }),
             "toolbar": toolbarAnswers,
             "context menu": menuAnswers(controller.list.outline.menu?.items ?? []),
         ]
@@ -125,6 +132,10 @@ final class ArchiveWindowCommandTests: XCTestCase {
         try check(archive, "a file selected")
         try select("sub", in: archive)
         try check(archive, "a folder selected")
+        archive.perform(.openSelected)
+        try check(archive, "inside a folder")
+        archive.perform(.goBack)
+        try check(archive, "back out of a folder")
         let compressedTar = try opened(tgz)
         try select("a.txt", in: compressedTar)
         try check(compressedTar, "a compressed tar with a file selected")

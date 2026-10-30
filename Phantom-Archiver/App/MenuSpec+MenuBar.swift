@@ -6,8 +6,8 @@ import AppKit
 extension MenuSpec {
     init(loc: LocalizationManager, appName: String = AppInfo.name) {
         menus = [
-            Self.appMenu(loc, appName), Self.fileMenu(loc), Self.editMenu(loc), Self.viewMenu(loc), Self.windowMenu(loc),
-            Self.helpMenu(loc, appName),
+            Self.appMenu(loc, appName), Self.fileMenu(loc), Self.editMenu(loc), Self.viewMenu(loc), Self.goMenu(loc),
+            Self.windowMenu(loc), Self.helpMenu(loc, appName),
         ]
     }
 
@@ -75,6 +75,16 @@ extension MenuSpec {
             .separator,
             command(.refresh, loc.t("action_refresh"), Shortcut("r")),
             command(.revealArchive, loc.t("action_show_in_finder"), Shortcut("r", [.command, .shift])),
+        ])
+    }
+
+    private static func goMenu(_ loc: LocalizationManager) -> Menu {
+        Menu(title: loc.t("menu_go"), role: nil, items: [
+            command(.goBack, loc.t("go_back"), Shortcut("[")),
+            command(.goForward, loc.t("go_forward"), Shortcut("]")),
+            command(.enclosingFolder, loc.t("go_enclosing_folder"), Shortcut(String(UnicodeScalar(NSUpArrowFunctionKey)!))),
+            .separator,
+            command(.openSelected, loc.t("open"), Shortcut(String(UnicodeScalar(NSDownArrowFunctionKey)!))),
         ])
     }
 

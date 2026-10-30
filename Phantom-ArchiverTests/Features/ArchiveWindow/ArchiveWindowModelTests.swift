@@ -56,6 +56,52 @@ final class ArchiveWindowModelTests: XCTestCase {
         XCTAssertEqual(model.location, AppInfo.abbreviate(workspace.root.path))
     }
 
+    /// Into a folder, back, forward and up: the folder the window shows and its history, which a file, the folder
+    /// itself and the top's enclosing folder leave as they were. Listing again keeps the folder; opening an archive, or
+    /// closing it, starts again at the top with no history.
+    func testGoingIntoFoldersAndBack() throws {
+        let path = archive("folders.zip", "zip")
+        let model = opened(path)
+        XCTAssertEqual(model.folder.path, "")
+        XCTAssertEqual(model.node(at: "sub")?.path, "sub")
+        XCTAssertNil(model.node(at: "sub/nothing"))
+        XCTAssertNil(model.node(at: "a.txt"), "a file was taken for a folder")
+        XCTAssertEqual([model.canPerform(.goBack), model.canPerform(.goForward), model.canPerform(.enclosingFolder)], [false, false, false])
+        let sub = try XCTUnwrap(model.node(at: "sub"))
+        model.enter(sub)
+        XCTAssertEqual(model.folder.path, "sub")
+        XCTAssertEqual(model.folder.children.count, 2)
+        XCTAssertEqual([model.canPerform(.goBack), model.canPerform(.goForward), model.canPerform(.enclosingFolder)], [true, false, true])
+        model.enter(try XCTUnwrap(model.folder.children.first { !$0.isDir }))
+        model.enter(model.folder)
+        XCTAssertEqual(model.back, [""], "a file or the folder itself went into the history")
+        model.goBack()
+        XCTAssertEqual(model.folder.path, "")
+        XCTAssertEqual(model.forward, ["sub"])
+        XCTAssertTrue(model.canPerform(.goForward))
+        model.goForward()
+        XCTAssertEqual(model.folder.path, "sub")
+        XCTAssertEqual(model.forward, [])
+        model.goUp()
+        XCTAssertEqual(model.folder.path, "")
+        XCTAssertEqual(model.back, ["", "sub"])
+        model.goUp()
+        XCTAssertEqual(model.back, ["", "sub"], "the top has an enclosing folder")
+        model.goBack()
+        XCTAssertEqual(model.forward, [""])
+        model.goUp()
+        XCTAssertEqual(model.forward, [], "going into a folder kept the way forward")
+        model.enter(sub)
+        XCTAssertTrue(model.reload())
+        XCTAssertEqual(model.folder.path, "sub", "listing again left the folder")
+        model.open(path)
+        XCTAssertTrue(model.reload())
+        XCTAssertEqual([model.folder.path] + model.back + model.forward, [""])
+        model.enter(try XCTUnwrap(model.node(at: "sub")))
+        model.close()
+        XCTAssertEqual([model.folderPath] + model.back + model.forward, [""])
+    }
+
     /// An archive that does not open leaves the window empty when nothing was open, and as it was otherwise.
     func testAnArchiveThatDoesNotOpen() {
         let model = model()

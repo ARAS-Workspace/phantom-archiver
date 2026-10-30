@@ -219,6 +219,44 @@ final class HostWindowToolbarTests: XCTestCase {
         XCTAssertEqual(loc.current, app)
     }
 
+    /// A group of buttons, Back and Forward, stands before the title: each sends its command up the responder chain to
+    /// the window, is enabled as the model allows when AppKit validates the toolbar, and is named in the window's
+    /// language, the group too.
+    func testANavigationGroupStandsBeforeTheTitleAndRunsItsCommands() throws {
+        let model = Model()
+        var windowSpec = WindowSpec(chrome: .appKit(title: { _ in model.name }), style: [.titled, .closable, .resizable],
+                                    sizing: .resizable(min: NSSize(width: 600, height: 200), initial: NSSize(width: 900, height: 300)))
+        windowSpec.toolbar = ToolbarSpec(name: "NavigationToolbar", style: .unified, items: [
+            .navigation(label: "toolbar_back_forward", steps: [
+                ToolbarSpec.Step(command: .goBack, symbol: "chevron.left", label: "go_back"),
+                ToolbarSpec.Step(command: .goForward, symbol: "chevron.right", label: "go_forward"),
+            ]),
+        ])
+        let host = Hosted(model: model, spec: windowSpec, localization: manager) { _ in Content() }
+        host.present(.window)
+        defer { host.dismiss() }
+        let toolbar = try XCTUnwrap(host.window?.toolbar)
+        let group = try XCTUnwrap(toolbar.items.first as? NSToolbarItemGroup)
+        XCTAssertTrue(group.isNavigational, "the group does not stand before the title")
+        XCTAssertEqual(group.label, manager.t("toolbar_back_forward"))
+        let buttons = group.subitems
+        XCTAssertEqual(buttons.map(\.label), [manager.t("go_back"), manager.t("go_forward")])
+        XCTAssertEqual(buttons.map(\.toolTip), [manager.t("go_back"), manager.t("go_forward")])
+        XCTAssertEqual(buttons.map { $0.image?.accessibilityDescription }, [manager.t("go_back"), manager.t("go_forward")])
+        model.allowed = [.goBack]
+        toolbar.validateVisibleItems()
+        XCTAssertEqual(buttons.map(\.isEnabled), [true, false], "the buttons are not enabled as the model allows")
+        for button in buttons {
+            XCTAssertEqual(button.action, .performCommand)
+            XCTAssertNil(button.target, "sent to one responder")
+            host.performCommand(button)
+        }
+        XCTAssertEqual(model.performed, [.goBack], "a refused command ran")
+        manager.current = .tr
+        XCTAssertEqual(group.label, manager.t("toolbar_back_forward"))
+        XCTAssertEqual(buttons.map(\.label), [manager.t("go_back"), manager.t("go_forward")])
+    }
+
     /// VoiceOver names the button with a menu as its label says, and a test can press it, unlike SwiftUI's.
     func testTheButtonWithAMenuIsNamedForVoiceOver() throws {
         let model = Model()

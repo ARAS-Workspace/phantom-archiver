@@ -40,8 +40,7 @@ final class CommandRoutingTests: XCTestCase {
             }
         }
         let inBar = bar.compactMap { Command(sender: $0) }
-        XCTAssertEqual(inBar.sorted { $0.rawValue < $1.rawValue },
-                       Command.allCases.filter { $0 != .openSelected }.sorted { $0.rawValue < $1.rawValue })
+        XCTAssertEqual(inBar.sorted { $0.rawValue < $1.rawValue }, Command.allCases.sorted { $0.rawValue < $1.rawValue })
         XCTAssertEqual(context.compactMap { Command(sender: $0) }.filter { $0 == .openSelected }.count, 1)
     }
 

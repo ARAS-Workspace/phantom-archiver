@@ -7,8 +7,15 @@ struct ToolbarSpec {
         case command(Command, symbol: String, label: String, tip: String)
         case menu(Command, symbol: String, label: String, tip: String, items: [(command: Command, title: String)])
         case search(label: String, placeholder: String)
+        case navigation(label: String, steps: [Step])
         case language
         case flexibleSpace
+    }
+
+    struct Step {
+        let command: Command
+        let symbol: String
+        let label: String
     }
 
     let name: String
@@ -81,12 +88,7 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
         let item: NSToolbarItem
         switch spec.items[index] {
         case let .command(command, symbol, _, _):
-            let button = CommandToolbarItem(itemIdentifier: id)
-            button.command = command
-            button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-            button.action = .performCommand
-            button.isBordered = true
-            item = button
+            item = button(id, command, symbol)
         case let .menu(command, symbol, _, _, entries):
             let button = CommandMenuToolbarItem(itemIdentifier: id)
             button.command = command
@@ -106,20 +108,38 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
             field.searchField.action = #selector(searchChanged(_:))
             field.searchField.sendsSearchStringImmediately = true
             item = field
+        case let .navigation(_, steps):
+            let group = NSToolbarItemGroup(itemIdentifier: id)
+            group.subitems = steps.indices.map { button(NSToolbarItem.Identifier("\(id.rawValue).\($0)"), steps[$0].command, steps[$0].symbol) }
+            group.isNavigational = true
+            item = group
         case .language:
-            let flag = NSToolbarItem(itemIdentifier: id)
-            flag.target = self
-            flag.action = #selector(switchLanguage(_:))
-            flag.isBordered = true
-            let row = NSMenuItem(title: "", action: #selector(switchLanguage(_:)), keyEquivalent: "")
-            row.target = self
-            flag.menuFormRepresentation = row
-            item = flag
+            item = languageFlag(id)
         case .flexibleSpace:
             return nil
         }
         label(item, index)
         return item
+    }
+
+    private func button(_ id: NSToolbarItem.Identifier, _ command: Command, _ symbol: String) -> CommandToolbarItem {
+        let button = CommandToolbarItem(itemIdentifier: id)
+        button.command = command
+        button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        button.action = .performCommand
+        button.isBordered = true
+        return button
+    }
+
+    private func languageFlag(_ id: NSToolbarItem.Identifier) -> NSToolbarItem {
+        let flag = NSToolbarItem(itemIdentifier: id)
+        flag.target = self
+        flag.action = #selector(switchLanguage(_:))
+        flag.isBordered = true
+        let row = NSMenuItem(title: "", action: #selector(switchLanguage(_:)), keyEquivalent: "")
+        row.target = self
+        flag.menuFormRepresentation = row
+        return flag
     }
 
     @objc private func searchChanged(_ sender: NSSearchField) {
@@ -165,6 +185,12 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
         case let .search(label, placeholder):
             item.label = loc.t(label)
             (item as? NSSearchToolbarItem)?.searchField.placeholderString = loc.t(placeholder)
+        case let .navigation(label, steps):
+            item.label = loc.t(label)
+            for (button, step) in zip((item as? NSToolbarItemGroup)?.subitems ?? [], steps) {
+                button.label = loc.t(step.label)
+                button.toolTip = loc.t(step.label)
+            }
         case .language:
             let other = loc.current.other
             item.toolTip = other.displayName

@@ -4,6 +4,10 @@ extension ToolbarSpec {
     /// @witness ArchiveWindowViewTests.testTheWindowComesUpAsDecided
     /// @witness ArchiveWindowCommandTests.testTheToolbarExtracts
     static let archiveWindow = ToolbarSpec(name: "ArchiveWindow", style: .unified, items: [
+        .navigation(label: "toolbar_back_forward", steps: [
+            Step(command: .goBack, symbol: "chevron.left", label: "go_back"),
+            Step(command: .goForward, symbol: "chevron.right", label: "go_forward"),
+        ]),
         .menu(.extractTo, symbol: "arrow.down.circle", label: "extract", tip: "toolbar_extract_tooltip",
               items: [(.extractTo, "action_extract_to"), (.extractHere, "action_extract_here"),
                       (.extractToFolder, "action_extract_to_folder")]),

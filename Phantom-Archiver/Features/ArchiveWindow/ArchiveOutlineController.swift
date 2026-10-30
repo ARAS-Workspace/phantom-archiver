@@ -109,7 +109,7 @@ final class ArchiveOutlineController: NSViewController {
     /// @witness ArchiveWindowBrowsingTests.testANewSortReachesEveryFolderAndTheFilter
     func reload() {
         outline.reloadData()
-        if model.root.children.count == 1, let only = model.root.children.first, only.isDir {
+        if model.folder.children.count == 1, let only = model.folder.children.first, only.isDir {
             outline.expandItem(only)
         }
         syncSelection()
@@ -118,6 +118,14 @@ final class ArchiveOutlineController: NSViewController {
     func reloadData() {
         outline.reloadData()
         syncSelection()
+    }
+
+    /// @witness ArchiveWindowBrowsingTests.testOpenGoesIntoAFolderAndBackComesOut
+    func select(_ node: Node) {
+        let row = outline.row(forItem: node)
+        guard row >= 0 else { return }
+        outline.selectRowIndexes([row], byExtendingSelection: false)
+        outline.scrollRowToVisible(row)
     }
 
     func selectedNodes() -> [Node] {
@@ -130,13 +138,13 @@ final class ArchiveOutlineController: NSViewController {
     }
 
     @objc private func doubleClicked() {
-        let row = outline.clickedRow
+        open(row: outline.clickedRow)
+    }
+
+    /// @witness ArchiveWindowBrowsingTests.testADoubleClickGoesIntoAFolder
+    func open(row: Int) {
         guard row >= 0, let node = outline.item(atRow: row) as? Node else { return }
-        if node.isDir {
-            if outline.isItemExpanded(node) { outline.collapseItem(node) } else { outline.expandItem(node) }
-        } else {
-            archive?.openItem(node)
-        }
+        if node.isDir { archive?.enter(node) } else { archive?.openItem(node) }
     }
 
     // MARK: Quick Look
@@ -149,11 +157,11 @@ final class ArchiveOutlineController: NSViewController {
 extension ArchiveOutlineController: NSOutlineViewDataSource, NSOutlineViewDelegate {
     func outlineView(_ outlineView: NSOutlineView, numberOfChildrenOfItem item: Any?) -> Int {
         if let f = model.filtered { return item == nil ? f.count : 0 }
-        return ((item as? Node) ?? model.root).children.count
+        return ((item as? Node) ?? model.folder).children.count
     }
     func outlineView(_ outlineView: NSOutlineView, child index: Int, ofItem item: Any?) -> Any {
         if let f = model.filtered { return f[index] }
-        return ((item as? Node) ?? model.root).children[index]
+        return ((item as? Node) ?? model.folder).children[index]
     }
     func outlineView(_ outlineView: NSOutlineView, isItemExpandable item: Any) -> Bool {
         if model.filtered != nil { return false }

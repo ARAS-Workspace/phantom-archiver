@@ -25,7 +25,7 @@ struct ExpectedMenu {
 /// The menu bar and the archive window's context menu as the user meets them, written out here rather than taken
 /// from the code that builds them.
 enum MenuBarTable {
-    static let menus = [app, file, edit, view, window, help]
+    static let menus = [app, file, edit, view, go, window, help]
 
     static let app = ExpectedMenu(titleKey: nil, rows: [
         .item("menu_about"), .item("menu_check_for_updates"), .separator,
@@ -56,6 +56,12 @@ enum MenuBarTable {
         .item("action_expand_all", "\u{F703}", [.command, .option]),
         .item("action_collapse_all", "\u{F702}", [.command, .option]), .separator,
         .item("action_refresh", "r"), .item("action_show_in_finder", "r", [.command, .shift]),
+    ])
+
+    static let go = ExpectedMenu(titleKey: "menu_go", rows: [
+        // NSUpArrowFunctionKey and NSDownArrowFunctionKey
+        .item("go_back", "["), .item("go_forward", "]"), .item("go_enclosing_folder", "\u{F700}"), .separator,
+        .item("open", "\u{F701}"),
     ])
 
     static let window = ExpectedMenu(titleKey: "menu_window", rows: [

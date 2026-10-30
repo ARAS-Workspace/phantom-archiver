@@ -20,6 +20,9 @@ extension ArchiveWindow {
         case .refresh: reload()
         case .revealArchive: if let path = model.archivePath { Ops.revealInFinder(path) }
         case .closeArchive: closeArchive()
+        case .goBack: go { $0.goBack() }
+        case .goForward: go { $0.goForward() }
+        case .enclosingFolder: go { $0.goUp() }
         case .showAbout, .checkForUpdates, .showSettings, .showAssociations, .installQuickActions, .openHelp, .openReleaseNotes:
             break
         }
@@ -96,8 +99,30 @@ extension ArchiveWindow {
         }
     }
 
+    /// @witness ArchiveWindowBrowsingTests.testOpenGoesIntoAFolderAndBackComesOut
     func openSelected() {
-        for node in list.selectedNodes() { openItem(node) }
+        let nodes = list.selectedNodes()
+        if nodes.count == 1, let folder = nodes.first, folder.isDir { return enter(folder) }
+        for node in nodes { openItem(node) }
+    }
+
+    /// @witness ArchiveWindowBrowsingTests.testOpenGoesIntoAFolderAndBackComesOut
+    func enter(_ folder: Node) {
+        go { $0.enter(folder) }
+    }
+
+    /// @witness ArchiveWindowBrowsingTests.testOpenGoesIntoAFolderAndBackComesOut
+    /// @witness ArchiveWindowBrowsingTests.testASearchEndsWhenAFolderIsEntered
+    private func go(_ move: (ArchiveWindowModel) -> Void) {
+        let left = model.folder.path
+        if !model.filterText.isEmpty {
+            model.filterText = ""
+            model.applyFilter()
+            host?.clearSearch()
+        }
+        move(model)
+        list.reload()
+        if let child = model.folder.children.first(where: { $0.path == left }) { list.select(child) }
     }
 
     func openItem(_ node: Node) {
