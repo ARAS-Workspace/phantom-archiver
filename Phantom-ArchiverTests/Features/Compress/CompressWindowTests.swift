@@ -181,6 +181,31 @@ final class CompressWindowTests: XCTestCase {
         XCTAssertEqual(model.path, "/a/x.rar")
     }
 
+    /// The archive's row and the fields line up at the right margin, 20 points in, in either language, whatever the
+    /// length of its labels.
+    func testTheRowsLineUpAtTheRightMargin() throws {
+        let suite = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        for language in LocalizationManager.Language.allCases {
+            let manager = LocalizationManager.preview(language, defaults: suite)
+            let host = HostedAppKit(model: model(), spec: WindowSpec(chrome: .appKit(title: { _ in "" })), localization: manager) {
+                CompressFormController(model: $0, localization: $1)
+            }
+            host.present(.window)
+            defer { host.dismiss() }
+            let window = try XCTUnwrap(host.window)
+            let content = try XCTUnwrap(window.contentView)
+            content.layoutSubtreeIfNeeded()
+            let place = { (view: NSView) in content.convert(view.alignmentRect(forFrame: view.frame), from: view.superview) }
+            let browse = try XCTUnwrap(Hosting.control(manager.t("compress_browse"), in: window) as? NSView)
+            let fields = textFields(in: content)
+            XCTAssertEqual(place(browse).maxX, content.bounds.width - 20, accuracy: 1, "\(language): Browse… is not at the right margin")
+            XCTAssertEqual(place(browse).minX - place(fields[0]).maxX, 8, accuracy: 1, "\(language): the path does not reach Browse…")
+            for field in fields.dropFirst() {
+                XCTAssertEqual(place(field).maxX, place(browse).maxX, accuracy: 1, "\(language): a field ends apart from the archive's row")
+            }
+        }
+    }
+
     /// The fields and boxes show what the model holds when the window comes up.
     func testTheFieldsAndBoxesShowTheModel() throws {
         let model = model("/a/x.rar", .rar5)

@@ -63,19 +63,30 @@ final class OperationProgressController: ModelViewController {
         column.alignment = .leading
         column.spacing = 6
         column.setCustomSpacing(8, after: detail)
-        column.widthAnchor.constraint(equalToConstant: 358).isActive = true
         for view in [heading, status, barRow, detail, log] {
             view.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
         }
-        let image = NSImageView(image: icon)
-        image.widthAnchor.constraint(equalToConstant: 48).isActive = true
-        image.heightAnchor.constraint(equalToConstant: 48).isActive = true
-        let row = NSStackView(views: [image, column])
-        row.alignment = .top
-        row.spacing = 14
-        row.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
-        row.widthAnchor.constraint(equalToConstant: 460).isActive = true
-        return row
+        return layout(NSImageView(image: icon), beside: column)
+    }
+
+    private func layout(_ image: NSImageView, beside column: NSView) -> NSView {
+        let content = NSView()
+        for view in [image, column] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            content.addSubview(view)
+        }
+        NSLayoutConstraint.activate([
+            content.widthAnchor.constraint(equalToConstant: 460),
+            image.widthAnchor.constraint(equalToConstant: 48),
+            image.heightAnchor.constraint(equalToConstant: 48),
+            image.topAnchor.constraint(equalTo: content.topAnchor, constant: 20),
+            image.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 20),
+            column.topAnchor.constraint(equalTo: content.topAnchor, constant: 20),
+            column.leadingAnchor.constraint(equalTo: image.trailingAnchor, constant: 14),
+            column.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -20),
+            column.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -20),
+        ])
+        return content
     }
 
     override func render() {
@@ -84,7 +95,7 @@ final class OperationProgressController: ModelViewController {
         status.stringValue = model.status(loc)
         bar.doubleValue = model.fraction ?? 0
         stop.isEnabled = !model.isCancelling
-        stop.title = loc.t("progress_stop")
+        stop.cell?.setAccessibilityLabel(loc.t("progress_stop"))
         stop.toolTip = loc.t("progress_stop")
         detail.stringValue = model.detail(loc)
         disclosure.title = loc.t("progress_details")
@@ -122,7 +133,10 @@ final class ItemLogView: NSScrollView {
 
     func show(_ items: [String]) {
         guard items.count > shown else { return }
-        let attributes: [NSAttributedString.Key: Any] = [.font: text.font as Any, .foregroundColor: NSColor.secondaryLabelColor]
+        let line = NSMutableParagraphStyle()
+        line.lineBreakMode = .byTruncatingMiddle
+        let attributes: [NSAttributedString.Key: Any] = [.font: text.font as Any, .foregroundColor: NSColor.secondaryLabelColor,
+                                                         .paragraphStyle: line]
         let added = items[shown...].joined(separator: "\n")
         text.textStorage?.append(NSAttributedString(string: (shown == 0 ? "" : "\n") + added, attributes: attributes))
         shown = items.count

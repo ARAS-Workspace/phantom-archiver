@@ -133,6 +133,25 @@ final class ProgressWindowTests: XCTestCase {
         return try Hosting.image(of: log, size: CGSize(width: 400, height: 110))
     }
 
+    /// Each item takes one line of the log, a long path shortened in its middle rather than wrapped.
+    func testEachItemTakesOneLine() throws {
+        let items = ["/Volumes/External/Test - Large Files/Sonniss.com-GDC2026-GameAudioBundle4of5.zip", "a.txt"]
+        let content = NSViewController()
+        content.view = NSView(frame: CGRect(x: 0, y: 0, width: 358, height: 110))
+        let log = ItemLogView()
+        log.frame = content.view.bounds
+        content.view.addSubview(log)
+        let window = Hosting.unseenWindow(content)
+        defer { window.close() }
+        log.show(items)
+        let text = try XCTUnwrap(log.documentView as? NSTextView)
+        let layout = try XCTUnwrap(text.layoutManager)
+        layout.ensureLayout(for: try XCTUnwrap(text.textContainer))
+        var lines = 0
+        layout.enumerateLineFragments(forGlyphRange: NSRange(location: 0, length: layout.numberOfGlyphs)) { _, _, _, _, _ in lines += 1 }
+        XCTAssertEqual(lines, items.count)
+    }
+
     /// Details opens the log of the items done, and the window grows to show it; pressed again, it closes the log.
     func testDetailsShowsTheLog() throws {
         let progress = progress()
@@ -173,6 +192,13 @@ final class ProgressWindowTests: XCTestCase {
         XCTAssertEqual(views(NSProgressIndicator.self, in: shown.contentView).first?.doubleValue, 0.25)
         let stop = try XCTUnwrap(Hosting.control(loc.t("progress_stop"), in: shown) as? NSButton, "VoiceOver reads no stop button")
         XCTAssertEqual(stop.toolTip, loc.t("progress_stop"))
+        XCTAssertEqual(stop.imagePosition, .imageOnly, "the stop button draws its name over its image")
+        let content = try XCTUnwrap(shown.contentView)
+        let place = { (view: NSView) in content.convert(view.alignmentRect(forFrame: view.frame), from: view.superview) }
+        let icon = try XCTUnwrap(views(NSImageView.self, in: content).first)
+        XCTAssertEqual(place(icon).minX, 20, "the icon is not at the left margin")
+        XCTAssertEqual(place(icon).maxY, content.bounds.height - 20, "the icon is not at the top margin")
+        XCTAssertEqual(place(stop).maxX, content.bounds.width - 20, accuracy: 1, "the bar does not reach the right margin")
         let log = try XCTUnwrap(views(ItemLogView.self, in: shown.contentView).first)
         XCTAssertEqual((log.documentView as? NSTextView)?.string, "a.txt\nb.txt")
     }

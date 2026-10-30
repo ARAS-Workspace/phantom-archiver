@@ -141,6 +141,23 @@ final class PromptWindowTests: XCTestCase {
         XCTAssertEqual(returned??.button, 0)
     }
 
+    /// The caution and the app's icon fill their room: the caution, drawn at the size it comes in, stood small.
+    func testTheIconsFillTheirRoom() throws {
+        for model in [PreviewPrompts.error(), PreviewPrompts.information()] {
+            let content = PromptController(model: model, localization: loc).view
+            content.layoutSubtreeIfNeeded()
+            let icon = try XCTUnwrap(content.subviews.flatMap { [$0] + $0.subviews }.compactMap { $0 as? NSImageView }.first)
+            let rep = try XCTUnwrap(icon.bitmapImageRepForCachingDisplay(in: icon.bounds))
+            icon.cacheDisplay(in: icon.bounds, to: rep)
+            let scale = CGFloat(rep.pixelsHigh) / icon.bounds.height
+            let inked = (0..<rep.pixelsHigh).filter { row in
+                (0..<rep.pixelsWide).contains { (rep.colorAt(x: $0, y: row)?.alphaComponent ?? 0) > 0.1 }
+            }
+            let height = CGFloat((inked.last ?? 0) - (inked.first ?? 0)) / scale
+            XCTAssertGreaterThan(height, 48, "\(model.icon): the icon stands \(height) points tall in its 64")
+        }
+    }
+
     func testTheWindowHasNoTitleNorCloseButton() throws {
         let window = PromptWindow.make(PreviewPrompts.information())
         defer { window.close() }

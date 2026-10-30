@@ -45,7 +45,6 @@ final class CompressFormController: ModelViewController {
         hint.maximumNumberOfLines = 2
         path.lineBreakMode = .byTruncatingMiddle
         path.usesSingleLineMode = true
-        path.widthAnchor.constraint(equalToConstant: 300).isActive = true
         format.addItems(withTitles: ArchiveFormat.allCases.indices.map { "\($0)" })
         level.addItems(withTitles: Self.levels)
         cancel.keyEquivalent = "\u{1b}"

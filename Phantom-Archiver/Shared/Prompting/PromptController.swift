@@ -81,6 +81,7 @@ final class PromptController: ModelViewController {
 
     private func icon() -> NSImageView {
         let image = NSImageView()
+        image.imageScaling = .scaleProportionallyUpOrDown
         switch model.icon {
         case .app: image.image = NSApp.applicationIconImage
         case .caution: image.image = NSImage(named: NSImage.cautionName)
