@@ -46,12 +46,11 @@ final class PrompterTests: XCTestCase {
     func testAConfirmationIsAQuestionWithItsButtons() {
         let screen = UnseenScreen()
         withPrompter(screen) {
-            XCTAssertFalse(Dialogs.confirm("Delete?", "a.txt", okTitle: loc.t("delete"), destructive: true))
+            XCTAssertFalse(Dialogs.confirm("Extract here?", "a.txt", okTitle: loc.t("extract")))
             XCTAssertFalse(Dialogs.confirm("Extract?", "b.txt"))
         }
         XCTAssertEqual(screen.reached, [
-            .ask(Question(topic: .confirmation, title: "Delete?", message: "a.txt", buttons: [loc.t("delete"), loc.t("cancel")],
-                          destructive: true)),
+            .ask(Question(topic: .confirmation, title: "Extract here?", message: "a.txt", buttons: [loc.t("extract"), loc.t("cancel")])),
             .ask(Question(topic: .confirmation, title: "Extract?", message: "b.txt", buttons: [loc.t("ok"), loc.t("cancel")])),
         ])
     }

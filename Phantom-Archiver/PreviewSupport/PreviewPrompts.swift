@@ -4,12 +4,6 @@ import Foundation
 /// The questions the previews show, their texts read in the language each preview is drawn in.
 @MainActor
 enum PreviewPrompts {
-    static func delete() -> PromptModel {
-        PromptModel(title: .key("delete_confirm_title", 3),
-                    message: Phrase { "Fotoğraflar 2025.zip" + $0.t("delete_confirm_irreversible") },
-                    buttons: [.key("delete"), .key("cancel")], cancelButton: 1, destructive: true)
-    }
-
     static func associations() -> PromptModel {
         let current = Phrase.key("assoc_current", "Archive Utility")
         let images = Phrase { $0.t("assoc_current", "DiskImageMounter") + "  •  " + $0.t("assoc_disk_images_warning") }

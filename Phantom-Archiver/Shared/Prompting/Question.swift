@@ -8,7 +8,7 @@ struct Question: Equatable {
     enum Topic: Equatable {
         /// A question Dialogs.ask puts: an archive already under the new name, the placement warning
         case question
-        /// Dialogs.confirm: deleting from an archive, extracting what is dragged out
+        /// Dialogs.confirm: extracting what is dragged out
         case confirmation
         /// Which files the app opens
         case associations
@@ -32,8 +32,6 @@ struct Question: Equatable {
     var title = ""
     var message = ""
     var buttons: [String] = []
-    /// The first button destroys something
-    var destructive = false
     /// The title of a box against seeing the question again
     var suppression: String?
     var choices: [Choice] = []

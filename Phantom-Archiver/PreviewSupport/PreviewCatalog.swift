@@ -108,7 +108,6 @@ extension PreviewCatalog {
     ]
 
     static let prompts: [PreviewEntry] = [
-        PreviewEntry("Question delete") { PromptView(model: PreviewPrompts.delete()) },
         PreviewEntry("Question associations") { PromptView(model: PreviewPrompts.associations()) },
         PreviewEntry("Question not again") { PromptView(model: PreviewPrompts.notAgain()) },
         PreviewEntry("Question update") { PromptView(model: PreviewPrompts.update()) },

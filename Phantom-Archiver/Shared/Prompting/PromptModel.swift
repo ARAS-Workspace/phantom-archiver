@@ -42,8 +42,6 @@ final class PromptModel: ModalModel {
     let title: Phrase
     let message: Phrase
     let buttons: [Phrase]
-    /// The first button destroys something
-    let destructive: Bool
     /// The button Esc presses; none, as for an alert without Cancel
     let cancelButton: Int?
     let suppression: Phrase?
@@ -57,14 +55,13 @@ final class PromptModel: ModalModel {
     let details: String?
     @ObservationIgnored var finish: (Reply?) -> Void = { _ in }
 
-    init(icon: Icon = .app, title: Phrase, message: Phrase, buttons: [Phrase], cancelButton: Int? = nil, destructive: Bool = false,
+    init(icon: Icon = .app, title: Phrase, message: Phrase, buttons: [Phrase], cancelButton: Int? = nil,
          suppression: Phrase? = nil, choices: [Choice] = [], asksPassword: Bool = false, details: String? = nil) {
         self.icon = icon
         self.title = title
         self.message = message
         self.buttons = buttons
         self.cancelButton = cancelButton
-        self.destructive = destructive
         self.suppression = suppression
         self.choices = choices
         chosen = choices.map(\.isOn)

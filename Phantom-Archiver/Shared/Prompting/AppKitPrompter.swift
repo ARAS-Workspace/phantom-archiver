@@ -15,7 +15,7 @@ struct AppKitPrompter: Prompter {
         let reply = MainActor.assumeIsolated {
             PromptWindow.run(PromptModel(
                 title: .text(question.title), message: .text(question.message), buttons: question.buttons.map(Phrase.text),
-                cancelButton: cancel, destructive: question.destructive, suppression: question.suppression.map(Phrase.text),
+                cancelButton: cancel, suppression: question.suppression.map(Phrase.text),
                 choices: question.choices.map {
                     PromptModel.Choice(title: .text($0.title), detail: .text($0.detail), warns: $0.warns, isOn: $0.isOn)
                 }))

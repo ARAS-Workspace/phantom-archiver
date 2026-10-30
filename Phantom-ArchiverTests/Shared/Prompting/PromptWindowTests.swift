@@ -5,8 +5,8 @@ import XCTest
 
 /// The question window, run modally and unseen: Return presses the first button and Esc the one named Cancel, nothing
 /// without one; its boxes, the box against seeing it again and the password reach the reply; it has no close button;
-/// the first button is drawn as destroying when it does; and it reads its texts in the language it is drawn in. SwiftUI's
-/// own controls are pressed through accessibility (Hosting.wakeAccessibility).
+/// and it reads its texts in the language it is drawn in. SwiftUI's own controls are pressed through accessibility
+/// (Hosting.wakeAccessibility).
 @MainActor
 final class PromptWindowTests: XCTestCase {
     /// What the window returned, once `action` has been done to it, if its run ended by itself.
@@ -14,6 +14,12 @@ final class PromptWindowTests: XCTestCase {
         var returned: PromptModel.Reply??
         Hosting.whileModal(action, run: { returned = .some(PromptWindow.run(model)) })
         return returned
+    }
+
+    /// A confirmation with two buttons, as dragging an item out asks one.
+    private func confirmation() -> PromptModel {
+        PromptModel(title: .key("drag_extract_confirm_single", "rapor.pdf", "Masaüstü"), message: .text("Yedek.7z"),
+                    buttons: [.key("extract"), .key("cancel")], cancelButton: 1)
     }
 
     /// Wakes the window's accessibility tree, then does `action`.
@@ -43,7 +49,7 @@ final class PromptWindowTests: XCTestCase {
     }
 
     func testReturnPressesTheFirstButton() {
-        XCTAssertEqual(run(PreviewPrompts.delete()) { _ = Hosting.press(.return, in: $0) }, .some(PromptModel.Reply(button: 0)))
+        XCTAssertEqual(run(confirmation()) { _ = Hosting.press(.return, in: $0) }, .some(PromptModel.Reply(button: 0)))
     }
 
     func testEscPressesCancel() {
@@ -125,7 +131,7 @@ final class PromptWindowTests: XCTestCase {
             })
             return order
         }
-        XCTAssertEqual(buttons(PreviewPrompts.delete()), [loc.t("cancel"), loc.t("delete")])
+        XCTAssertEqual(buttons(confirmation()), [loc.t("cancel"), loc.t("extract")])
         XCTAssertEqual(buttons(PreviewPrompts.overwrite()),
                        [loc.t("overwrite_replace"), loc.t("overwrite_rename"), loc.t("overwrite_skip"), loc.t("cancel")])
     }
@@ -136,14 +142,6 @@ final class PromptWindowTests: XCTestCase {
         let shown = try XCTUnwrap(window.window)
         XCTAssertEqual(shown.title, "")
         XCTAssertFalse(shown.styleMask.contains(.closable))
-    }
-
-    /// The first button of a question that destroys something is drawn otherwise than an ordinary one.
-    func testADestroyingFirstButtonIsDrawnAsOne() throws {
-        let destroying = PreviewPrompts.delete()
-        let ordinary = PromptModel(title: destroying.title, message: destroying.message, buttons: destroying.buttons, cancelButton: 1)
-        let drawn = try [destroying, ordinary].map { try Hosting.image(PromptView(model: $0).environment(loc)) }
-        XCTAssertFalse(Hosting.same(drawn[0], drawn[1]))
     }
 
     /// The window draws in the language of the manager it is given, whatever the app's.

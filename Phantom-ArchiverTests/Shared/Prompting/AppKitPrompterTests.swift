@@ -23,7 +23,7 @@ final class AppKitPrompterTests: XCTestCase {
     }
 
     private func confirmation() -> Question {
-        Question(topic: .confirmation, title: "Delete?", message: "a.txt", buttons: [loc.t("delete"), loc.t("cancel")], destructive: true)
+        Question(topic: .confirmation, title: "Extract?", message: "a.txt", buttons: [loc.t("extract"), loc.t("cancel")])
     }
 
     func testReturnAndEscAnswerAQuestion() {
@@ -127,13 +127,12 @@ final class AppKitPrompterTests: XCTestCase {
         XCTAssertEqual(modes, [.overwrite, .rename, .skip, .cancel])
     }
 
-    /// Each question comes with its icon, the caution for an error and the lock for a password, the app's for the rest,
-    /// and a question that destroys something says so.
-    func testEachQuestionComesWithItsIconAndWhetherItDestroys() {
-        var shown: [(PromptModel.Icon, Bool)] = []
+    /// Each question comes with its icon, the caution for an error and the lock for a password, the app's for the rest.
+    func testEachQuestionComesWithItsIcon() {
+        var shown: [PromptModel.Icon] = []
         let note: @MainActor (NSWindow) -> Void = { window in
             if let model = HostWindow.registered.compactMap({ $0 as? Hosted<PromptModel, PromptView> }).last?.model {
-                shown.append((model.icon, model.destructive))
+                shown.append(model.icon)
             }
             _ = Hosting.press(.escape, in: window) || Hosting.press(.return, in: window)
         }
@@ -142,8 +141,7 @@ final class AppKitPrompterTests: XCTestCase {
         answering(note, run: { prompter.report(Report(kind: .info, title: "Passed", detail: "a.zip")) })
         answering(note, run: { _ = prompter.askPassword(archiveName: "a.zip", wrong: false) })
         answering(note, run: { _ = prompter.askOverwrite(existing: ["a.txt"], dest: "/tmp") })
-        XCTAssertEqual(shown.map(\.0), [.app, .caution, .app, .lock, .app])
-        XCTAssertEqual(shown.map(\.1), [true, false, false, false, false])
+        XCTAssertEqual(shown, [.app, .caution, .app, .lock, .app])
     }
 
     // MARK: Helpers

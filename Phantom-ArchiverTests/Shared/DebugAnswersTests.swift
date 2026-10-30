@@ -19,7 +19,7 @@ final class DebugAnswersTests: XCTestCase {
 
     func testAConfirmationIsAnsweredYesUnprinted() {
         let output = printed {
-            XCTAssertTrue(Dialogs.confirm("Delete 2 items?", "a.txt, b.txt", okTitle: loc.t("delete"), destructive: true))
+            XCTAssertTrue(Dialogs.confirm("Extract 2 items?", "a.txt, b.txt", okTitle: loc.t("extract")))
             XCTAssertTrue(Dialogs.confirm("Extract?", "to Desktop"))
         }
         XCTAssertEqual(output, "")

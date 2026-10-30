@@ -77,12 +77,10 @@ struct PromptView: View {
     /// Return presses the first button and Esc the one named Cancel.
     @ViewBuilder
     private func button(_ index: Int) -> some View {
-        let button = Button(role: index == 0 && model.destructive ? .destructive : nil) { model.press(index) } label: {
+        let button = Button { model.press(index) } label: {
             Text(model.buttons[index].read(loc)).frame(maxWidth: .infinity)
         }
         .controlSize(.large)
-        // The role alone leaves the default button blue: red says what it destroys, as an alert's does
-        .tint(index == 0 && model.destructive ? .red : nil)
         if index == 0 {
             button.keyboardShortcut(.defaultAction)
         } else if index == model.cancelButton {
@@ -111,9 +109,6 @@ private struct DetailsText: View {
 // MARK: - Previews
 
 #if DEBUG
-#Preview("Question delete — Light") { PreviewCatalog.preview("Question delete", .light) }
-#Preview("Question delete — Dark") { PreviewCatalog.preview("Question delete", .dark) }
-#Preview("Question delete — Turkish") { PreviewCatalog.preview("Question delete", .turkish) }
 #Preview("Question associations — Light") { PreviewCatalog.preview("Question associations", .light) }
 #Preview("Question associations — Dark") { PreviewCatalog.preview("Question associations", .dark) }
 #Preview("Question associations — Turkish") { PreviewCatalog.preview("Question associations", .turkish) }

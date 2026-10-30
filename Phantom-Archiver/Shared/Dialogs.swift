@@ -68,13 +68,12 @@ enum Dialogs {
         prompter.ask(question)
     }
 
-    static func confirm(_ title: String, _ detail: String, okTitle: String = loc.t("ok"), destructive: Bool = false) -> Bool {
+    static func confirm(_ title: String, _ detail: String, okTitle: String = loc.t("ok")) -> Bool {
         var question = Question(topic: .confirmation)
         question.title = title
         question.message = detail
         question.buttons.append(okTitle)
         question.buttons.append(loc.t("cancel"))
-        question.destructive = destructive
         return prompter.ask(question).button == 0
     }
 
