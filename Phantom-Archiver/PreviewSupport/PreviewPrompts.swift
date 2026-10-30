@@ -1,7 +1,6 @@
 #if DEBUG
 import Foundation
 
-/// The questions the previews show, their texts read in the language each preview is drawn in.
 @MainActor
 enum PreviewPrompts {
     static func associations() -> PromptModel {

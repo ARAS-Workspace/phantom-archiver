@@ -1,8 +1,9 @@
 import AppKit
 import SwiftUI
 
-/// The About window: the icon, the model's lines and the Licences button, in the language of the manager in the
-/// environment, which the view follows through Observation.
+/// @witness AboutTests.testWhatAboutSaysReachesTheScreen
+/// @witness AboutTests.testAboutDrawsTheLanguageChosenWhileItIsOpen
+/// @witness PreviewCatalogTests.testEveryEntryDrawsInBothLanguagesAndSchemesAndFollowsASwitch
 struct AboutView: View {
     @Environment(LocalizationManager.self) private var loc
     let model: AboutModel

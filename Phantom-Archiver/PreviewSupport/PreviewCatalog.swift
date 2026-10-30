@@ -1,7 +1,6 @@
 #if DEBUG
 import SwiftUI
 
-/// The three ways a #Preview shows a catalog entry; its title ends in " — Light", " — Dark" or " — Turkish".
 enum PreviewVariant: CaseIterable {
     case light, dark, turkish
 
@@ -9,15 +8,11 @@ enum PreviewVariant: CaseIterable {
     var scheme: ColorScheme { self == .dark ? .dark : .light }
 }
 
-/// One named, deterministic state of a view: what its #Previews show and what PreviewCatalogTests draws.
+/// @witness PreviewCatalogTests.testEntryNamesAreUnique
 struct PreviewEntry: Identifiable {
-    /// The state's name, as its #Preview titles carry it before " — ".
     let id: String
-    /// The size the view is drawn at; nil for the size it asks for.
     let size: CGSize?
-    /// Whether the state shows no text, so English and Turkish draw alike.
     let wordless: Bool
-    /// The view, with fresh models on every call; the language comes from the environment.
     let make: @MainActor () -> AnyView
 
     init<Content: View>(_ id: String, size: CGSize? = nil, wordless: Bool = false,
@@ -29,20 +24,17 @@ struct PreviewEntry: Identifiable {
     }
 }
 
-/// Every state the previews show, in one list the tests walk.
+/// @witness PreviewCatalogTests
 @MainActor
 enum PreviewCatalog {
     static let entries: [PreviewEntry] = about + progress + dock + createArchive + settings + prompts + archiveWindow
 
-    /// The entry in `loc`'s language, at the entry's size.
     static func view(_ entry: PreviewEntry, loc: LocalizationManager) -> some View {
         entry.make()
             .previewEnvironment(loc)
             .frame(width: entry.size?.width, height: entry.size?.height)
     }
 
-    /// What a #Preview shows: the entry with a language manager of its own, in the variant's scheme. The canvas
-    /// follows .preferredColorScheme; an image drawn without a window takes the scheme from its hosting view.
     static func preview(_ id: String, _ variant: PreviewVariant) -> some View {
         guard let entry = entries.first(where: { $0.id == id }) else { preconditionFailure("No preview entry \(id)") }
         return view(entry, loc: .preview(variant.language))
@@ -117,7 +109,6 @@ extension PreviewCatalog {
         PreviewEntry("Overwrite") { PromptView(model: PreviewPrompts.overwrite()) },
     ]
 
-    /// The window's content at the size of a new window under its toolbar.
     static let archiveWindow: [PreviewEntry] = [
         PreviewEntry("Archive window empty", size: CGSize(width: 900, height: 520)) { ArchiveWindowView(archive: PreviewArchives.empty()) },
         PreviewEntry("Archive window", size: CGSize(width: 900, height: 520)) { ArchiveWindowView(archive: PreviewArchives.window()) },
@@ -129,7 +120,6 @@ extension PreviewCatalog {
         },
     ]
 
-    /// The icon of the archive's type, as for an archive still to be made: nothing is read from the disk.
     private static func progressView(_ model: OperationProgress, showsDetails: Bool = false) -> some View {
         OperationProgressView(model: model, icon: ProgressWindow.icon(ofType: (model.archive as NSString).pathExtension),
                               showsDetails: showsDetails)

@@ -1,8 +1,6 @@
 #if DEBUG
 import Foundation
 
-/// An archive window's content for the previews: a ZIP of holiday photos on the Desktop, listed from values written
-/// out here, nothing read from the disk.
 @MainActor
 enum PreviewArchives {
     static let path = "/Users/me/Desktop/Fotoğraflar 2025.zip"
@@ -21,8 +19,6 @@ enum PreviewArchives {
         entry("Fotoğraflar 2025/notlar.txt", 1_204, 618, crc: "5E0A9B37"),
     ], type: "zip")
 
-    /// The window with the archive open, every folder open, `selected` selected, `filter` in the search field and the
-    /// info panel open or not.
     static func window(selecting selected: String? = "IMG_2038.HEIC", filter: String = "", showingInfo: Bool = false) -> ArchiveWindow {
         let model = ArchiveWindowModel(list: { _, _ in info }, size: { _ in 22_068_219 })
         let archive = ArchiveWindow(model: model)

@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// Create Archive's form, two columns as macOS lays one out: the archive and Browse…, the format with its hint, the
-/// level, the password twice and encrypting names, the split size and the options, the choices the format does not
-/// take dimmed; Cancel answers Esc and Create Return.
+/// @witness CompressWindowTests
+/// @witness PreviewCatalogTests.testEveryEntryDrawsInBothLanguagesAndSchemesAndFollowsASwitch
 struct CompressFormView: View {
     @Environment(LocalizationManager.self) private var loc
     @Bindable var model: CompressFormModel

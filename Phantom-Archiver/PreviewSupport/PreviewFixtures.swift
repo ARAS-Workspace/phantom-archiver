@@ -1,8 +1,6 @@
 #if DEBUG
 import Foundation
 
-/// The values previews are built from, written out here: nothing is read from the bundle, the disk, the network or
-/// the defaults, so a preview draws the same in the canvas and in a test.
 @MainActor
 enum PreviewFixtures {
     static let identity = AboutIdentity(
@@ -13,7 +11,6 @@ enum PreviewFixtures {
         AboutModel(identity: identity, openPage: { _ in }, showLicence: { _ in })
     }
 
-    /// Short stand-ins for the four texts, on the app's own licence.
     static func licencesModel() -> LicencesModel {
         LicencesModel(texts: [
             .app: """
@@ -41,7 +38,6 @@ enum PreviewFixtures {
         ])
     }
 
-    /// An operation on a clock of its own, which `run` moves on.
     private static func progress(_ action: String, _ archive: String, run: (OperationProgress, () -> Void) -> Void) -> OperationProgress {
         var clock = Date(timeIntervalSince1970: 1_000_000)
         let progress = OperationProgress(action: action, archive: archive) { clock }
@@ -52,7 +48,6 @@ enum PreviewFixtures {
     private static let photos = ["DCIM/2025/07/IMG_2038.HEIC", "DCIM/2025/07/IMG_2039.HEIC", "DCIM/2025/07/IMG_2040.MOV",
                                  "DCIM/2025/07/IMG_2041.HEIC"]
 
-    /// 7-Zip counting bytes, 45 s in.
     static func extracting() -> OperationProgress {
         progress("progress_extracting", "/Previews/Fotoğraflar 2025.zip") { progress, pass in
             for photo in photos { progress.reached(item: photo) }
@@ -61,7 +56,6 @@ enum PreviewFixtures {
         }
     }
 
-    /// rar printing a percentage, 45 s in.
     static func compressingWithRar() -> OperationProgress {
         progress("progress_compressing", "/Previews/Projeler.rar") { progress, pass in
             progress.reached(item: "Projeler/Bütçe 2026.numbers")
@@ -74,8 +68,6 @@ enum PreviewFixtures {
         progress("progress_testing", "/Previews/Yedek.7z") { _, _ in }
     }
 
-    /// Create Archive's form for `path` in `format`, with the RAR tool there or not, its choices saved in the previews'
-    /// own suite.
     static func form(_ path: String, _ format: ArchiveFormat, items: Int = 3, rar: Bool = true,
                      _ change: (CompressFormModel) -> Void = { _ in }) -> CompressFormModel {
         var options = CompressOptions(archivePath: path)
@@ -86,7 +78,6 @@ enum PreviewFixtures {
         return model
     }
 
-    /// Settings with the RAR tool at `rarVersion` or none, on the previews' own suite; the tool's buttons do nothing.
     static func settings(rarVersion: String?) -> SettingsModel {
         let tool = RarToolService(isInstalled: { rarVersion != nil }, version: { rarVersion }, install: {}, remove: {})
         return SettingsModel(store: PrefsStore(defaults: PreviewEnvironment.defaults) { rarVersion != nil }, tool: tool,

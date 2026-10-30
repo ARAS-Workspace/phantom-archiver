@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// Settings as one two-column form: the defaults Quick Compress and Create Archive start from, what happens after an
-/// operation, the language as two radio buttons, the RAR tool's row and the file associations. The radio buttons set
-/// the language of the manager the view is drawn with, so a preview in Turkish shows Turkish chosen.
+/// @witness SettingsWindowTests
+/// @witness PreviewCatalogTests.testEveryEntryDrawsInBothLanguagesAndSchemesAndFollowsASwitch
 struct SettingsView: View {
     @Environment(LocalizationManager.self) private var loc
     @Bindable var model: SettingsModel

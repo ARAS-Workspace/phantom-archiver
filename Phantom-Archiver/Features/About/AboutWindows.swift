@@ -1,7 +1,7 @@
 import AppKit
 
-/// The About and Licences windows: one of each, made the first time it is shown. Shown again, an open window comes
-/// forward where it is.
+/// @witness AboutTests.testTheAboutMenuItemOpensTheAboutWindow
+/// @witness AboutTests.testTheTitlesFollowTheAppsLanguage
 @MainActor
 enum AboutWindows {
     private(set) static var about: Hosted<AboutModel, AboutView>?

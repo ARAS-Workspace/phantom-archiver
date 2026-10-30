@@ -1,15 +1,10 @@
 import AppKit
 import Observation
 
-/// What Create Archive asks for and the rules it keeps: which choices the format takes, the hint it shows, the file
-/// that will be written, and what Create does with the choices. The choices it remembers go to the store it is given:
-/// the app's own for the user, a suite of their own for tests and previews. Its window runs modally and finishes with
-/// the options, or with nil when the user cancels.
+/// @witness CompressFormModelTests
 @MainActor
 @Observable
 final class CompressFormModel: ModalModel {
-    /// What Create comes to: nothing without a path, nothing while the RAR tool is missing, a question while the
-    /// passwords differ, or the options to compress with.
     enum Submission: Equatable {
         case noPath
         case noRarTool
@@ -18,7 +13,6 @@ final class CompressFormModel: ModalModel {
     }
 
     let itemCount: Int
-    /// The file that will be written; following the format and the SFX choice
     var path: String
     var format: ArchiveFormat { didSet { followFormat() } }
     var level: Int
@@ -31,9 +25,7 @@ final class CompressFormModel: ModalModel {
     var deleteAfter: Bool
     var volumeSize = ""
     @ObservationIgnored var finish: (CompressOptions?) -> Void = { _ in }
-    /// What Create does without a path; quiet in tests
     @ObservationIgnored var beep: () -> Void = { NSSound.beep() }
-    /// Asks for the RAR tool when RAR is chosen and it is missing
     @ObservationIgnored var ensureRarTool: () -> Bool = { RarTools.ensureAvailable() }
     @ObservationIgnored private let options: CompressOptions
     @ObservationIgnored private let store: PrefsStore
@@ -59,7 +51,6 @@ final class CompressFormModel: ModalModel {
 
     var takesLevel: Bool { format.supportsLevel }
     var takesPassword: Bool { format.supportsPassword }
-    /// Names are encrypted with the password, so the choice waits for one
     var takesEncryptNames: Bool { format.supportsEncryptNames && !password.isEmpty }
     var takesSolid: Bool { format.supportsSolid }
     var takesRecoveryRecord: Bool { format.supportsRecovery }
@@ -67,12 +58,11 @@ final class CompressFormModel: ModalModel {
     var takesVolumes: Bool { format.supportsVolumes }
     private var sfxChosen: Bool { takesSfx && sfx }
 
-    /// A format's name in the list: RAR says when it needs the RAR tool.
     func title(of format: ArchiveFormat, _ loc: LocalizationManager) -> String {
         format.title(loc, rarAvailable: rarAvailable())
     }
 
-    /// The line under the format.
+    /// @witness CompressFormModelTests.testTheHintNamesTheFormatAndAMissingRarTool
     func hint(_ loc: LocalizationManager) -> String {
         switch format {
         case .rar5: return rarAvailable() ? loc.t("format_hint_rar5") : loc.t("format_hint_rar_tool_required")
@@ -83,7 +73,7 @@ final class CompressFormModel: ModalModel {
         }
     }
 
-    /// The path field shows the file that will be written, following the format and the SFX choice.
+    /// @witness CompressFormModelTests.testThePathFollowsTheFormatAndTheSfxChoice
     private func followFormat() {
         let trimmed = path.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
@@ -92,8 +82,9 @@ final class CompressFormModel: ModalModel {
 
     // MARK: The window's actions
 
-    /// Create, Return: the options, or the reason the window stays open, a missing path with a beep, or passwords
-    /// that differ with a question.
+    /// @witness CompressWindowTests.testReturnCreatesWithTheChoicesMade
+    /// @witness CompressWindowTests.testWithoutAPathCreateBeepsAndStays
+    /// @witness CompressWindowTests.testPasswordsThatDifferAreQuestioned
     func submit() {
         switch create(ensureRarTool: ensureRarTool) {
         case .noPath: beep()
@@ -104,12 +95,12 @@ final class CompressFormModel: ModalModel {
         }
     }
 
-    /// Cancel, Esc and the close button.
     func cancel() {
         finish(nil)
     }
 
-    /// Browse…: a save panel in the archive's folder with its name; the path chosen replaces it.
+    /// @witness CompressWindowTests.testBrowseAsksForASavePanel
+    /// @witness CompressWindowTests.testBrowseTakesThePathChosen
     func browse() {
         var panel = Panel(kind: .save)
         panel.title = loc.t("compress_save_panel_title")
@@ -120,8 +111,10 @@ final class CompressFormModel: ModalModel {
 
     // MARK: Create
 
-    /// The options chosen, the choices to remember saved in the store; or what keeps them from being taken.
-    /// `ensureRarTool` asks for the RAR tool when the format needs it and it is missing.
+    /// @witness CompressFormModelTests.testCreateWantsAPath
+    /// @witness CompressFormModelTests.testCreateAsksForTheRarToolOnlyForRar
+    /// @witness CompressFormModelTests.testCreateWantsThePasswordsToMatch
+    /// @witness CompressFormModelTests.testCreateKeepsWhatTheFormatTakes
     func create(ensureRarTool: () -> Bool = RarTools.ensureAvailable) -> Submission {
         let trimmed = path.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return .noPath }
@@ -143,7 +136,7 @@ final class CompressFormModel: ModalModel {
         return .create(chosen)
     }
 
-    /// The last choices, which the next Create Archive starts from.
+    /// @witness CompressFormModelTests.testCreateRemembersTheChoicesInItsStore
     private func remember(_ chosen: CompressOptions) {
         store.defaultFormat = chosen.format
         store.defaultLevel = chosen.level

@@ -1,7 +1,8 @@
 import AppKit
 
-/// Create Archive's window, run modally in the middle of the screen: it returns the options chosen, or nil when the
-/// user cancels with Cancel, Esc or the close button.
+/// @witness CompressWindowTests.testEscCancels
+/// @witness CompressWindowTests.testTheCloseButtonCancels
+/// @witness CompressWindowTests.testTheWindowIsTitledInTheAppsLanguage
 @MainActor
 enum CompressWindow {
     static func make(_ model: CompressFormModel) -> Hosted<CompressFormModel, CompressFormView> {

@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The Licences window: a menu of the texts the app carries, and the chosen one in full, selectable. A menu and not
-/// segmented tabs, which SwiftUI leaves at the width of the language they were made in when it changes.
+/// @witness LicencesTests.testTheChosenTextReachesTheScreen
+/// @witness LicencesTests.testTheMenuFollowsALiveLanguageSwitch
+/// @witness PreviewCatalogTests.testEveryEntryDrawsInBothLanguagesAndSchemesAndFollowsASwitch
 struct LicencesView: View {
     @Environment(LocalizationManager.self) private var loc
     @Bindable var model: LicencesModel

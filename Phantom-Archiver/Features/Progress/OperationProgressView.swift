@@ -1,9 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// The progress window's content, laid out as Finder's copy window: the archive's icon beside the title, the item the
-/// operation is on, the bar with the stop button that Esc also presses, the size or percentage with the time left, and
-/// the items done behind Details, closed at first.
+/// @witness ProgressWindowTests.testTheViewDrawsInTheLanguageItIsGiven
+/// @witness PreviewCatalogTests.testEveryEntryDrawsInBothLanguagesAndSchemesAndFollowsASwitch
 struct OperationProgressView: View {
     @Environment(LocalizationManager.self) private var loc
     let model: OperationProgress
@@ -21,7 +20,6 @@ struct OperationProgressView: View {
             Image(nsImage: icon).resizable().frame(width: 48, height: 48)
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: model.title(loc)).font(.headline).lineLimit(1).truncationMode(.middle)
-                // The head gives way, so that the item's own name stays in sight
                 Text(verbatim: model.status(loc)).font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
                 HStack(spacing: 8) {
                     PlainBar(fraction: model.fraction)
@@ -34,7 +32,6 @@ struct OperationProgressView: View {
                     .help(loc.t("progress_stop"))
                     .accessibilityLabel(loc.t("progress_stop"))
                 }
-                // A blank line until the operation says how far it is, so that the window keeps its height
                 Text(verbatim: model.detail(loc).isEmpty ? " " : model.detail(loc))
                     .font(.callout.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
                 DisclosureGroup(isExpanded: $showsDetails) { ItemLog(items: model.log) } label: {
@@ -48,7 +45,6 @@ struct OperationProgressView: View {
     }
 }
 
-/// A bar without animation, which shows a new fraction at once and stays empty until there is one.
 private struct PlainBar: View {
     let fraction: Double?
 
@@ -65,7 +61,7 @@ private struct PlainBar: View {
     }
 }
 
-/// The items done, from the top of the box while they fit in it, and the last in sight once they do not.
+/// @witness ProgressWindowTests.testTheLogStartsAtTheTopAndKeepsTheLastInSight
 struct ItemLog: View {
     let items: [String]
 

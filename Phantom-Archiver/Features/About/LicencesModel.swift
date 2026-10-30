@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// The Licences window's model: the texts the app carries and the one shown.
 @Observable @MainActor
+/// @witness LicencesTests
 final class LicencesModel: HostedModel {
     var selection: LicenceDocument
     @ObservationIgnored let texts: [LicenceDocument: String]
@@ -14,8 +14,6 @@ final class LicencesModel: HostedModel {
 
     var text: String { texts[selection] ?? "" }
 
-    /// A text's name in the menu: the app, 7-Zip and the LGPL by their own names, the third-party notices in `loc`'s
-    /// language.
     func title(_ document: LicenceDocument, loc: LocalizationManager) -> String {
         switch document {
         case .app: return AppInfo.name
@@ -25,7 +23,7 @@ final class LicencesModel: HostedModel {
         }
     }
 
-    /// The texts in `bundle`'s resources; one that cannot be read is left out.
+    /// @witness LicencesTests.testLicencesShowsEveryTextTheAppCarries
     static func bundled(_ bundle: Bundle = .main) -> [LicenceDocument: String] {
         var texts: [LicenceDocument: String] = [:]
         for document in LicenceDocument.allCases {

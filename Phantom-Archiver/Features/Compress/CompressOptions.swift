@@ -3,7 +3,6 @@ import AppKit
 enum ArchiveFormat: Int, CaseIterable {
     case rar5 = 0, sevenZip = 2, zip = 3, tar = 4, tgz = 5, txz = 6, tbz2 = 7
 
-    /// The format's name in `loc`'s language: RAR says when it needs the RAR tool, TAR that it does not compress.
     func title(_ loc: LocalizationManager, rarAvailable: Bool) -> String {
         switch self {
         case .rar5: return rarAvailable ? "RAR 5" : loc.t("format_rar5")
@@ -49,7 +48,6 @@ enum ArchiveFormat: Int, CaseIterable {
         }
     }
 
-    /// Changes the path's archive extension to match this format
     func replacingExtension(in path: String) -> String {
         var base = path
         let lower = base.lowercased()
@@ -61,46 +59,42 @@ enum ArchiveFormat: Int, CaseIterable {
     }
 }
 
+/// @witness CompressOptionsTests
 struct CompressOptions: Equatable {
     var archivePath: String
     var format: ArchiveFormat = .rar5
-    var level: Int = 3                 // 0-5
+    var level: Int = 3
     var password: String?
     var encryptNames: Bool = false
     var solid: Bool = false
     var recoveryRecord: Bool = false
-    var volumeSize: String?      // e.g. "100M"
+    var volumeSize: String?
     var sfx: Bool = false
     var deleteAfter: Bool = false
 
     enum StepWork {
-        /// rar's arguments, and the password it asks for on its standard input
         case rar([String], password: String?)
         case sevenZip(SevenZipBridge.Operation)
     }
 
     struct Step {
-        /// The key of the progress window's title, which takes the archive's name
         let action: String
         let work: StepWork
         var cleanup: (() -> Void)?
     }
 
-    /// The archive file the tool writes. rar names a self-extracting archive .sfx whatever it was asked for, so the
-    /// app asks for that name and reports it.
     var writtenPath: String {
         guard format.isRar, sfx else { return archivePath }
         return ((archivePath as NSString).deletingPathExtension as NSString).appendingPathExtension("sfx") ?? archivePath
     }
 
-    /// Whether the archive is written as volumes (name.part1.rar, name.7z.001…) rather than as one file.
     var isSplit: Bool {
         guard format.supportsVolumes, let size = volumeSize?.trimmingCharacters(in: .whitespaces), !size.isEmpty else { return false }
         return format.isRar || (volumeBytes ?? 0) > 0
     }
 
-    /// The archive name the Create Archive dialog shows and uses: a name that already fits the format stays, another
-    /// takes the format's extension, and a self-extracting RAR is named .sfx, the file rar writes.
+    /// @witness CompressFormModelTests.testThePathFollowsTheFormatAndTheSfxChoice
+    /// @witness CompressOptionsTests.testSelfExtractingRarIsWrittenAsSfx
     static func archivePath(_ path: String, format: ArchiveFormat, sfx: Bool) -> String {
         let named = ArchiveFormat.detect(fromPath: path) == format ? path : format.replacingExtension(in: path)
         var options = CompressOptions(archivePath: named)
@@ -109,11 +103,9 @@ struct CompressOptions: Equatable {
         return options.writtenPath
     }
 
-    /// Maps the 0-5 level to the 7-Zip -mx value
     private var mx: Int32 { [0, 1, 3, 5, 7, 9][max(0, min(5, level))] }
 
-    /// The split size in bytes, read the way 7-Zip reads -v: a number with an optional
-    /// b, k, m or g suffix in powers of 1024. 0 for no split, nil when the text is not a size.
+    /// @witness CompressOptionsTests.testVolumeSizes
     var volumeBytes: UInt64? {
         guard let text = volumeSize?.trimmingCharacters(in: .whitespaces), !text.isEmpty else { return 0 }
         guard let match = text.range(of: #"^\d+\s*[bBkKmMgG]?$"#, options: .regularExpression), match == text.startIndex..<text.endIndex
@@ -125,6 +117,10 @@ struct CompressOptions: Equatable {
         return value << shift
     }
 
+    /// @witness CompressOptionsTests.testSevenZipWithEncryptedNames
+    /// @witness CompressOptionsTests.testTarGzIsPackedThenCompressed
+    /// @witness CompressOptionsTests.testRarGoesToTheRarTool
+    /// @witness RARTests.testCreateArchiveChoicesBecomeAWorkingRarCall
     func buildSteps(items: [String]) -> [Step] {
         let password = self.password.flatMap { $0.isEmpty ? nil : $0 }
         let split = format.supportsVolumes ? (volumeBytes ?? 0) : 0
@@ -161,8 +157,6 @@ struct CompressOptions: Equatable {
 
         case .tgz, .txz, .tbz2:
             let outer: String = format == .tgz ? "gzip" : (format == .txz ? "xz" : "bzip2")
-            // The tar takes the archive's name, in a folder of its own: gzip keeps that name in the archive, which
-            // gunzip -N and other tools restore, and the progress window shows it while the tar is compressed
             let folder = TempDirs.make()
             let tmpTar = (folder as NSString).appendingPathComponent(
                 ArchiveFormat.tar.replacingExtension(in: (archivePath as NSString).lastPathComponent))
@@ -177,7 +171,7 @@ struct CompressOptions: Equatable {
         }
     }
 
-    /// Options object with the defaults from Settings
+    /// @witness CommandLineModeTests.testCompressUsesTheDefaultFormat
     static func withDefaults(for items: [String]) -> CompressOptions {
         var options = CompressOptions(archivePath: defaultArchivePath(for: items, format: Prefs.defaultFormat))
         options.format = Prefs.defaultFormat

@@ -1,7 +1,5 @@
 import AppKit
 
-/// The Settings window (⌘,): one, made the first time it is shown, which reads the settings again each time; shown
-/// again, an open window comes forward where it is.
 @MainActor
 enum SettingsWindow {
     private(set) static var shown: Hosted<SettingsModel, SettingsView>?

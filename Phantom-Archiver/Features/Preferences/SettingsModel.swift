@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// The RAR tool as Settings sees it: whether one is installed and which version, installing one, removing it. The
-/// app's is RarTools; tests give one of their own, which touches no tool.
+/// @witness SettingsModelTests.testTheRarToolsRow
+/// @witness SettingsWindowTests.testTheRarToolsButton
 struct RarToolService {
     var isInstalled: () -> Bool
     var version: () -> String?
@@ -13,10 +13,7 @@ struct RarToolService {
                                           install: { _ = RarTools.ensureAvailable() }, remove: { RarTools.uninstall() })
 }
 
-/// What Settings shows and changes: the defaults Quick Compress and Create Archive start from, what happens after an
-/// operation, the update check, the RAR tool and the file associations. The settings go to the store it is given: the
-/// app's own for the user, a suite of their own for tests and previews. The language is the view's, set on the
-/// language manager it is drawn with.
+/// @witness SettingsModelTests
 @MainActor
 @Observable
 final class SettingsModel: HostedModel {
@@ -27,14 +24,11 @@ final class SettingsModel: HostedModel {
     var revealAfterExtract: Bool { didSet { save { $0.revealAfterExtract = revealAfterExtract } } }
     var revealAfterCompress: Bool { didSet { save { $0.revealAfterCompress = revealAfterCompress } } }
     var checkUpdates: Bool { didSet { save { $0.checkUpdates = checkUpdates } } }
-    /// The version of the RAR tool installed; nil without one
     private(set) var rarVersion: String?
     private(set) var rarInstalled: Bool
     @ObservationIgnored private let store: PrefsStore
     @ObservationIgnored private let tool: RarToolService
     @ObservationIgnored private let showAssociations: () -> Void
-    /// While the settings are read again, nothing is saved: a format the store works out, RAR 5 when the tool is
-    /// there and ZIP otherwise, stays worked out instead of being saved as chosen.
     @ObservationIgnored private var reloading = false
 
     init(store: PrefsStore = Prefs.store, tool: RarToolService = .installed,
@@ -53,8 +47,8 @@ final class SettingsModel: HostedModel {
         rarInstalled = tool.isInstalled()
     }
 
-    /// Reads everything again, as the window does each time it is shown: the settings may have changed elsewhere, by
-    /// Create Archive remembering its choices, and the RAR tool by its own question.
+    /// @witness SettingsModelTests.testReloadReadsWithoutSaving
+    /// @witness SettingsWindowTests.testShownAgainTheOneWindowReadsTheSettingsAgain
     func reload() {
         reloading = true
         defer { reloading = false }
@@ -74,12 +68,11 @@ final class SettingsModel: HostedModel {
         format.title(loc, rarAvailable: rarInstalled)
     }
 
-    /// The line beside "RAR tool:": the version installed, or what the tool is needed for.
+    /// @witness SettingsModelTests.testTheRarToolsRow
     func toolStatus(_ loc: LocalizationManager) -> String {
         rarVersion.map { loc.t("prefs_rar_installed", $0) } ?? loc.t("prefs_rar_not_installed")
     }
 
-    /// The tool's button removes the one installed or installs one.
     func toolButtonTitle(_ loc: LocalizationManager) -> String {
         rarVersion == nil ? loc.t("prefs_rar_install") : loc.t("prefs_rar_remove")
     }

@@ -1,8 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// The app's Dock icon with the bar over it while operations run, and their number on the badge when there are more
-/// than one; the plain icon when none is.
 @MainActor
 final class AppDockTile: DockTileDrawing {
     private let host = NSHostingView(rootView: DockTileView(fraction: nil))
@@ -22,7 +20,7 @@ final class AppDockTile: DockTileDrawing {
     }
 }
 
-/// The icon with a bar across its lower part, empty until the operations say how far they are.
+/// @witness DockProgressTests.testTheDockFollowsTheOperationsAndIsDrawnWhenTheBarMoves
 struct DockTileView: View {
     let fraction: Double?
 
