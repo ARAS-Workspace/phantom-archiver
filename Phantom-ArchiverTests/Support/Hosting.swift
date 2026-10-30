@@ -56,7 +56,10 @@ enum Hosting {
     }
 
     /// Presses Return or Esc in `window` as the keyboard does: the SwiftUI button marked .defaultAction or
-    /// .cancelAction answers, once a layout pass has registered it. Whether a control took the key.
+    /// .cancelAction answers, once a layout pass has registered it, and so does an AppKit button whose key equivalent
+    /// is the key. AppKit's default button takes Return in the window's keyDown, which an event never reaches in a
+    /// window that is not key, as none is in a test run, and which presses it only once the window has been ordered
+    /// to the front as key: the window is ordered so and handed the key there. Whether a control took the key.
     @discardableResult
     static func press(_ key: Key, in window: NSWindow) -> Bool {
         window.contentView?.layoutSubtreeIfNeeded()
@@ -66,7 +69,11 @@ enum Hosting {
                                            context: nil, characters: characters, charactersIgnoringModifiers: characters,
                                            isARepeat: false, keyCode: code)
         else { return false }
-        return window.performKeyEquivalent(with: event)
+        if window.performKeyEquivalent(with: event) { return true }
+        guard key == .return, let button = window.defaultButtonCell, button.isEnabled else { return false }
+        window.makeKeyAndOrderFront(nil)
+        window.keyDown(with: event)
+        return true
     }
 
     // MARK: Accessibility
@@ -105,11 +112,12 @@ enum Hosting {
         return nil
     }
 
-    /// Presses the control `label` names; whether it took the press, which a shut control refuses.
+    /// Presses the control `label` names; whether it took the press, which a shut control refuses. Then the run loop
+    /// turns, unless `settling` is false: then what the press did is what its action did before it returned.
     @discardableResult
-    static func press(_ label: String, in window: NSWindow) -> Bool {
+    static func press(_ label: String, in window: NSWindow, settling: Bool = true) -> Bool {
         let pressed = control(label, in: window)?.accessibilityPerformPress?() ?? false
-        spin(0.05)
+        if settling { spin(0.05) }
         return pressed
     }
 
@@ -134,6 +142,14 @@ enum Hosting {
 
     private static func value(of element: AnyObject) -> String? {
         (element as? NSObject)?.value(forKey: "accessibilityValue").map { "\($0)" }
+    }
+
+    // MARK: AppKit controls
+
+    /// Types `text` into `field` as the keyboard does: the field takes the text and its delegate hears of the change.
+    static func type(_ text: String, into field: NSTextField) {
+        field.stringValue = text
+        NotificationCenter.default.post(name: NSControl.textDidChangeNotification, object: field)
     }
 
     /// Whether `condition` holds within `timeout`, the run loop turning meanwhile: what SwiftUI bridges into a window

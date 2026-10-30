@@ -78,16 +78,21 @@ final class ArchiveWindowViewTests: XCTestCase {
         XCTAssertEqual(window.representedURL, URL(fileURLWithPath: path))
     }
 
-    /// The empty window reads its hint and status, and its Open and New ask for files as the File menu does.
+    /// The empty window reads its hint and status, and its Open and New ask for files as the File menu does, once their
+    /// press has returned: a window run modally while SwiftUI's press is still running took no clicks, the Create
+    /// Archive that New brought up among them.
     func testTheEmptyWindowOffersOpenAndNew() throws {
         let archive = try shown(empty: true)
         let window = try XCTUnwrap(archive.window)
         XCTAssertTrue(reads(manager.t("window_empty_hint"), in: archive), "\(texts(archive))")
         XCTAssertTrue(reads(manager.t("status_no_archive"), in: archive), "\(texts(archive))")
-        let opened = printed { XCTAssertTrue(Hosting.press(manager.t("action_open_archive"), in: window)) }
-        XCTAssertTrue(opened.contains("choose \(loc.t("panel_open_archive_title"))"), opened)
-        let made = printed { XCTAssertTrue(Hosting.press(manager.t("window_empty_new_archive"), in: window)) }
-        XCTAssertTrue(made.contains("choose \(loc.t("panel_compress_message"))"), made)
+        let panels = [("action_open_archive", "panel_open_archive_title"), ("window_empty_new_archive", "panel_compress_message")]
+        for (button, panel) in panels {
+            let pressed = printed { XCTAssertTrue(Hosting.press(manager.t(button), in: window, settling: false), button) }
+            XCTAssertFalse(pressed.contains("choose"), "\(button) asked before its press returned: \(pressed)")
+            let asked = printed { Hosting.spin(0.05) }
+            XCTAssertTrue(asked.contains("choose \(loc.t(panel))"), asked)
+        }
     }
 
     /// The status line reads what the model says, a search typed in the toolbar's field included, without the spaces

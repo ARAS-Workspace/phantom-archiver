@@ -3,7 +3,8 @@ import XCTest
 
 /// Archive windows the way the user reaches them: what is dropped onto an open archive opens or goes to Create Archive,
 /// never into it, and a file that does not open leaves the windows the user had. Drops go through handleDrop, as
-/// AppKit's drop does, and the app's questions get the tests' debug answers. Each test starts and ends with the host as
+/// AppKit's and SwiftUI's drops do, which does its work once the drop has returned: a window run modally inside the
+/// drop took no clicks. The app's questions get the tests' debug answers. Each test starts and ends with the host as
 /// it launched, one empty window. RAR archives are made with RarTool when it is fetched.
 @MainActor
 final class ArchiveWindowTests: XCTestCase {
@@ -41,6 +42,12 @@ final class ArchiveWindowTests: XCTestCase {
     // MARK: Helpers
 
     /// Leaves the app's windows as the host launched with them: one empty window.
+    /// Drops `urls` onto `window` and turns the run loop, in which the drop does its work.
+    private func drop(_ urls: [URL], onto window: ArchiveWindow) {
+        window.handleDrop(urls)
+        Hosting.spin(0.05)
+    }
+
     private func settle() {
         let empty = app.windows.first { $0.model.info == nil && $0.model.archivePath == nil } ?? app.showEmptyWindow()
         for controller in app.windows where controller !== empty { controller.close() }
@@ -104,7 +111,7 @@ final class ArchiveWindowTests: XCTestCase {
         Hosting.whileModal({ window in
             asked = HostWindow.registered.compactMap { $0 as? Hosted<CompressFormModel, CompressFormView> }.first?.model.path
             Hosting.press(.escape, in: window)
-        }, run: { target.handleDrop([URL(fileURLWithPath: extra), workspace.url("note.txt")]) })
+        }, run: { drop([URL(fileURLWithPath: extra), workspace.url("note.txt")], onto: target) })
         XCTAssertEqual(asked.map { ($0 as NSString).lastPathComponent.hasPrefix("note.") }, true, asked ?? "no Create Archive")
         XCTAssertTrue(app.windows.contains { $0.model.archivePath.map(AppDelegate.resolved) == AppDelegate.resolved(extra) },
                       "the dropped archive did not open")
@@ -112,14 +119,17 @@ final class ArchiveWindowTests: XCTestCase {
         XCTAssertEqual(names(in: target.model.archivePath ?? ""), before)
     }
 
-    /// Archives dropped on their own onto an open archive open in windows of their own; nothing is added.
+    /// Archives dropped on their own onto an open archive open in windows of their own, once the drop has returned;
+    /// nothing is added.
     func testArchivesDroppedAloneOpenInTheirOwnWindows() throws {
         let target = try window(showing: try makeArchive("target.7z"))
         let other = try makeArchive("other.zip")
         let before = names(target)
+        let opened = { self.app.windows.contains { $0.model.archivePath.map(AppDelegate.resolved) == AppDelegate.resolved(other) } }
         target.handleDrop([URL(fileURLWithPath: other)])
-        XCTAssertTrue(app.windows.contains { $0.model.archivePath.map(AppDelegate.resolved) == AppDelegate.resolved(other) },
-                      "the dropped archive did not open")
+        XCTAssertFalse(opened(), "the archive opened before the drop returned")
+        Hosting.spin(0.05)
+        XCTAssertTrue(opened(), "the dropped archive did not open")
         XCTAssertEqual(names(target), before)
         XCTAssertEqual(names(in: target.model.archivePath ?? ""), before)
     }
@@ -159,7 +169,7 @@ final class ArchiveWindowTests: XCTestCase {
         XCTAssertEqual(shown, ["vol.part1.rar"], "a later volume, the first beside it")
         settle()
         let empty = try XCTUnwrap(app.windows.first)
-        empty.handleDrop(sets.old.dropFirst().map { URL(fileURLWithPath: $0) })
+        drop(sets.old.dropFirst().map { URL(fileURLWithPath: $0) }, onto: empty)
         XCTAssertEqual(shown, ["old.rar"], "later volumes dropped onto the empty window")
         XCTAssertNotNil(app.windows.first?.model.info)
     }
@@ -169,7 +179,7 @@ final class ArchiveWindowTests: XCTestCase {
         let first = try XCTUnwrap(app.windows.first)
         let second = app.showEmptyWindow()
         let archive = try makeArchive("dropped.zip")
-        second.handleDrop([URL(fileURLWithPath: archive)])
+        drop([URL(fileURLWithPath: archive)], onto: second)
         XCTAssertEqual(second.model.archivePath.map(AppDelegate.resolved), AppDelegate.resolved(archive))
         XCTAssertNil(first.model.info, "the archive opened in the other empty window")
     }
@@ -192,7 +202,7 @@ final class ArchiveWindowTests: XCTestCase {
 
         let attempts: [(String, (ArchiveWindow) -> Void)] = [
             ("opened from Finder", { _ in self.app.openArchive(broken, reuse: nil) }),
-            ("dropped onto the empty window", { $0.handleDrop([URL(fileURLWithPath: broken)]) }),
+            ("dropped onto the empty window", { self.drop([URL(fileURLWithPath: broken)], onto: $0) }),
             ("password not given", { _ in self.app.openArchive(self.workspace.path("locked.7z"), reuse: nil) }),
         ]
         for (attempt, open) in attempts {

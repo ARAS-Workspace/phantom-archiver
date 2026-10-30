@@ -189,6 +189,11 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
         modalOutcome = outcome
         NSApp.stopModal(withCode: outcome == nil ? .cancel : .OK)
     }
+
+    fileprivate func runModally<Model: ModalModel>(_ model: Model) -> Model.Outcome? {
+        model.finish = { [weak self] outcome in self?.endModal(outcome) }
+        return runModalSession() as? Model.Outcome
+    }
 }
 
 /// @witness HostWindowTests.testAClosedWindowLetsGoOfItsModel
@@ -211,8 +216,25 @@ final class Hosted<Model: HostedModel, Root: View>: HostWindow {
 
 extension Hosted where Model: ModalModel {
     /// @witness HostWindowTests.testTheModalReturnsWhatTheModelFinishesWith
-    func runModally() -> Model.Outcome? {
-        model.finish = { [weak self] outcome in self?.endModal(outcome) }
-        return runModalSession() as? Model.Outcome
+    func runModally() -> Model.Outcome? { runModally(model) }
+}
+
+/// @witness ModelViewControllerTests
+final class HostedAppKit<Model: HostedModel>: HostWindow {
+    let model: Model
+    let controller: ModelViewController
+
+    init(model: Model, spec: WindowSpec, localization: LocalizationManager = loc,
+         content: (Model, LocalizationManager) -> ModelViewController) {
+        self.model = model
+        controller = content(model, localization)
+        super.init(target: model, spec: spec, localization: localization, content: controller)
     }
+
+    required init?(coder: NSCoder) { fatalError("HostedAppKit is made in code") }
+}
+
+extension HostedAppKit where Model: ModalModel {
+    /// @witness ModelViewControllerTests.testTheModalReturnsWhatTheModelFinishesWith
+    func runModally() -> Model.Outcome? { runModally(model) }
 }
