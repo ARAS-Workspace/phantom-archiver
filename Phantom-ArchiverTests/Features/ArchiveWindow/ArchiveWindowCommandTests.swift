@@ -167,7 +167,8 @@ final class ArchiveWindowCommandTests: XCTestCase {
         XCTAssertEqual(OperationCenter.running, 0, "an operation did not finish", file: file, line: line)
     }
 
-    /// The View menu's Expand All and Collapse All, and Refresh, which reads the archive again once it has changed.
+    /// The View menu's Expand All and Collapse All, and Refresh, which reads the archive again once another has taken
+    /// its place.
     func testTheMenuRunsTheViewCommands() throws {
         let archive = try makeArchive(in: "view")
         let controller = try opened(archive)
@@ -176,7 +177,9 @@ final class ArchiveWindowCommandTests: XCTestCase {
         controller.host?.performCommand(try menuItem(.collapseAll))
         XCTAssertFalse(controller.list.outline.isItemExpanded(try node("sub", in: controller)))
         try Data("new\n".utf8).write(to: workspace.url("new.txt"))
-        update(archive, [workspace.path("new.txt")], SevenZipBridge.UpdateOptions(format: "zip"))
+        let replacement = workspace.path("replacement.zip")
+        update(replacement, workspace.sources + [workspace.path("new.txt")], SevenZipBridge.UpdateOptions(format: "zip"))
+        _ = try FileManager.default.replaceItemAt(URL(fileURLWithPath: archive), withItemAt: URL(fileURLWithPath: replacement))
         controller.host?.performCommand(try menuItem(.refresh))
         XCTAssertEqual(controller.model.info?.entries.contains { $0.name == "new.txt" }, true)
     }

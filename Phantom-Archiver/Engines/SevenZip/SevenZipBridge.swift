@@ -15,6 +15,8 @@ enum SevenZipBridge {
         case unsupported
         case dataError
         case noMemory
+        /// A compressed tar would unpack past the free space its scratch folder may take
+        case noSpace
         case failed
 
         init(_ code: Int32) {
@@ -29,6 +31,7 @@ enum SevenZipBridge {
             case SEVENZIP_ERR_UNSUPPORTED: self = .unsupported
             case SEVENZIP_ERR_DATA: self = .dataError
             case SEVENZIP_ERR_NO_MEMORY: self = .noMemory
+            case SEVENZIP_ERR_NO_SPACE: self = .noSpace
             default: self = .failed
             }
         }
@@ -126,7 +129,6 @@ enum SevenZipBridge {
         var encryptHeaders = false
         var zipAES256 = false
         var volumeSize: UInt64 = 0
-        var deleteSources = false
     }
 
     enum Operation {
@@ -189,12 +191,12 @@ enum SevenZipBridge {
                 return withCStrings(sources) { paths, count in
                     withOptionalCString(options.password) { password in
                         options.format.withCString { format in
-                            var raw = SevenZipUpdateOptions(
+                            var raw = SevenZipCreateOptions(
                                 format: format, level: options.level, solid: options.solid, password: password,
                                 encrypt_headers: options.encryptHeaders, zip_aes256: options.zipAES256,
-                                volume_size: options.volumeSize, delete_sources: options.deleteSources, archive_prefix: nil
+                                volume_size: options.volumeSize
                             )
-                            return sevenzip_update(archive, paths, count, &raw, &callbacks)
+                            return sevenzip_create(archive, paths, count, &raw, &callbacks)
                         }
                     }
                 }

@@ -173,6 +173,7 @@
   "open_failed_title": "Could not open archive",
   "open_failed_unsupported": "\"%@\" is not a supported archive.",
   "extract_failed_title": "Extraction failed",
+  "compressed_tar_no_space": "This compressed tar unpacks to more than the free disk space allows.",
   "extract_warnings_title": "Extraction finished with warnings",
   "test_passed_title": "Test passed",
   "test_passed_message": "No errors were found in \"%@\".",

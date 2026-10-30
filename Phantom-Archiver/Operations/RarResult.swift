@@ -42,8 +42,9 @@ extension RarResult {
     /// The 7-Zip library's outcome in the shape the operations already handle.
     init(_ outcome: SevenZipBridge.Outcome) {
         var lines = outcome.messages
-        if !outcome.error.isEmpty, !lines.contains(where: { $0.contains(outcome.error) }) {
-            lines.append("ERROR: " + outcome.error)
+        let error = outcome.code == .noSpace ? loc.t("compressed_tar_no_space") : outcome.error
+        if !error.isEmpty, !lines.contains(where: { $0.contains(error) }) {
+            lines.append("ERROR: " + error)
         }
         let code: Int32
         switch outcome.code {

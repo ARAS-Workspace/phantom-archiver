@@ -173,6 +173,7 @@
   "open_failed_title": "Arşiv açılamadı",
   "open_failed_unsupported": "\"%@\" desteklenen bir arşiv değil.",
   "extract_failed_title": "Çıkartma başarısız",
+  "compressed_tar_no_space": "Bu sıkıştırılmış tar, boş disk alanının izin verdiğinden daha büyük bir dosyaya açılıyor.",
   "extract_warnings_title": "Çıkartma uyarılarla tamamlandı",
   "test_passed_title": "Test başarılı",
   "test_passed_message": "\"%@\" arşivinde hata bulunmadı.",

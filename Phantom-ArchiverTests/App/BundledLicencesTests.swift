@@ -38,8 +38,8 @@ final class BundledLicencesTests: XCTestCase {
         XCTAssertTrue(head.contains("Version 2.1, February 1999"), head)
     }
 
-    /// The vendored 7-Zip's release and repository, as SOURCE records them: "mac-v26.05+MacRAR.Patch.1" and
-    /// "https://github.com/ARAS-Workspace/7zip".
+    /// The vendored 7-Zip's release and repository, as SOURCE records them: "mac-v26.05+PhantomArchiver.Patch.1" and
+    /// "https://github.com/ARAS-Workspace/7zip-lib".
     static func sevenZipRelease() throws -> (tag: String, repository: String) {
         let source = try String(contentsOf: Repository.root.appendingPathComponent("Libraries/SevenZipKit/SOURCE"), encoding: .utf8)
         let release = try XCTUnwrap(source.split(separator: "\n").first { $0.hasPrefix("Release:") })

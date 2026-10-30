@@ -34,4 +34,13 @@ final class ResultTests: XCTestCase {
         XCTAssertTrue(result(.notArchive, error: "Cannot open the file as archive").notArchive)
         XCTAssertTrue(result(.cancelled).cancelled)
     }
+
+    /// A compressed tar that would unpack past the free space is said in the app's words, not the library's.
+    func testACompressedTarPastTheFreeSpaceIsSaidInTheAppsWords() {
+        let full = result(SevenZipBridge.Code(SEVENZIP_ERR_NO_SPACE),
+                          error: "The compressed tar would unpack to more than the space allowed for it")
+        XCTAssertFalse(full.ok)
+        XCTAssertTrue(full.errorSummary.contains(loc.t("compressed_tar_no_space")), full.errorSummary)
+        XCTAssertFalse(full.errorSummary.contains("space allowed"), full.errorSummary)
+    }
 }

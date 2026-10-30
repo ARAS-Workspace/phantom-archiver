@@ -22,12 +22,12 @@ resources (Contents/Resources).
 The archive formats, codecs and the extract and update logic come from 7-Zip,
 linked statically into the app as Libraries/SevenZipKit/lib7zip_apple.a.
 
-| Component | Version                | License                         | SPDX                         |
-|-----------|------------------------|---------------------------------|------------------------------|
-| 7-Zip     | 26.05+MacRAR.Patch.2   | GNU LGPL 2.1 or later, with the | LGPL-2.1-or-later AND        |
-|           |                        | unRAR restriction for the RAR   | BSD-3-Clause AND             |
-|           |                        | decoder; some files BSD 3-/2-   | BSD-2-Clause AND             |
-|           |                        | clause or public domain         | LicenseRef-unRAR-restriction |
+| Component | Version                       | License                         | SPDX                         |
+|-----------|-------------------------------|---------------------------------|------------------------------|
+| 7-Zip     | 26.05+PhantomArchiver.Patch.1 | GNU LGPL 2.1 or later, with the | LGPL-2.1-or-later AND        |
+|           |                               | unRAR restriction for the RAR   | BSD-3-Clause AND             |
+|           |                               | decoder; some files BSD 3-/2-   | BSD-2-Clause AND             |
+|           |                               | clause or public domain         | LicenseRef-unRAR-restriction |
 
 Copyright (C) 1999-2026 Igor Pavlov. https://www.7-zip.org
 
@@ -40,8 +40,8 @@ interface is under 7-Zip's licence, the GNU LGPL 2.1 or later. The changes:
   ZipItem.cpp, CPP/Common/StringConvert.cpp, CPP/Common/StringConvert.h).
 
 Source:
-- Repository:  https://github.com/ARAS-Workspace/7zip (branch apple)
-- Release:     https://github.com/ARAS-Workspace/7zip/releases/tag/mac-v26.05%2BMacRAR.Patch.2
+- Repository:  https://github.com/ARAS-Workspace/7zip-lib (branch main)
+- Release:     https://github.com/ARAS-Workspace/7zip-lib/releases/tag/mac-v26.05%2BPhantomArchiver.Patch.1
 - Upstream:    https://github.com/ip7z/7zip, release 26.05
 
 Phantom-Archiver's own source is public, so the app can be rebuilt and relinked
