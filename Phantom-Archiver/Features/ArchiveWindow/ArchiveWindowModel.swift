@@ -117,6 +117,17 @@ final class ArchiveWindowModel {
         enter(parent)
     }
 
+    /// @witness ArchiveWindowModelTests.testThePathFollowsTheFolderAndTheSelection
+    var pathNodes: [Node] {
+        var nodes: [Node] = []
+        var node: Node? = selection.count == 1 ? selection[0] : folder
+        while let current = node {
+            nodes.insert(current, at: 0)
+            node = current.parent
+        }
+        return nodes
+    }
+
     func applyFilter() {
         if filterText.isEmpty {
             filtered = nil

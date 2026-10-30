@@ -102,6 +102,25 @@ final class ArchiveWindowModelTests: XCTestCase {
         XCTAssertEqual([model.folderPath] + model.back + model.forward, [""])
     }
 
+    /// The path runs from the archive's top to the folder shown, or to the one item selected wherever it is, a search's
+    /// result included; with several selected it ends at the folder.
+    func testThePathFollowsTheFolderAndTheSelection() throws {
+        let model = opened(archive("path.zip", "zip"))
+        XCTAssertEqual(model.pathNodes.map(\.path), [""])
+        let sub = try XCTUnwrap(model.node(at: "sub"))
+        model.enter(sub)
+        XCTAssertEqual(model.pathNodes.map(\.path), ["", "sub"])
+        model.selection = [try XCTUnwrap(sub.children.first { $0.name == "b.bin" })]
+        XCTAssertEqual(model.pathNodes.map(\.path), ["", "sub", "sub/b.bin"])
+        model.selection = sub.children
+        XCTAssertEqual(model.pathNodes.map(\.path), ["", "sub"])
+        model.goUp()
+        model.filterText = "b.bin"
+        model.applyFilter()
+        model.selection = [try XCTUnwrap(model.filtered?.first)]
+        XCTAssertEqual(model.pathNodes.map(\.path), ["", "sub", "sub/b.bin"], "a search's result lost its place")
+    }
+
     /// An archive that does not open leaves the window empty when nothing was open, and as it was otherwise.
     func testAnArchiveThatDoesNotOpen() {
         let model = model()

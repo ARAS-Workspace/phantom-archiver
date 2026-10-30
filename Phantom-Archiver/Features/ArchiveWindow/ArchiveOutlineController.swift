@@ -229,9 +229,13 @@ extension ArchiveOutlineController: NSOutlineViewDataSource, NSOutlineViewDelega
     }
 
     private static var iconCache: [String: NSImage] = [:]
-    private static func icon(for node: Node) -> NSImage {
-        if node.isDir { return NSWorkspace.shared.icon(for: .folder) }
-        let ext = (node.name as NSString).pathExtension.lowercased()
+
+    static func icon(for node: Node) -> NSImage {
+        node.isDir ? NSWorkspace.shared.icon(for: .folder) : icon(named: node.name)
+    }
+
+    static func icon(named name: String) -> NSImage {
+        let ext = (name as NSString).pathExtension.lowercased()
         if let cached = iconCache[ext] { return cached }
         let img: NSImage
         if let utType = UTType(filenameExtension: ext) {

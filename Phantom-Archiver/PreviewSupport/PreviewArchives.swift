@@ -19,10 +19,12 @@ enum PreviewArchives {
         entry("Fotoğraflar 2025/notlar.txt", 1_204, 618, crc: "5E0A9B37"),
     ], type: "zip")
 
-    static func window(selecting selected: String? = "IMG_2038.HEIC", filter: String = "", showingInfo: Bool = false) -> ArchiveWindow {
+    static func window(selecting selected: String? = "IMG_2038.HEIC", filter: String = "", showingInfo: Bool = false,
+                       inside folder: String? = nil) -> ArchiveWindow {
         let model = ArchiveWindowModel(list: { _, _ in info }, size: { _ in 22_068_219 })
         let archive = ArchiveWindow(model: model)
         archive.open(path)
+        if let folder, let node = model.node(at: folder) { archive.enter(node) }
         archive.list.outline.expandItem(nil, expandChildren: true)
         let outline = archive.list.outline
         if let row = (0..<outline.numberOfRows).first(where: { (outline.item(atRow: $0) as? Node)?.name == selected }) {

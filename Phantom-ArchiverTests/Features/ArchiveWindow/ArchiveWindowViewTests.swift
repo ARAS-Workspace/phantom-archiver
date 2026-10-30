@@ -112,6 +112,111 @@ final class ArchiveWindowViewTests: XCTestCase {
         XCTAssertTrue(reads(nothing, in: archive, false), "\(texts(archive))")
     }
 
+    /// The path bar, as VoiceOver reads it: each component's name, a component that cannot be pressed marked "(text)".
+    private func path(_ archive: ArchiveWindow) -> [String] {
+        pathElements(archive).map { element in
+            (element.accessibilityRole?() ?? nil) == .button ? (element.accessibilityLabel?() ?? nil) ?? "" : "\(value(of: element)) (text)"
+        }
+    }
+
+    /// Every accessibility element of the window's content, depth first.
+    private func elements(_ archive: ArchiveWindow) -> [AnyObject] {
+        func flat(_ element: AnyObject) -> [AnyObject] {
+            [element] + ((element.accessibilityChildren?() ?? nil) ?? []).flatMap { flat($0 as AnyObject) }
+        }
+        return archive.window?.contentView.map(flat) ?? []
+    }
+
+    /// The path bar's buttons and texts, in order; empty when the window has no path bar.
+    private func pathElements(_ archive: ArchiveWindow) -> [AnyObject] {
+        func components(_ element: AnyObject) -> [AnyObject] {
+            let role = element.accessibilityRole?() ?? nil
+            if role == .button || role == .staticText { return [element] }
+            return ((element.accessibilityChildren?() ?? nil) ?? []).flatMap { components($0 as AnyObject) }
+        }
+        guard let bar = elements(archive).first(where: { ($0.accessibilityLabel?() ?? nil) == manager.t("path_bar") }) else { return [] }
+        return ((bar.accessibilityChildren?() ?? nil) ?? []).flatMap { components($0 as AnyObject) }
+    }
+
+    private func value(of element: AnyObject) -> String {
+        (element as? NSObject)?.value(forKey: "accessibilityValue").map { "\($0)" } ?? ""
+    }
+
+    /// Selects the row of the list that shows `name`.
+    private func select(_ name: String, in archive: ArchiveWindow) throws {
+        let outline = archive.list.outline
+        let row = try XCTUnwrap((0..<outline.numberOfRows).first { (outline.item(atRow: $0) as? Node)?.name == name }, name)
+        outline.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+    }
+
+    /// Where the path bar's components and the status text `status` are laid out, in screen coordinates; nil until
+    /// both are.
+    private func frames(_ archive: ArchiveWindow, reading status: String) -> (path: CGRect, status: CGRect)? {
+        let parts = pathElements(archive)
+        guard let first = parts.first?.accessibilityFrame?(), let last = parts.last?.accessibilityFrame?(),
+              let text = elements(archive).first(where: { ($0.accessibilityRole?() ?? nil) == .staticText && value(of: $0) == status })?
+                  .accessibilityFrame?()
+        else { return nil }
+        return (first.union(last), text)
+    }
+
+    /// The bar under the list shows the path on the left and the status at the right edge, the empty window the status
+    /// alone; in a window too narrow for both the path gives way and the status keeps its width, a status longer than
+    /// half the bar too (a solid 7z with encrypted headers says so), as far as the path's icons and arrows let it: at
+    /// 560 pt a path of four components takes 218 pt at the least.
+    func testThePathBarStandsBesideTheStatus() throws {
+        let empty = try shown(empty: true)
+        XCTAssertTrue(reads(manager.t("status_no_archive"), in: empty), "\(texts(empty))")
+        XCTAssertEqual(path(empty), [], "the empty window has a path")
+        let long = "A folder with a long name that the path bar has to shorten, as long as this one is"
+        _ = try workspace.makeDirectory(long)
+        for name in ["note.txt", "more.txt"] { try Data("x".utf8).write(to: workspace.url("\(long)/\(name)")) }
+        let archivePath = workspace.path("deep.7z")
+        create(archivePath, [workspace.path(long)],
+               SevenZipBridge.CreateOptions(format: "7z", solid: 1, password: "pw", encryptHeaders: true))
+        let archive = try shown(empty: true)
+        withEnvironment([.password: "pw"]) { archive.open(archivePath) }
+        XCTAssertNotNil(archive.model.info, "the archive did not open")
+        let window = try XCTUnwrap(archive.window)
+        let top = archive.model.status(manager)
+        XCTAssertTrue(Hosting.eventually { self.path(archive) == ["deep.7z"] && self.frames(archive, reading: top) != nil },
+                      "\(path(archive))")
+        let short = try XCTUnwrap(frames(archive, reading: top))
+        XCTAssertLessThanOrEqual(window.frame.maxX - short.status.maxX, 12, "the status is not on the right beside a short path")
+        archive.enter(try XCTUnwrap(archive.model.node(at: long)))
+        try select("note.txt", in: archive)
+        let status = archive.model.status(manager)
+        XCTAssertTrue(Hosting.eventually { self.path(archive).last == "note.txt (text)" }, "\(path(archive))")
+        let ideal = (status as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 11)]).width
+        // At 560 pt the bar has 560 - 2 × 10 pt of margins - 12 pt between the two; half of it would be the status's share
+        XCTAssertGreaterThan(ideal, (560 - 20 - 12) / 2 + 20, "the status is too short to need its width kept: \(status)")
+        for width: CGFloat in [900, 560] {
+            window.setContentSize(NSSize(width: width, height: 420))
+            XCTAssertTrue(Hosting.eventually { (self.frames(archive, reading: status)?.status.width ?? 0) >= ideal - 1 },
+                          "the status gave way at \(width) pt: \(String(describing: frames(archive, reading: status))) < \(ideal)")
+            let laid = try XCTUnwrap(frames(archive, reading: status))
+            XCTAssertLessThanOrEqual(laid.path.maxX, laid.status.minX, "the path ran into the status at \(width) pt")
+            XCTAssertLessThanOrEqual(window.frame.maxX - laid.status.maxX, 12, "the status is not on the right at \(width) pt")
+        }
+    }
+
+    /// A folder in the path bar, the archive's top among them, is pressed to go there as Open goes into a folder, Back
+    /// returning; the selection's own component is a folder's button and a file's text.
+    func testThePathBarGoesWhereItIsPressed() throws {
+        let archive = try shown()
+        let name = (archive.model.archivePath.map { ($0 as NSString).lastPathComponent }) ?? ""
+        XCTAssertTrue(Hosting.eventually { self.path(archive) == [name] }, "\(path(archive))")
+        archive.enter(try XCTUnwrap(archive.model.node(at: "sub")))
+        try select("b.bin", in: archive)
+        XCTAssertTrue(Hosting.eventually { self.path(archive) == [name, "sub", "b.bin (text)"] }, "\(path(archive))")
+        XCTAssertEqual(pathElements(archive).first?.accessibilityPerformPress?(), true)
+        XCTAssertTrue(Hosting.eventually { archive.model.folder.path == "" }, "the top was not gone to")
+        XCTAssertEqual(archive.model.back, ["", "sub"])
+        XCTAssertTrue(Hosting.eventually { self.path(archive) == [name, "sub"] }, "the folder left is not selected: \(path(archive))")
+        XCTAssertEqual(pathElements(archive).last?.accessibilityPerformPress?(), true)
+        XCTAssertTrue(Hosting.eventually { archive.model.folder.path == "sub" }, "the selected folder was not gone into")
+    }
+
     /// Info on the toolbar opens the panel with the archive's facts, the selection's below them as it changes, and
     /// closes it, at once after opening too: SwiftUI's inspector, used first, reopened itself when it was closed within
     /// 0.3 s of opening.

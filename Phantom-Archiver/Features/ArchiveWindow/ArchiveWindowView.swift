@@ -22,15 +22,7 @@ struct ArchiveWindowView: View {
                 }
             }
             Divider()
-            Text(archive.model.status(loc))
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 10)
-                .frame(height: 24)
-                .background(.bar)
+            ArchiveStatusBar(archive: archive)
         }
     }
 
@@ -47,6 +39,86 @@ struct ArchiveWindowView: View {
                     }
                 }
         }
+    }
+}
+
+/// @witness ArchiveWindowViewTests.testThePathBarStandsBesideTheStatus
+/// @witness ArchiveWindowViewTests.testTheStatusLineAndASearchThatFindsNothing
+private struct ArchiveStatusBar: View {
+    @Environment(LocalizationManager.self) private var loc
+    let archive: ArchiveWindow
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if archive.model.info != nil {
+                ArchivePathBar(archive: archive)
+                Spacer(minLength: 0)
+            }
+            Text(archive.model.status(loc))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .layoutPriority(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 10)
+        .frame(height: 24)
+        .background(.bar)
+    }
+}
+
+/// @witness ArchiveWindowViewTests.testThePathBarGoesWhereItIsPressed
+private struct ArchivePathBar: View {
+    @Environment(LocalizationManager.self) private var loc
+    let archive: ArchiveWindow
+
+    var body: some View {
+        let nodes = archive.model.pathNodes
+        HStack(spacing: 2) {
+            ForEach(nodes, id: \.self) { node in
+                if node !== nodes.first {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+                component(node)
+            }
+        }
+        .controlSize(.small)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(loc.t("path_bar"))
+    }
+
+    @ViewBuilder private func component(_ node: Node) -> some View {
+        let top = node.parent == nil
+        let name = top ? archive.model.title ?? "" : node.name
+        let label = Label {
+            Text(name).lineLimit(1).truncationMode(.middle)
+        } icon: {
+            PathIcon(image: top ? ArchiveOutlineController.icon(named: name) : ArchiveOutlineController.icon(for: node))
+        }
+        .font(.system(size: 11))
+        .help(top ? archive.model.archivePath ?? name : node.path)
+        if node.isDir {
+            Button { archive.enter(node) } label: { label.foregroundStyle(.primary) }
+                .buttonStyle(.accessoryBar)
+        } else {
+            label.padding(.horizontal, 4)
+        }
+    }
+}
+
+private struct PathIcon: NSViewRepresentable {
+    let image: NSImage
+
+    func makeNSView(context: Context) -> NSImageView { NSImageView(image: image) }
+
+    func updateNSView(_ view: NSImageView, context: Context) {}
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSImageView, context: Context) -> CGSize? {
+        CGSize(width: 16, height: 16)
     }
 }
 
@@ -105,4 +177,7 @@ private struct ArchiveList: NSViewControllerRepresentable {
 #Preview("Archive window info panel — Light") { PreviewCatalog.preview("Archive window info panel", .light) }
 #Preview("Archive window info panel — Dark") { PreviewCatalog.preview("Archive window info panel", .dark) }
 #Preview("Archive window info panel — Turkish") { PreviewCatalog.preview("Archive window info panel", .turkish) }
+#Preview("Archive window inside a folder — Light") { PreviewCatalog.preview("Archive window inside a folder", .light) }
+#Preview("Archive window inside a folder — Dark") { PreviewCatalog.preview("Archive window inside a folder", .dark) }
+#Preview("Archive window inside a folder — Turkish") { PreviewCatalog.preview("Archive window inside a folder", .turkish) }
 #endif

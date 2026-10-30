@@ -71,6 +71,7 @@
   "search_placeholder": "Arşivde ara",
   "search_no_matches": "“%@” ile eşleşen öğe yok",
   "status_no_archive": "Arşiv açık değil",
+  "path_bar": "Yol",
   "status_selection": "Seçili: %d öğe, %@",
   "status_matches": "%d eşleşme",
   "status_summary": "%d dosya, %@ (paketli %@)",
