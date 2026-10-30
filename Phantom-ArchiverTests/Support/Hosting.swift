@@ -96,27 +96,39 @@ enum Hosting {
     }
 
     /// The control `label` names in `window`: the element labelled or titled so, or the one after a text that reads
-    /// it, as a form row's label stands before a menu picker.
+    /// it, as a form row's label stands before a menu picker. AppKit gives its controls' cells as their elements; the
+    /// control a cell draws is the one that is pressed and read.
     static func control(_ label: String, in window: NSWindow) -> AnyObject? {
+        func control(_ element: AnyObject) -> AnyObject { (element as? NSCell)?.controlView ?? element }
         func flat(_ element: AnyObject) -> [AnyObject] {
             [element] + ((element.accessibilityChildren?() ?? nil) ?? []).flatMap { flat($0 as AnyObject) }
         }
         guard let content = window.contentView else { return nil }
         let elements = flat(content)
         for (index, element) in elements.enumerated() {
-            if (element.accessibilityLabel?() ?? nil) == label || (element.accessibilityTitle?() ?? nil) == label { return element }
+            if (element.accessibilityLabel?() ?? nil) == label || (element.accessibilityTitle?() ?? nil) == label {
+                return control(element)
+            }
             if (element.accessibilityRole?() ?? nil) == .staticText, value(of: element) == label, index + 1 < elements.count {
-                return elements[index + 1]
+                return control(elements[index + 1])
             }
         }
         return nil
     }
 
-    /// Presses the control `label` names; whether it took the press, which a shut control refuses. Then the run loop
-    /// turns, unless `settling` is false: then what the press did is what its action did before it returned.
+    /// Presses the control `label` names, an AppKit button as the mouse clicks it; whether it took the press, which a
+    /// shut control refuses. Then the run loop turns, unless `settling` is false: then what the press did is what its
+    /// action did before it returned.
     @discardableResult
     static func press(_ label: String, in window: NSWindow, settling: Bool = true) -> Bool {
-        let pressed = control(label, in: window)?.accessibilityPerformPress?() ?? false
+        let found = control(label, in: window)
+        let pressed: Bool
+        if let button = found as? NSButton {
+            pressed = button.isEnabled
+            if pressed { button.performClick(nil) }
+        } else {
+            pressed = found?.accessibilityPerformPress?() ?? false
+        }
         if settling { spin(0.05) }
         return pressed
     }

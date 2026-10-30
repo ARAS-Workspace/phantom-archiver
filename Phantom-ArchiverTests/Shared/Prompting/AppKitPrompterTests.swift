@@ -14,12 +14,9 @@ final class AppKitPrompterTests: XCTestCase {
         AppKitPrompter { [unowned self] in copied.append($0) }
     }
 
-    /// Runs `body`, which asks, with `action` done to the question window once it is up, its accessibility tree woken.
+    /// Runs `body`, which asks, with `action` done to the question window once it is up.
     private func answering(_ action: @escaping @MainActor (NSWindow) -> Void, run body: () -> Void) {
-        Hosting.whileModal({ window in
-            XCTAssertTrue(Hosting.wakeAccessibility(of: window), "SwiftUI built no accessibility tree")
-            action(window)
-        }, run: body)
+        Hosting.whileModal(action, run: body)
     }
 
     private func confirmation() -> Question {
@@ -131,7 +128,7 @@ final class AppKitPrompterTests: XCTestCase {
     func testEachQuestionComesWithItsIcon() {
         var shown: [PromptModel.Icon] = []
         let note: @MainActor (NSWindow) -> Void = { window in
-            if let model = HostWindow.registered.compactMap({ $0 as? Hosted<PromptModel, PromptView> }).last?.model {
+            if let model = HostWindow.registered.compactMap({ $0 as? HostedAppKit<PromptModel> }).last?.model {
                 shown.append(model.icon)
             }
             _ = Hosting.press(.escape, in: window) || Hosting.press(.return, in: window)
@@ -155,8 +152,9 @@ final class AppKitPrompterTests: XCTestCase {
         return window.contentView.map(walk) ?? []
     }
 
+    /// The window's text fields shown that take typing, top to bottom.
     private func textFields(in view: NSView?) -> [NSTextField] {
-        guard let view else { return [] }
-        return ((view as? NSTextField).map { [$0] } ?? []) + view.subviews.flatMap { textFields(in: $0) }
+        guard let view, !view.isHidden else { return [] }
+        return ((view as? NSTextField).flatMap { $0.isEditable ? [$0] : nil } ?? []) + view.subviews.flatMap { textFields(in: $0) }
     }
 }

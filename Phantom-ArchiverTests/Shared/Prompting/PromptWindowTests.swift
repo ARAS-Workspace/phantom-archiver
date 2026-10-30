@@ -1,12 +1,11 @@
 import AppKit
-import SwiftUI
 import XCTest
 @testable import PhantomArchiver
 
 /// The question window, run modally and unseen: Return presses the first button and Esc the one named Cancel, nothing
 /// without one; its boxes, the box against seeing it again and the password reach the reply; it has no close button;
-/// and it reads its texts in the language it is drawn in. SwiftUI's own controls are pressed through accessibility
-/// (Hosting.wakeAccessibility).
+/// and it reads its texts in the language it is drawn in. Its AppKit controls are pressed through accessibility, as
+/// VoiceOver presses them.
 @MainActor
 final class PromptWindowTests: XCTestCase {
     /// What the window returned, once `action` has been done to it, if its run ended by itself.
@@ -20,14 +19,6 @@ final class PromptWindowTests: XCTestCase {
     private func confirmation() -> PromptModel {
         PromptModel(title: .key("drag_extract_confirm_single", "rapor.pdf", "Masaüstü"), message: .text("Yedek.7z"),
                     buttons: [.key("extract"), .key("cancel")], cancelButton: 1)
-    }
-
-    /// Wakes the window's accessibility tree, then does `action`.
-    private func pressing(_ action: @escaping @MainActor (NSWindow) -> Void) -> @MainActor (NSWindow) -> Void {
-        { window in
-            XCTAssertTrue(Hosting.wakeAccessibility(of: window), "SwiftUI built no accessibility tree")
-            action(window)
-        }
     }
 
     func testAReplyNamesTheButtonTheBoxesAndThePassword() {
@@ -67,25 +58,27 @@ final class PromptWindowTests: XCTestCase {
     }
 
     func testTheBoxesReachTheReply() {
-        let returned = run(PreviewPrompts.associations(), pressing { window in
+        let returned = run(PreviewPrompts.associations()) { window in
+            XCTAssertTrue(Hosting.texts(in: window).contains(loc.t("assoc_current", "Archive Utility")), "a box's note is not shown")
             XCTAssertTrue(Hosting.press("ZIP, 7z", in: window))
             XCTAssertTrue(Hosting.press(loc.t("assoc_group_disk_images"), in: window))
             Hosting.press(.return, in: window)
-        })
+        }
         XCTAssertEqual(returned??.chosen, [0, 2])
     }
 
     func testTheBoxAgainstSeeingItAgainReachesTheReply() {
-        let returned = run(PreviewPrompts.notAgain(), pressing { window in
+        let returned = run(PreviewPrompts.notAgain()) { window in
             XCTAssertTrue(Hosting.press(loc.t("dont_show_again"), in: window))
             Hosting.press(.return, in: window)
-        })
+        }
         XCTAssertEqual(returned??.suppressed, true)
     }
 
     /// The password typed reaches the reply, shown or hidden: showing it puts it in a plain field, which keeps it.
     func testThePasswordReachesTheReplyShownOrHidden() {
-        let returned = run(PreviewPrompts.password(), pressing { [unowned self] window in
+        let returned = run(PreviewPrompts.password()) { [unowned self] window in
+            XCTAssertEqual(fields(in: window.contentView).count, 1, "the password is shown in two fields")
             let secure = try? XCTUnwrap(fields(in: window.contentView).first as? NSSecureTextField)
             let editing = (window.firstResponder as? NSTextView)?.delegate as? NSTextField
             XCTAssertTrue(editing != nil && editing === secure, "the password field is not ready to type in")
@@ -96,13 +89,15 @@ final class PromptWindowTests: XCTestCase {
             let plain = fields(in: window.contentView).first
             XCTAssertFalse(plain is NSSecureTextField, "the password is still hidden")
             XCTAssertEqual(plain?.stringValue, "gizli şifre")
+            let typing = (window.firstResponder as? NSTextView)?.delegate as? NSTextField
+            XCTAssertTrue(typing != nil && typing === plain, "the shown password is not ready to type in")
             Hosting.press(.return, in: window)
-        })
+        }
         XCTAssertEqual(returned??.password, "gizli şifre")
     }
 
     func testTheErrorsSecondButtonIsPressed() {
-        let returned = run(PreviewPrompts.error(), pressing { window in
+        let returned = run(PreviewPrompts.error()) { window in
             func texts(_ element: AnyObject) -> [String] {
                 let own = ((element as? NSObject)?.value(forKey: "accessibilityValue") as? String).map { [$0] } ?? []
                 return own + ((element.accessibilityChildren?() ?? nil) ?? []).flatMap { texts($0 as AnyObject) }
@@ -110,7 +105,7 @@ final class PromptWindowTests: XCTestCase {
             let shown = window.contentView.map { texts($0) } ?? []
             XCTAssertTrue(shown.contains { $0.contains("CRC Failed : belgeler/tablo.numbers") }, "the details are not shown")
             XCTAssertTrue(Hosting.press(loc.t("error_copy_details"), in: window))
-        })
+        }
         XCTAssertEqual(returned??.button, 1)
     }
 
@@ -119,7 +114,7 @@ final class PromptWindowTests: XCTestCase {
     func testTheButtonsOrder() {
         func buttons(_ model: PromptModel) -> [String] {
             var order: [String] = []
-            _ = run(model, pressing { window in
+            _ = run(model) { window in
                 func walk(_ element: AnyObject) {
                     if (element.accessibilityRole?() ?? nil) == .button, let label = element.accessibilityLabel?() ?? nil {
                         order.append(label)
@@ -128,12 +123,22 @@ final class PromptWindowTests: XCTestCase {
                 }
                 if let content = window.contentView { walk(content) }
                 Hosting.press(.return, in: window)
-            })
+            }
             return order
         }
         XCTAssertEqual(buttons(confirmation()), [loc.t("cancel"), loc.t("extract")])
         XCTAssertEqual(buttons(PreviewPrompts.overwrite()),
                        [loc.t("overwrite_replace"), loc.t("overwrite_rename"), loc.t("overwrite_skip"), loc.t("cancel")])
+    }
+
+    /// A question without a message shows only its title above its buttons: no empty line.
+    func testAQuestionWithoutAMessageShowsNone() {
+        let model = PromptModel(title: .text("Done"), message: .text(""), buttons: [.key("ok")])
+        let returned = run(model) { window in
+            XCTAssertEqual(Hosting.texts(in: window), ["Done"])
+            Hosting.press(.return, in: window)
+        }
+        XCTAssertEqual(returned??.button, 0)
     }
 
     func testTheWindowHasNoTitleNorCloseButton() throws {
@@ -156,15 +161,15 @@ final class PromptWindowTests: XCTestCase {
         var drawn: [NSBitmapImageRep] = []
         for app in [LocalizationManager.Language.en, .tr] {
             loc.current = app
-            drawn.append(try Hosting.image(PromptView(model: PreviewPrompts.password()).environment(turkish)))
+            drawn.append(try Hosting.image(of: PromptController(model: PreviewPrompts.password(), localization: turkish).view))
         }
         assertSameImage(drawn[0], drawn[1], "the window read the app's language")
     }
 
-    /// The window's text fields, top to bottom.
+    /// The window's text fields shown that take typing, top to bottom.
     private func fields(in view: NSView?) -> [NSTextField] {
-        guard let view else { return [] }
-        let own = (view as? NSTextField).map { [$0] } ?? []
+        guard let view, !view.isHidden else { return [] }
+        let own = (view as? NSTextField).flatMap { $0.isEditable ? [$0] : nil } ?? []
         return own + view.subviews.flatMap { fields(in: $0) }
     }
 }

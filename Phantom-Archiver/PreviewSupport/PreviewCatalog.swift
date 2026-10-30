@@ -100,13 +100,15 @@ extension PreviewCatalog {
     ]
 
     static let prompts: [PreviewEntry] = [
-        PreviewEntry("Question associations") { PromptView(model: PreviewPrompts.associations()) },
-        PreviewEntry("Question not again") { PromptView(model: PreviewPrompts.notAgain()) },
-        PreviewEntry("Question update") { PromptView(model: PreviewPrompts.update()) },
-        PreviewEntry("Error with details") { PromptView(model: PreviewPrompts.error()) },
-        PreviewEntry("Information") { PromptView(model: PreviewPrompts.information()) },
-        PreviewEntry("Password") { PromptView(model: PreviewPrompts.password()) },
-        PreviewEntry("Overwrite") { PromptView(model: PreviewPrompts.overwrite()) },
+        PreviewEntry("Question associations") {
+            AppKitPreview { PromptController(model: PreviewPrompts.associations(), localization: $0) }
+        },
+        PreviewEntry("Question not again") { AppKitPreview { PromptController(model: PreviewPrompts.notAgain(), localization: $0) } },
+        PreviewEntry("Question update") { AppKitPreview { PromptController(model: PreviewPrompts.update(), localization: $0) } },
+        PreviewEntry("Error with details") { AppKitPreview { PromptController(model: PreviewPrompts.error(), localization: $0) } },
+        PreviewEntry("Information") { AppKitPreview { PromptController(model: PreviewPrompts.information(), localization: $0) } },
+        PreviewEntry("Password") { AppKitPreview { PromptController(model: PreviewPrompts.password(), localization: $0) } },
+        PreviewEntry("Overwrite") { AppKitPreview { PromptController(model: PreviewPrompts.overwrite(), localization: $0) } },
     ]
 
     static let archiveWindow: [PreviewEntry] = [
