@@ -26,6 +26,14 @@ final class LocalizationManager: @unchecked Sendable {
             }
         }
 
+        /// @witness LocalizationManagerTests.testEachLanguageNamesTheOther
+        var other: Language {
+            switch self {
+            case .tr: return .en
+            case .en: return .tr
+            }
+        }
+
         init(identifier: String) {
             self = identifier.lowercased().hasPrefix("tr") ? .tr : .en
         }

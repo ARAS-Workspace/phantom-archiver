@@ -7,6 +7,7 @@ struct ToolbarSpec {
         case command(Command, symbol: String, label: String, tip: String)
         case menu(Command, symbol: String, label: String, tip: String, items: [(command: Command, title: String)])
         case search(label: String, placeholder: String)
+        case language
         case flexibleSpace
     }
 
@@ -105,6 +106,15 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
             field.searchField.action = #selector(searchChanged(_:))
             field.searchField.sendsSearchStringImmediately = true
             item = field
+        case .language:
+            let flag = NSToolbarItem(itemIdentifier: id)
+            flag.target = self
+            flag.action = #selector(switchLanguage(_:))
+            flag.isBordered = true
+            let row = NSMenuItem(title: "", action: #selector(switchLanguage(_:)), keyEquivalent: "")
+            row.target = self
+            flag.menuFormRepresentation = row
+            item = flag
         case .flexibleSpace:
             return nil
         }
@@ -114,6 +124,23 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
 
     @objc private func searchChanged(_ sender: NSSearchField) {
         search(sender.stringValue)
+    }
+
+    /// @witness HostWindowToolbarTests.testTheFlagSwitchesToTheOtherLanguage
+    /// @witness LanguageSwitchTests.testTheFlagSwitchesTheLanguageEverywhere
+    @objc private func switchLanguage(_ sender: Any?) {
+        localization.current = localization.current.other
+    }
+
+    /// @witness HostWindowToolbarTests.testTheFlagSwitchesToTheOtherLanguage
+    static func flag(_ language: LocalizationManager.Language) -> NSImage {
+        let text = NSAttributedString(string: language.flag, attributes: [.font: NSFont.systemFont(ofSize: 17)])
+        let image = NSImage(size: text.size(), flipped: false) { rect in
+            text.draw(in: rect)
+            return true
+        }
+        image.accessibilityDescription = language.displayName
+        return image
     }
 
     /// @witness HostWindowToolbarTests.testTheTextsFollowTheLanguage
@@ -138,6 +165,11 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
         case let .search(label, placeholder):
             item.label = loc.t(label)
             (item as? NSSearchToolbarItem)?.searchField.placeholderString = loc.t(placeholder)
+        case .language:
+            let other = loc.current.other
+            item.toolTip = other.displayName
+            item.image = Self.flag(other)
+            item.menuFormRepresentation?.title = "\(other.flag) \(other.displayName)"
         case .flexibleSpace:
             break
         }

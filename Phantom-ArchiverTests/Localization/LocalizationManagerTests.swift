@@ -30,6 +30,12 @@ final class LocalizationManagerTests: XCTestCase {
         XCTAssertEqual(LocalizationManager.Language(identifier: "de"), .en)
     }
 
+    /// Each language names the other, the one the archive window's flag switches to.
+    func testEachLanguageNamesTheOther() {
+        XCTAssertEqual(LocalizationManager.Language.tr.other, .en)
+        XCTAssertEqual(LocalizationManager.Language.en.other, .tr)
+    }
+
     func testTheSavedChoiceWins() throws {
         defaults.set("tr", forKey: LocalizationManager.defaultsKey)
         let manager = LocalizationManager(defaults: defaults, environment: [:])
