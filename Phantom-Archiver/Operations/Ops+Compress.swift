@@ -1,11 +1,11 @@
 import AppKit
 
-/// Creating archives from compress options, the Create Archive dialog's or a Quick Action's defaults: 7-Zip in the app, or
-/// the user's rar.
 extension Ops {
+    /// @witness CompressOperationTests
+    /// @witness LiteralNameTests.testRarIsNeverGivenAPathWithAWildcardToArchive
+    /// @witness PasswordTests.testPasswordsAFormatCannotTakeAreExplained
     static func compress(items: [String], options: CompressOptions, host: NSWindow?, completion: @escaping (Bool, String) -> Void) {
         var options = options
-        // A self-extracting RAR is written as name.sfx: the checks below and the reported path are about that file
         options.archivePath = options.writtenPath
         if options.format.isRar, let part = rarPattern(in: items) {
             Dialogs.error(loc.t("compress_failed_title"), loc.t("rar_wildcard_compress", part))
@@ -29,12 +29,11 @@ extension Ops {
         }
     }
 
-    /// "Move source files to the Trash after archiving": once the archive is written without a warning and reads back,
-    /// the chosen items go to the Trash, where they can be put back; a link among them goes itself, never what it points
-    /// to. rar's -df and 7-Zip's -sdel deleted for good, followed links into folders nobody chose and deleted what was
-    /// there, and for a compressed tar deleted the items before the archive was written. The sources stay, and the user
-    /// is told why, when the engine left something out with a warning (a file it could not read) or the archive was
-    /// saved inside one of them.
+    /// @witness CompressOperationTests.testMovingSourcesToTheTrashTakesTheChosenItemsAlone
+    /// @witness CompressOperationTests.testTheSourcesStayWhenAFileCouldNotBeRead
+    /// @witness CompressOperationTests.testTheSourcesStayWhenTheArchiveIsInsideThem
+    /// @witness CompressOperationTests.testASourceThatCannotBeTrashedIsReportedAsSuch
+    /// @witness LiteralNameTests.testDeletingAfterArchivingDeletesTheChosenFileAlone
     private static func moveSourcesToTrash(_ items: [String], archive: String, password: String?, warnings: [String]) {
         let kept = loc.t("compress_sources_kept_title")
         if !warnings.isEmpty {
@@ -56,10 +55,8 @@ extension Ops {
         }
     }
 
-    /// A test run (PHANTOM_ARCHIVER_DEBUG_UNSEEN) leaves the user's Trash alone: what it would trash goes to this folder.
     static let testTrash = (NSTemporaryDirectory() as NSString).appendingPathComponent("Phantom-ArchiverTests-Trash-\(getpid())")
 
-    /// Moves `item` to the Trash, or to `testTrash` in a test run.
     static func moveToTrash(_ item: URL) throws {
         guard UnseenWindows.isOn else { try FileManager.default.trashItem(at: item, resultingItemURL: nil); return }
         try FileManager.default.createDirectory(atPath: testTrash, withIntermediateDirectories: true)
@@ -67,10 +64,9 @@ extension Ops {
         try FileManager.default.moveItem(at: item, to: URL(fileURLWithPath: target))
     }
 
-    /// What to do about an archive already under the new archive's name.
-    /// Where the new archive is written: the path asked for, or, when an archive is there already, a free name beside
-    /// it once the user chooses Create New Archive; nil when the user cancels. A split set under the name counts as
-    /// there when the new archive is split as well: rar would write over its first volumes and leave the rest behind.
+    /// @witness CompressOperationTests.testATakenNameOffersANewNameOrCancel
+    /// @witness CompressOperationTests.testSplittingOverAnEarlierSetMakesANewOne
+    /// @witness RARTests.testSplittingOverAnEarlierRarSetMakesANewOne
     private static func pathToWrite(_ options: CompressOptions) -> String? {
         let path = options.archivePath
         let existingSet = options.isSplit ? firstVolume(of: path) : path
@@ -82,9 +78,10 @@ extension Ops {
         return Dialogs.ask(question).button == 0 ? uniquePath(path, taken: isTaken) : nil
     }
 
-    /// The file a finished compression wrote under the archive's name, which the callers reveal in Finder and open. A
-    /// split archive has none: rar writes name.part1.rar (part01, part001… as the count grows, and the first one is
-    /// .sfx when self-extracting), 7-Zip name.7z.001 or name.zip.001. Their first volume stands in.
+    /// @witness CompressOperationTests.testSplitArchivesReportTheirFirstVolume
+    /// @witness CompressOperationTests.testRarVolumeNames
+    /// @witness RARTests.testCompressReportsTheFirstRarVolume
+    /// @witness RARTests.testCompressReportsTheSfxItWrote
     static func firstVolume(of archive: String) -> String {
         let fm = FileManager.default
         guard !fm.fileExists(atPath: archive) else { return archive }
@@ -93,11 +90,10 @@ extension Ops {
         return ([archive + ".001"] + rarVolumes).first { fm.fileExists(atPath: $0) } ?? archive
     }
 
-    /// A name is taken by a file or by a split set under it.
     static func isTaken(_ path: String) -> Bool { firstVolume(of: path) != path || FileManager.default.fileExists(atPath: path) }
 
-    /// Runs the steps one after another in the archive's folder, where rar writes its temporary archive. The completion
-    /// gets the warnings of the steps that finished with one, each step adding its own.
+    /// @witness CompressOperationTests.testCompressedTarsPackATarNamedAfterThem
+    /// @witness LargeFileTests.testTarGzNamesItsTarAfterTheArchive
     private static func runSteps(_ steps: [CompressOptions.Step], index: Int, archive: String, host: NSWindow?,
                                  completion: @escaping (Bool, String, [String]) -> Void) {
         let cwd = (archive as NSString).deletingLastPathComponent

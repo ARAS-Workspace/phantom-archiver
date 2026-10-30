@@ -1,5 +1,7 @@
 import Foundation
 
+/// @witness ResultTests
+/// @witness RARTests.testRarOutputTellsAWrongPassword
 struct RarResult {
     let code: Int32
     let output: String
@@ -16,7 +18,6 @@ struct RarResult {
         notAnArchive || output.contains("is not RAR archive") || output.contains("Cannot open the file as archive")
     }
 
-    /// Short error text to show the user
     var errorSummary: String {
         let lines = output.components(separatedBy: "\n")
             .map { $0.replacingOccurrences(of: "\u{8}", with: "").trimmingCharacters(in: .whitespaces) }
@@ -39,7 +40,6 @@ struct RarResult {
 }
 
 extension RarResult {
-    /// The 7-Zip library's outcome in the shape the operations already handle.
     init(_ outcome: SevenZipBridge.Outcome) {
         var lines = outcome.messages
         let error = outcome.code == .noSpace ? loc.t("compressed_tar_no_space") : outcome.error

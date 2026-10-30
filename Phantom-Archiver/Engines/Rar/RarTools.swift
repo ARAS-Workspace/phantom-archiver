@@ -1,6 +1,6 @@
 import Foundation
 
-/// RARLAB's "RAR for macOS" tool. Its licence does not allow shipping it with the app; the user downloads it.
+/// @witness RarInstallTests
 enum RarTools {
     static let downloadPage = URL(string: "https://www.rarlab.com/download.htm")!
     static var installDir: String { (AppInfo.supportDir as NSString).appendingPathComponent("rar") }
@@ -15,15 +15,13 @@ enum RarTools {
 
     static var available: Bool { rarURL != nil }
 
-    /// The SFX module beside the rar in use: RARLAB ships default.sfx next to rar and install(from:) copies it, but rar
-    /// on macOS only looks in the home directory, /usr/lib and /usr/local/lib. nil leaves rar to that search.
+    /// @witness RARTests.testSelfExtractingArchiveIsWrittenAsSfx
     static var sfxModule: URL? {
         guard let module = rarURL?.resolvingSymlinksInPath().deletingLastPathComponent().appendingPathComponent("default.sfx"),
               FileManager.default.fileExists(atPath: module.path) else { return nil }
         return module
     }
 
-    /// e.g. "RAR 7.23"; nil if it does not run
     static var version: String? {
         guard let url = rarURL else { return nil }
         let process = Process()
@@ -41,15 +39,13 @@ enum RarTools {
         return nil
     }
 
-    /// Without RAR, walks the user through downloading and choosing it. true → now available.
     @discardableResult
     static func ensureAvailable() -> Bool {
         if available { return true }
         return askForTool()
     }
 
-    /// The questions that walk the user through downloading RARLAB's rar and choosing it; true once it is installed into
-    /// `directory`, the app's own folder unless a test gives a scratch one.
+    /// @witness RarInstallTests.testTheToolChosenThroughTheQuestionsIsInstalled
     static func askForTool(into directory: String = installDir) -> Bool {
         var required = Question(topic: .rarToolMissing)
         required.title = loc.t("rar_tool_required_title")
@@ -98,9 +94,10 @@ enum RarTools {
         var errorDescription: String? { message }
     }
 
-    /// Installs the RAR tool the user chose (RARLAB's tar.gz, its rar folder or the rar program) into `directory`. The
-    /// tool is checked before its download quarantine comes off and run once in a staging folder afterwards; one that
-    /// fails either check is not installed, and the tool already there stays.
+    /// @witness RarInstallTests.testRarlabsDownloadIsInstalledWithoutItsQuarantine
+    /// @witness RarInstallTests.testTheRarFolderAndTheProgramAreTakenToo
+    /// @witness RarInstallTests.testAFailedInstallKeepsTheToolAlreadyThere
+    /// @witness RarInstallTests.testAFolderWithoutRarIsRefused
     static func install(from url: URL, into directory: String = installDir) throws {
         let fm = FileManager.default
         var sourceDir: String?
@@ -143,7 +140,6 @@ enum RarTools {
         try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: rar)
         let sfx = (staged as NSString).appendingPathComponent("default.sfx")
         if fm.fileExists(atPath: sfx) { try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: sfx) }
-        // A tool the user chose themselves, and RARLAB's by the check above: remove the download quarantine
         let xattr = Process()
         xattr.executableURL = URL(fileURLWithPath: "/usr/bin/xattr")
         xattr.arguments = ["-dr", "com.apple.quarantine", staged]
@@ -159,8 +155,7 @@ enum RarTools {
         if directory == installDir { UserDefaults.standard.removeObject(forKey: "RarPath") }
     }
 
-    /// The light check made before the download quarantine comes off, when the tool cannot yet be run to ask it: a
-    /// Mach-O program that carries RARLAB's copyright, which rar keeps as UTF-32 text.
+    /// @witness RarInstallTests.testAnotherProgramNamedRarIsRefusedUnrun
     static func looksLikeRarlabRar(at path: String) -> Bool {
         guard let data = FileManager.default.contents(atPath: path), data.count > 4,
               let copyright = "Alexander Roshal".data(using: .utf32LittleEndian) else { return false }
@@ -168,13 +163,11 @@ enum RarTools {
         return machO.contains(Array(data.prefix(4))) && data.range(of: copyright) != nil
     }
 
-    /// What the tool answers when asked its version with -iver.
+    /// @witness RarInstallTests.testTheVersionAnswerSaysWhetherTheToolRan
+    /// @witness RarInstallTests.testAToolThatRunsButAnswersOtherwiseIsToldSo
     enum VersionAnswer: Equatable {
-        /// RARLAB's answer: "7.23", or "7.30 beta 1" for a beta.
         case version(String)
-        /// It did not start, or the system stopped it: a build for another processor, or a damaged one.
         case didNotRun
-        /// It ran and failed, or answered something else.
         case other
     }
 
@@ -193,7 +186,7 @@ enum RarTools {
         return reported ? .version(version) : .other
     }
 
-    /// The version the tool reports with -iver; nil when it does not run or answers something else.
+    /// @witness RarInstallTests.testABetaIsTakenAtTheVersionItReports
     static func reportedVersion(of rar: URL) -> String? {
         guard case .version(let version) = versionAnswer(of: rar) else { return nil }
         return version

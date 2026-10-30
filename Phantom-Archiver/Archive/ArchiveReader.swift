@@ -7,6 +7,7 @@ enum ArchiveReader {
         case error(RarResult)
     }
 
+    /// @witness ArchiveReaderTests
     static func list(_ path: String, password: String?) -> ListOutcome {
         switch SevenZipBridge.list(path, password: password) {
         case .failure(let failure):
@@ -24,8 +25,7 @@ enum ArchiveReader {
         return f
     }()
 
-    /// RAR by what 7-Zip found inside ("Rar", "Rar5"), not by the name: a self-extracting x.sfx is RAR and goes to rar
-    /// for adding and deleting, a ZIP named x.rar is not. The name decides only when 7-Zip names no type.
+    /// @witness ArchiveReaderTests.testKindFollowsTheContent
     static func kind(type: String, path: String) -> ArchiveKind {
         switch type.lowercased() {
         case "rar", "rar5": return .rar

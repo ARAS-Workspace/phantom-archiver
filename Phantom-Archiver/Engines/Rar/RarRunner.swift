@@ -1,20 +1,14 @@
 import Foundation
 
 enum RarRunner {
-    /// The switch that has rar ask for the password, which RarJob writes to its standard input. Given on the command
-    /// line it reached rar decomposed, as Process passes arguments, so a password holding letters such as ü or ş locked
-    /// the archive with other bytes than the ones typed, and it showed in the process list. No switch at all when there
-    /// is no password: given "-p-", rar takes "-" for the password.
+    /// @witness PasswordTests.testRarGetsThePasswordByteForByteAndNeverInItsArguments
+    /// @witness PasswordTests.testLargeArchivesKeepThePasswordOutOfSightAndComeBackWhole
     static func passwordSwitch(_ pw: String?, encryptHeaders: Bool = false) -> [String] {
         guard let pw, !pw.isEmpty else { return [] }
         return [encryptHeaders ? "-hp" : "-p"]
     }
 
-    /// rar's add command for the chosen items: each under its own name (-ep1), without asking (-y). Never -r: with it rar
-    /// reads every chosen file name as a mask for the folders below it, so it also added (and with -df deleted)
-    /// same-named files nobody chose, and it missed a file whose name holds letters such as ü or ş composed on disk, as
-    /// Process hands names over decomposed and rar compares bytes. A chosen folder is added with everything in it all the
-    /// same.
+    /// @witness RARTests.testCompressTakesExactlyTheChosenItems
     static let addArguments = ["a", "-ep1", "-y"]
 
     static func makeProcess(_ args: [String], cwd: String?) -> Process {

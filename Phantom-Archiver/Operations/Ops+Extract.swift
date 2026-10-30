@@ -1,8 +1,6 @@
 import AppKit
 
-/// Extraction, with the overwrite question and the archive's own password found before anything is written.
 extension Ops {
-    /// Are any of the items to extract encrypted? (names nil → whole archive)
     static func needsPassword(info: ArchiveInfo, names: [String]?) -> Bool {
         if info.headersEncrypted { return true }
         guard let names else { return info.hasEncryptedFiles }
@@ -11,13 +9,10 @@ extension Ops {
         }
     }
 
-    /// What an extraction writes: the archive, the items in it (nil for all of them), where they go, and what is done
-    /// about items already there, as the overwrite question decides.
     struct Extraction {
         let info: ArchiveInfo
         let names: [String]?
         let dest: String
-        /// Set by the overwrite question, never by a caller
         fileprivate(set) var overwrite: SevenZipBridge.Overwrite = .overwrite
 
         init(info: ArchiveInfo, names: [String]?, dest: String) {
@@ -27,7 +22,10 @@ extension Ops {
         }
     }
 
-    /// completion(success, password used)
+    /// @witness ExtractOperationTests
+    /// @witness HostileArchiveTests
+    /// @witness LiteralNameTests.testExtractingANameWithAWildcardExtractsItAlone
+    /// @witness LiteralNameTests.testADestinationWithAStarIsTheFolderWrittenInto
     static func extract(_ extraction: Extraction, password: String?, host: NSWindow?, quiet: Bool = false,
                         completion: @escaping (Bool, String?) -> Void) {
         let info = extraction.info
@@ -40,9 +38,6 @@ extension Ops {
         let write = { (password: String?) in
             extract(extraction, checkedPassword: password, host: host, quiet: quiet, completion: completion)
         }
-        // The archive's own password is found before anything is written: 7-Zip begins RAR and ZIP items before it finds
-        // a password wrong, which emptied a file Overwrite was to replace and left the others behind, empty. Encrypted
-        // names were already checked when the archive was listed.
         guard let typed = pw, encrypted, !info.headersEncrypted else { write(pw); return }
         findPassword(typed, of: info, host: host) { found in
             guard let found else { completion(false, pw); return }
@@ -52,7 +47,6 @@ extension Ops {
 
     private static func extract(_ extraction: Extraction, checkedPassword pw: String?, host: NSWindow?, quiet: Bool,
                                 completion: @escaping (Bool, String?) -> Void) {
-        // Overwrite check
         var extraction = extraction
         let tops = topLevelNames(info: extraction.info, names: extraction.names)
         let existing = tops.filter { FileManager.default.fileExists(atPath: (extraction.dest as NSString).appendingPathComponent($0)) }
@@ -92,10 +86,8 @@ extension Ops {
             completion(true, password)
         }
         runJob(OperationProgress(action: "progress_extracting", archive: info.path), operation: operation, host: host) { result in
-            // Every item written, including by an interrupted extraction, gets the archive's quarantine (before the result is handled or anything is opened)
             guard let quarantine else { finish(result); return }
             let tops = topLevelNames(info: info, names: extraction.names)
-            // The extraction goes on, for the questions that wait for it, until the quarantine is carried over
             let end = OperationCenter.begin()
             DispatchQueue.global(qos: .userInitiated).async {
                 Quarantine.apply(quarantine, dest: extraction.dest, tops: tops, since: started)

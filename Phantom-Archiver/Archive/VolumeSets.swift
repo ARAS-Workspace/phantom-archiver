@@ -1,11 +1,9 @@
 import Foundation
 
-/// The volumes of a split archive, chosen in Finder, opened or dropped: 7-Zip reads a whole set from its first volume,
-/// and reads a later one as an archive of its own, which fails or shows only the items that start in it.
+/// @witness VolumeSetsTests
+/// @witness RARTests.testOldStyleVolumesChosenTogetherAreExtractedOnce
+/// @witness RARTests.testLaterVolumesChosenAloneAreReadFromTheFirst
 enum VolumeSets {
-    /// One archive per volume set: its first volume when that is chosen or on the disk beside the others, otherwise the
-    /// earliest one chosen. Sets are named name.partN.rar (part1, part01 or part001), name.7z.001 … and, the old way,
-    /// name.rar with name.r00, name.r01 … or name.zip with name.z01 …; anything else is kept as it is, in its place.
     static func firstVolumes(_ paths: [String]) -> [String] {
         var result: [String] = []
         var placed: [String: (index: Int, number: Int)] = [:]
@@ -27,8 +25,6 @@ enum VolumeSets {
     }
 }
 
-/// A file named as one volume of a split archive: the set it belongs to, its place in the set, and the set's first
-/// volume.
 private struct Volume {
     let set: String
     let number: Int
@@ -40,7 +36,6 @@ private struct Volume {
         let stem = ns.deletingPathExtension
         let lowerExt = ext.lowercased()
         if lowerExt == "rar", let part = stem.range(of: #"\.part\d+$"#, options: [.regularExpression, .caseInsensitive]) {
-            // name.part3.rar: rar pads the numbers to the widest, part01 when there are ten or more
             let digits = stem[part].dropFirst(".part".count)
             let base = String(stem[..<part.lowerBound])
             set = base.lowercased() + ".partN.rar"
@@ -52,7 +47,6 @@ private struct Volume {
             number = Int(ext) ?? 0
             first = stem + ".001"
         } else if lowerExt.range(of: #"^[rz]\d\d$"#, options: .regularExpression) != nil {
-            // name.r00 follows name.rar, name.z01 comes with name.zip
             let head = lowerExt.hasPrefix("r") ? "rar" : "zip"
             set = stem.lowercased() + "." + head
             number = (Int(ext.dropFirst()) ?? 0) + 1

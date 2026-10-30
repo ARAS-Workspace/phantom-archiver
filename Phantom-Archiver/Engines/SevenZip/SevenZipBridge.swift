@@ -1,9 +1,11 @@
 import Foundation
 
+/// @witness SevenZipBridgeTests
 enum SevenZipBridge {
 
     // MARK: - Result
 
+    /// @witness ResultTests
     enum Code {
         case ok
         case warning
@@ -15,7 +17,6 @@ enum SevenZipBridge {
         case unsupported
         case dataError
         case noMemory
-        /// A compressed tar would unpack past the free space its scratch folder may take
         case noSpace
         case failed
 
@@ -42,9 +43,7 @@ enum SevenZipBridge {
 
     struct Outcome {
         let code: Code
-        /// sevenzip_last_error() for a failed call, empty otherwise
         let error: String
-        /// Per-item errors and warnings, in the order they were reported
         let messages: [String]
     }
 
@@ -139,9 +138,8 @@ enum SevenZipBridge {
 
     static var version: String { String(cString: sevenzip_get_version()) }
 
-    /// The code pages ZIP names stored in a Windows code page are read with. nil, as before the app sets them for the
-    /// user's region at launch, reads them as 7-Zip does on macOS: each byte past ASCII becomes an escape. Set it only
-    /// while no operation runs.
+    /// @witness WindowsCodePagesTests.testTheAppSetsThemForItsRegionAtLaunch
+    /// @witness WindowsZipNamesTests
     static var windowsCodePages: WindowsCodePages? {
         didSet { sevenzip_set_code_pages(windowsCodePages?.oem ?? 0, windowsCodePages?.ansi ?? 0) }
     }
@@ -150,8 +148,8 @@ enum SevenZipBridge {
 
     // MARK: - Job
 
-    /// Runs one operation off the main thread; progress, items and the outcome arrive on the main queue. Progress is
-    /// the bytes done of the total, as 7-Zip counts them, at most once for each thousandth of the way.
+    /// @witness SevenZipBridgeTests.testProgressAndItemsReachTheMainQueue
+    /// @witness SevenZipBridgeTests.testCancelStopsTheOperation
     final class Job {
         var onProgress: ((_ done: UInt64, _ total: UInt64) -> Void)?
         var onItem: ((String) -> Void)?

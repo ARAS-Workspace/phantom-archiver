@@ -1,10 +1,6 @@
 import Foundation
 
-/// The code pages Windows writes ZIP names in when it does not write UTF-8: the OEM one for the names FAT, NTFS and Unix
-/// hosts made (857 on Turkish Windows), the ANSI one for the others (1254). Windows takes both from its region; macOS has
-/// no such pages, so the app reads such names as Windows does in the user's region. The table holds the regions whose
-/// Windows languages share their pages, as Windows' locale data gives them (.NET's IcuLocaleData); any other region, or
-/// none, reads them as Windows in the United States does.
+/// @witness WindowsCodePagesTests.testTheRegionDecides
 struct WindowsCodePages: Equatable {
     let oem: UInt32
     let ansi: UInt32
@@ -16,7 +12,6 @@ struct WindowsCodePages: Equatable {
         self.ansi = ansi
     }
 
-    /// As Windows reads them in `locale`'s region; the language plays no part.
     init(_ locale: Locale) {
         self = locale.region.flatMap { Self.byRegion[$0.identifier] } ?? Self.unitedStates
     }

@@ -1,14 +1,13 @@
 import AppKit
 
-/// All archive operations: used both from the window and from the Finder Quick Actions.
 enum Ops {
 
     // MARK: Shared job runners (with progress window)
 
-    /// An operation of the 7-Zip library, which counts bytes.
+    /// @witness SevenZipBridgeTests.testProgressAndItemsReachTheMainQueue
+    /// @witness DockProgressTests.testAnOperationIsOnTheDockWhileItRuns
     static func runJob(_ progress: OperationProgress, operation: SevenZipBridge.Operation, host: NSWindow?,
                        completion: @escaping (RarResult) -> Void) {
-        // Operations start on the main thread, and the job reports there
         MainActor.assumeIsolated {
             let end = OperationCenter.begin()
             let window = ProgressWindow.present(progress, on: host)
@@ -25,7 +24,8 @@ enum Ops {
         }
     }
 
-    /// The user's RAR tool.
+    /// @witness RARTests.testARarOperationCountsUntilItHasReported
+    /// @witness LargeFileTests.testRarNamesEachFileWhileItPacksThem
     static func runRar(_ progress: OperationProgress, args: [String], password: String? = nil, cwd: String? = nil, host: NSWindow?,
                        completion: @escaping (RarResult) -> Void) {
         MainActor.assumeIsolated {
@@ -36,7 +36,6 @@ enum Ops {
             job.onEvent = { event in
                 switch event {
                 case .file(let name): progress.reached(item: name)
-                // rar's percentage is the overall progress of the archive
                 case .progress(let percent): progress.reached(percent: percent)
                 }
             }
@@ -49,9 +48,6 @@ enum Ops {
         }
     }
 
-    /// Takes the window down, or keeps it from coming up, takes the operation off the Dock, and lets go of what Cancel
-    /// would stop: the job holds the progress while it runs, so holding the job back kept both, with the name of every
-    /// item, once the operation had ended.
     @MainActor
     private static func finish(_ progress: OperationProgress, _ window: HostWindow) {
         window.dismiss()
@@ -63,7 +59,8 @@ enum Ops {
 
     // MARK: Listing (with password loop)
 
-    /// Lists the archive; asks for a password if needed. Returns nil on cancel.
+    /// @witness ArchiveReaderTests.testEncryptedHeadersAskForThePassword
+    /// @witness RARTests.testEncryptedHeadersHideTheListing
     static func listInteractive(archive: String, password: inout String?) -> ArchiveInfo? {
         var wrong = false
         while true {
@@ -91,31 +88,28 @@ enum Ops {
 
     // MARK: Destination folder helpers
 
+    /// @witness FormatsTests.testFolderNamedAfterArchive
     static func folderNamedAfterArchive(_ archive: String) -> String {
         let ns = archive as NSString
         var base = (ns.deletingPathExtension as NSString).lastPathComponent
-        // multi-volume archives: "name.part1" → "name", "name.7z.001" → "name"
         if let range = base.range(of: #"\.part\d+$"#, options: [.regularExpression, .caseInsensitive]) { base.removeSubrange(range) }
         if ns.pathExtension.range(of: #"^\d{3}$"#, options: .regularExpression) != nil {
             base = (base as NSString).deletingPathExtension
         }
-        // name.tar.gz → name
         if base.lowercased().hasSuffix(".tar") { base = String(base.dropLast(4)) }
         return (ns.deletingLastPathComponent as NSString).appendingPathComponent(base)
     }
 
-    /// rar reads every name and path it is given as a pattern, a list's names too, and has no switch to stop it: the
-    /// first part of `items` holding "*", "?" or a line break, which rar is never given; nil when there is none.
+    /// @witness LiteralNameTests.testRarIsNeverGivenALineBreakOrAWildcardThatCombines
+    /// @witness LiteralNameTests.testRarIsNeverGivenAPathWithAWildcardToArchive
     static func rarPattern(in items: [String]) -> String? {
         for item in items {
-            // By Unicode scalars: Swift's characters join "\r\n" into one, and a mark onto the "*" or "?" before it
             let part = item.split(separator: "/").first { $0.unicodeScalars.contains { "*?\n\r".unicodeScalars.contains($0) } }
             if let part { return String(part) }
         }
         return nil
     }
 
-    /// Top-level names to extract (names nil → whole archive)
     static func topLevelNames(info: ArchiveInfo, names: [String]?) -> [String] {
         guard let names else { return info.topLevelNames }
         var seen = Set<String>()
@@ -129,7 +123,6 @@ enum Ops {
         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
     }
 
-    /// After extraction: selects the extracted top-level items in Finder (or the destination folder if none)
     static func revealExtracted(info: ArchiveInfo, names: [String]?, dest: String) {
         guard Prefs.revealAfterExtract else { return }
         let urls = topLevelNames(info: info, names: names).map { URL(fileURLWithPath: (dest as NSString).appendingPathComponent($0)) }

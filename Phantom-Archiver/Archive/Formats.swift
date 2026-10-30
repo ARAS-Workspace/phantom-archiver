@@ -1,7 +1,7 @@
 import Foundation
 
+/// @witness FormatsTests
 enum Formats {
-    /// Extensions the app can open
     static let openable: Set<String> = [
         "rar", "zip", "7z", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz", "zst", "tzst", "lz4", "lzma", "tlz", "z",
         "cab", "arj", "lzh", "lha", "cpio", "iso", "wim", "swm", "esd", "deb", "rpm", "jar", "war", "ear", "apk", "ipa",

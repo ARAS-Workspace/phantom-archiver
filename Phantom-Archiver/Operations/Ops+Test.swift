@@ -1,7 +1,8 @@
 import AppKit
 
-/// Testing an archive's contents against their checksums.
 extension Ops {
+    /// @witness CommandLineModeTests.testTestReportsTheResult
+    /// @witness RARTests.testRar5IsListedExtractedAndTested
     static func test(info: ArchiveInfo, password: String?, host: NSWindow?, completion: @escaping (Bool, String?) -> Void) {
         var pw = password
         if info.hasEncryptedFiles, pw == nil {

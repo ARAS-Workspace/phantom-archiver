@@ -2,22 +2,22 @@ import Foundation
 
 final class RarJob {
     enum Event: Equatable {
-        case file(String)       // a new file is being processed
-        case progress(Int)      // percentage (overall)
+        case file(String)
+        case progress(Int)
     }
 
     private var process: Process?
     private let queue = DispatchQueue(label: "phantom-archiver.job")
     private var reader = RarOutput()
     private(set) var cancelled = false
-    var onEvent: ((Event) -> Void)?   // called on the main queue
+    var onEvent: ((Event) -> Void)?
 
-    /// `password` answers the question RarRunner.passwordSwitch makes rar ask, byte for byte as typed.
+    /// @witness PasswordTests.testRarGetsThePasswordByteForByteAndNeverInItsArguments
+    /// @witness PasswordTests.testJobsRunningTogetherKeepTheirOwnPasswords
+    /// @witness LargeFileTests.testCancellingStopsAtOnceAndLeavesNothingBehind
     func start(_ args: [String], cwd: String? = nil, password: String? = nil, completion: @escaping (RarResult) -> Void) {
         let process = RarRunner.makeProcess(args, cwd: cwd)
         if let password {
-            // rar reads one line, whatever the command. Written before rar starts, the pipe holds it until rar asks, and
-            // nothing is ever written to a rar that has already gone, which would end the app with SIGPIPE
             let input = Pipe()
             try? input.fileHandleForWriting.write(contentsOf: Data((password + "\n").utf8))
             try? input.fileHandleForWriting.close()

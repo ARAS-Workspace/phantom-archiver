@@ -1,12 +1,12 @@
 import Foundation
 
 enum ArchiveKind {
-    case rar        // read with 7-Zip, written (optionally) with the user's RAR tool
-    case other      // 7-Zip (zip, 7z, tar, gz, xz, bz2, zst, iso, cab, ...)
+    case rar
+    case other
 }
 
 struct ArchiveEntry {
-    var name: String            // full path inside the archive
+    var name: String
     var isDirectory: Bool
     var size: Int64 = 0
     var packedSize: Int64 = 0
@@ -27,9 +27,7 @@ struct ArchiveInfo {
     var details: String
     var entries: [ArchiveEntry]
     var headersEncrypted: Bool = false
-    /// 7-Zip's name for the format ("7z", "zip", "tar", "Rar5", …); the type passed back when adding files
     var type: String = ""
-    /// A tar inside a compression stream (tar.gz, tar.xz, …)
     var tarCompressed: Bool = false
 
     var hasEncryptedFiles: Bool { headersEncrypted || entries.contains { $0.encrypted } }
@@ -46,11 +44,9 @@ struct ArchiveInfo {
         return out
     }
 
-    /// The first part of `name` as 7-Zip writes it into a folder: "." and ".." are dropped, so "../a.txt" lands as
-    /// "a.txt", and a leading "/" too. Nil for a name with nothing else.
+    /// @witness HostileArchiveTests.testANameThatClimbsOutAsksNothing
     static func topName(of name: String) -> String? {
         name.split(separator: "/").lazy.map(String.init).first { $0 != "." && $0 != ".." }
     }
-    /// The volumes the archive is split into; 1 for an archive in one file
     var volumes = 1
 }
