@@ -24,11 +24,11 @@ extension ArchiveOutlineController {
     }
 }
 
+/// @witness ArchiveWindowViewTests.testQuickLookFindsTheListsControllerInTheResponderChain
 extension ArchiveOutlineController: QLPreviewPanelDataSource, QLPreviewPanelDelegate {
     func numberOfPreviewItems(in panel: QLPreviewPanel!) -> Int { previewURLs.count }
     func previewPanel(_ panel: QLPreviewPanel!, previewItemAt index: Int) -> QLPreviewItem! { previewURLs[index] as NSURL }
     func previewPanel(_ panel: QLPreviewPanel!, handle event: NSEvent!) -> Bool {
-        // Forward arrow keys to the list (Finder behaviour)
         if event.type == .keyDown, let ch = event.charactersIgnoringModifiers?.unicodeScalars.first,
            ch == UnicodeScalar(NSUpArrowFunctionKey) || ch == UnicodeScalar(NSDownArrowFunctionKey) {
             outline.keyDown(with: event)

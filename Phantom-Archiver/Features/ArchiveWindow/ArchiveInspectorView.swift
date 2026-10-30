@@ -1,7 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// The info panel: the archive's icon, name and facts, and below them the selection's.
+/// @witness ArchiveWindowViewTests.testInfoOpensAndClosesThePanel
+/// @witness PreviewCatalogTests.testEveryEntryDrawsInBothLanguagesAndSchemesAndFollowsASwitch
 struct ArchiveInspectorView: View {
     @Environment(LocalizationManager.self) private var loc
     let model: ArchiveWindowModel

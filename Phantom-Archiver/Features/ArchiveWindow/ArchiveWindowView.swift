@@ -1,15 +1,12 @@
 import AppKit
 import SwiftUI
 
-/// What an archive window shows under its toolbar: the list, or with no archive a hint, Open and New and room to drop
-/// files; the info panel beside it, closed until Info opens it; and the status line. The panel is a view of its own, not
-/// SwiftUI's inspector, which reopened itself when it was closed within a moment of opening (macOS 27). The list keeps
-/// room for its columns, so the window cannot be made smaller than the list and the open panel need.
+/// @witness ArchiveWindowViewTests.testTheWindowKeepsRoomForTheListAndThePanel
+/// @witness PreviewCatalogTests.testEveryEntryDrawsInBothLanguagesAndSchemesAndFollowsASwitch
 struct ArchiveWindowView: View {
     @Environment(LocalizationManager.self) private var loc
     let archive: ArchiveWindow
 
-    /// The least room the list or the empty window's hint takes, and the info panel's width
     static let listMinimum = CGSize(width: 560, height: 300)
     static let panelWidth: CGFloat = 260
 
@@ -53,7 +50,7 @@ struct ArchiveWindowView: View {
     }
 }
 
-/// The window with no archive: a hint, Open and New, and room to drop archives to open or files to compress.
+/// @witness ArchiveWindowViewTests.testTheEmptyWindowOffersOpenAndNew
 private struct ArchiveEmptyView: View {
     @Environment(LocalizationManager.self) private var loc
     let archive: ArchiveWindow
@@ -83,7 +80,7 @@ private struct ArchiveEmptyView: View {
     }
 }
 
-/// The list, an AppKit island, in the language of the view around it.
+/// @witness ArchiveWindowViewTests.testTheListFollowsTheWindowsLanguage
 private struct ArchiveList: NSViewControllerRepresentable {
     let controller: ArchiveOutlineController
     let localization: LocalizationManager

@@ -2,14 +2,11 @@ import AppKit
 import Quartz
 import UniformTypeIdentifiers
 
-/// The archive window's list, an AppKit island in its SwiftUI content: the tree of the archive's entries in its
-/// columns, sorted and filtered as the model says, the selection the model reads, the context menu, Return, Space and
-/// double-click, drops onto it, drags out of it as file promises, and the Quick Look panel, which finds it in the
-/// responder chain after the list. Its texts come in the language the representable gives it.
+/// @witness ArchiveWindowBrowsingTests
+/// @witness ArchiveWindowViewTests.testTheListFollowsTheWindowsLanguage
 final class ArchiveOutlineController: NSViewController {
     let outline = ArchiveOutlineView()
     private let scroll = NSScrollView()
-    /// The window the list belongs to, which runs its commands
     private(set) weak var archive: ArchiveWindow?
     let model: ArchiveWindowModel
     private var language: LocalizationManager.Language?
@@ -17,10 +14,8 @@ final class ArchiveOutlineController: NSViewController {
     let promiseQueue: OperationQueue = {
         let queue = OperationQueue(); queue.maxConcurrentOperationCount = 1; return queue
     }()
-    // Drag-to-Finder session (the question is asked once, the items are extracted in one go)
     var dragNodes: [Node] = []
     var dragDecision: Bool?
-    /// What to do with the dragged items already at the destination, asked with the drag's first promise.
     var dragOverwrite: Dialogs.OverwriteMode?
     var dragTempDir: String?
     var dragExtracted = false
@@ -48,7 +43,6 @@ final class ArchiveOutlineController: NSViewController {
         view = scroll
     }
 
-    /// The archive's tree: its columns, sorting, keys, double-click, and drags in and out, in a scroll view.
     private func setUpOutline() {
         func col(
             _ id: NSUserInterfaceItemIdentifier, _ title: String, width: CGFloat, min: CGFloat = 40, align: NSTextAlignment = .left
@@ -71,7 +65,6 @@ final class ArchiveOutlineController: NSViewController {
             column.sortDescriptorPrototype = NSSortDescriptor(key: column.identifier.rawValue, ascending: true)
         }
         outline.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
-        // A test run leaves the columns and sort order the user's windows saved as they were
         if !UnseenWindows.isOn {
             outline.autosaveName = "ArchiveOutline"
             outline.autosaveTableColumns = true
@@ -97,7 +90,7 @@ final class ArchiveOutlineController: NSViewController {
         scroll.autohidesScrollers = true
     }
 
-    /// The column titles and the context menu in `localization`'s language, once for each language.
+    /// @witness ArchiveWindowViewTests.testTheListFollowsTheWindowsLanguage
     func applyLanguage(_ localization: LocalizationManager) {
         guard language != localization.current else { return }
         language = localization.current
@@ -113,7 +106,7 @@ final class ArchiveOutlineController: NSViewController {
 
     // MARK: Showing the archive
 
-    /// Shows the archive the model has listed now, its one folder open when it holds nothing else.
+    /// @witness ArchiveWindowBrowsingTests.testANewSortReachesEveryFolderAndTheFilter
     func reload() {
         outline.reloadData()
         if model.root.children.count == 1, let only = model.root.children.first, only.isDir {
@@ -131,7 +124,7 @@ final class ArchiveOutlineController: NSViewController {
         outline.selectedRowIndexes.compactMap { outline.item(atRow: $0) as? Node }
     }
 
-    /// The model reads the selection the list has now.
+    /// @witness ArchiveWindowBrowsingTests.testASelectionCountsEachItemsSizeOnce
     func syncSelection() {
         model.selection = selectedNodes()
     }
@@ -193,7 +186,6 @@ extension ArchiveOutlineController: NSOutlineViewDataSource, NSOutlineViewDelega
         return cell
     }
 
-    /// A cell for column `id`: its text, and for the name column the item's icon before it.
     private static func makeCell(for id: NSUserInterfaceItemIdentifier) -> NSTableCellView {
         let newCell = NSTableCellView()
         newCell.identifier = id

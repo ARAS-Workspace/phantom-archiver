@@ -1,9 +1,7 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// Drops onto the list, and drags out of it to Finder as file promises extracted when Finder asks.
 extension ArchiveOutlineController {
-    // Drag and drop: archives dropped open, other files go to Create Archive
     func outlineView(
         _ outlineView: NSOutlineView, validateDrop info: NSDraggingInfo, proposedItem item: Any?, proposedChildIndex index: Int
     ) -> NSDragOperation {
@@ -18,7 +16,6 @@ extension ArchiveOutlineController {
         return true
     }
 
-    // Dragging from the archive to Finder (file promises)
     func outlineView(
         _ outlineView: NSOutlineView, draggingSession session: NSDraggingSession, willBeginAt screenPoint: NSPoint,
         forItems draggedItems: [Any]
@@ -45,20 +42,20 @@ extension ArchiveOutlineController {
     }
 }
 
+/// @witness ArchiveWindowDragTests
+/// @witness ArchiveWindowDragTests.testItemsDraggedOutOfADownloadedArchiveCarryItsQuarantine
+/// @witness ArchiveWindowDragTests.testAnEncryptedArchiveAsksItsPasswordOnce
+/// @witness ArchiveWindowDragTests.testANameThatClimbsOutBringsTheArchivesItem
 extension ArchiveOutlineController: NSFilePromiseProviderDelegate {
-    /// Whether `folder` holds `item`, at any depth.
     static func holds(_ folder: Node, _ item: Node) -> Bool { folder.isDir && item.path.hasPrefix(folder.path + "/") }
 
-    /// Puts `node`, extracted into `tmp`, at `url`. An item already there is replaced, kept with the new one beside it
-    /// under a new name, or left alone, as `answer` says. A folder dragged with an item inside it, and that item, are
-    /// copied: moved, either would leave the other short, whichever Finder asks for first. The rest is moved, and what
-    /// is left goes with the temporary folder.
+    /// @witness ArchiveWindowDragTests.testReplaceKeepBothAndSkip
+    /// @witness ArchiveWindowDragTests.testAFolderAndAFileInItBothArrive
     static func putInPlace(_ node: Node, of nodes: [Node], from tmp: String, at url: URL, answer: Dialogs.OverwriteMode) throws {
         let src = URL(fileURLWithPath: ArchiveWindowModel.extracted(node, in: tmp))
         var target = url
         if FileManager.default.fileExists(atPath: url.path) {
             switch answer {
-            // What is replaced goes to the Trash, where it can be put back: it was deleted for good, folder and all
             case .overwrite: try Ops.moveToTrash(url)
             case .rename: target = URL(fileURLWithPath: uniquePath(url.path))
             case .skip, .cancel: return
@@ -71,8 +68,10 @@ extension ArchiveOutlineController: NSFilePromiseProviderDelegate {
         }
     }
 
-    /// The drag's questions, asked once for all its items with its first promise: whether to extract them to
-    /// `destination`, and, when some are there already, what to do with those. Whether to go on.
+    /// @witness ArchiveWindowDragTests.testAFewItemsAskOnceAndArrive
+    /// @witness ArchiveWindowDragTests.testEachDragAsksAgain
+    /// @witness ArchiveWindowDragTests.testItemsAlreadyThereAreAskedAboutOnce
+    /// @witness ArchiveWindowDragTests.testACancelledDragWritesNothing
     private func askAboutDrag(_ nodes: [Node], to destination: URL, from info: ArchiveInfo) -> Bool {
         if dragDecision == nil {
             let list = nodes.prefix(6).map { $0.name }.joined(separator: ", ") + (nodes.count > 6 ? " …" : "")
@@ -107,7 +106,6 @@ extension ArchiveOutlineController: NSFilePromiseProviderDelegate {
         let sem = DispatchSemaphore(value: 0)
         var error: Error?
 
-        // The model is the main thread's: the archive is read there, where the drag's state is kept
         DispatchQueue.main.async { [self] in
             guard let info = model.info else { sem.signal(); return }
             let nodes = dragNodes.isEmpty ? [node] : dragNodes
@@ -128,7 +126,6 @@ extension ArchiveOutlineController: NSFilePromiseProviderDelegate {
                 return
             }
 
-            // First item: extract all dragged items to a temporary folder in one go
             let tmp = TempDirs.make("drag")
             dragTempDir = tmp
             dragExtracted = true
@@ -141,7 +138,6 @@ extension ArchiveOutlineController: NSFilePromiseProviderDelegate {
         }
 
         sem.wait()
-        // Clean up the temporary folder once the last promise is fulfilled
         dragPending -= 1
         if dragPending <= 0, let tmp = dragTempDir {
             try? FileManager.default.removeItem(atPath: tmp)

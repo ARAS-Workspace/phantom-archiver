@@ -1,7 +1,7 @@
 import AppKit
 
-/// What the window's menus, toolbar and list do to the archive it shows.
 extension ArchiveWindow {
+    /// @witness ArchiveWindowCommandTests
     func perform(_ command: Command) {
         switch command {
         case .openArchive: openArchive()
@@ -25,7 +25,7 @@ extension ArchiveWindow {
         }
     }
 
-    /// Lets go of the archive and brings the window back as it came up, its search field empty and its panel closed.
+    /// @witness ArchiveWindowViewTests.testClosingTheArchiveEmptiesTheWindow
     private func closeArchive() {
         model.close()
         showsInspector = false
@@ -100,7 +100,6 @@ extension ArchiveWindow {
         for node in list.selectedNodes() { openItem(node) }
     }
 
-    /// Opens `node`, extracted into a temporary folder, in the app the system gives it.
     func openItem(_ node: Node) {
         guard let info = model.info else { return }
         let tmp = TempDirs.make("open")
@@ -113,19 +112,18 @@ extension ArchiveWindow {
         }
     }
 
-    /// Keeps the password an operation was given, for the next one.
     func keep(_ password: String?) {
         model.password = password ?? model.password
     }
 
-    /// Archive paths of the selected nodes (folders that already cover their children are collapsed)
     private func selectedPaths() -> [String] { ArchiveWindowModel.paths(for: list.selectedNodes()) }
 
     // MARK: Drops
 
-    /// Items dropped onto the window: archives open, a volume set once, from its first volume, in this window when it
-    /// is empty and in windows of their own otherwise; the other items open Create Archive with them, and the archive
-    /// made opens the same way.
+    /// @witness ArchiveWindowTests.testItemsDroppedOntoAnOpenArchiveOpenOrCreateArchives
+    /// @witness ArchiveWindowTests.testArchivesDroppedAloneOpenInTheirOwnWindows
+    /// @witness ArchiveWindowTests.testOpeningAVolumeSetOpensItOnce
+    /// @witness ArchiveWindowTests.testAnArchiveDroppedOntoAnEmptyWindowOpensInIt
     func handleDrop(_ urls: [URL]) {
         let picked = VolumeSets.firstVolumes(urls.map { $0.path })
         for archive in picked where AppDelegate.isArchive(archive) {

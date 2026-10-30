@@ -1,9 +1,8 @@
 import AppKit
 
 extension ToolbarSpec {
-    /// The archive window's toolbar, beside its title: Extract, whose menu offers the three ways, Test, Info, which
-    /// opens and closes the info panel, Close Archive, which leaves the window (Close, ⌘W, closes it), and the search
-    /// field.
+    /// @witness ArchiveWindowViewTests.testTheWindowComesUpAsDecided
+    /// @witness ArchiveWindowCommandTests.testTheToolbarExtracts
     static let archiveWindow = ToolbarSpec(name: "ArchiveWindow", style: .unified, items: [
         .menu(.extractTo, symbol: "arrow.down.circle", label: "extract", tip: "toolbar_extract_tooltip",
               items: [(.extractTo, "action_extract_to"), (.extractHere, "action_extract_here"),

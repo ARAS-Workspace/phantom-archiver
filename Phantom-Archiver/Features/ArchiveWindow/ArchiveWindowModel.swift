@@ -1,10 +1,8 @@
 import Foundation
 import Observation
 
-/// What an archive window shows, without its window: the archive (its path, its listing and the password that opened
-/// it), the tree of its entries, the filter and the order, the selection, the title and the status line, and which of
-/// the window's commands it allows. The listing is given: Ops.listInteractive for the app, which asks for a password;
-/// so is the archive's size on the disk, read from the file for the app.
+/// @witness ArchiveWindowModelTests
+/// @witness ArchiveWindowBrowsingTests
 @MainActor
 @Observable
 final class ArchiveWindowModel {
@@ -12,13 +10,12 @@ final class ArchiveWindowModel {
     private(set) var info: ArchiveInfo?
     var password: String?
     private(set) var root = Node(name: "", path: "", isDir: true)
-    /// The entries the filter finds, each by its whole path; nil without a filter
     private(set) var filtered: [Node]?
-    /// What the search field holds, trimmed
+    /// @witness ArchiveWindowModelTests.testTheFilterAndTheOrder
+    /// @witness ArchiveWindowBrowsingTests.testTheFilterListsMatchingPaths
     var filterText = ""
     private(set) var sortKey = "name"
     private(set) var sortAscending = true
-    /// The entries selected in the list
     var selection: [Node] = []
     @ObservationIgnored private let list: (String, inout String?) -> ArchiveInfo?
     @ObservationIgnored let size: (String) -> Int64?
@@ -29,7 +26,6 @@ final class ArchiveWindowModel {
         self.size = size
     }
 
-    /// The app's listing, which asks for a password.
     nonisolated static func listAsking(_ path: String, _ password: inout String?) -> ArchiveInfo? {
         Ops.listInteractive(archive: path, password: &password)
     }
@@ -38,14 +34,13 @@ final class ArchiveWindowModel {
         (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? Int64
     }
 
-    /// The archive to show next, its password not known yet; reload() lists it.
+    /// @witness ArchiveWindowModelTests.testOpeningListsTheArchive
     func open(_ path: String) {
         archivePath = path
         password = nil
     }
 
-    /// Lists the archive again: whether it opened. One that does not leaves the window as it was, empty when nothing was
-    /// open.
+    /// @witness ArchiveWindowModelTests.testAnArchiveThatDoesNotOpen
     func reload() -> Bool {
         guard let path = archivePath else { return false }
         guard let info = list(path, &password) else {
@@ -59,7 +54,7 @@ final class ArchiveWindowModel {
         return true
     }
 
-    /// Lets go of the archive, its password, tree, filter and selection: the window as it came up.
+    /// @witness ArchiveWindowModelTests.testClosingLetsGoOfTheArchive
     func close() {
         archivePath = nil
         info = nil
@@ -87,8 +82,8 @@ final class ArchiveWindowModel {
         root.sortRecursively(key: sortKey, ascending: sortAscending)
     }
 
-    /// Whether `path` holds `text` whatever the case, by the default rules or by Turkish ones, in any language and
-    /// region: "istanbul" finds "İstanbul", and "I" finds "ılık" as well as "IRMAK".
+    /// @witness ArchiveWindowModelTests.testTurkishLettersMatchEitherWay
+    /// @witness ArchiveWindowBrowsingTests.testTheFilterKnowsTurkishCasePairs
     static func matches(_ path: String, _ text: String) -> Bool {
         path.range(of: text, options: .caseInsensitive) != nil
             || path.range(of: text, options: .caseInsensitive, locale: turkish) != nil
@@ -98,16 +93,15 @@ final class ArchiveWindowModel {
 
     // MARK: Texts
 
-    /// The archive's name, the window's title.
     var title: String? { archivePath.map { ($0 as NSString).lastPathComponent } }
 
-    /// The name of the archive's folder, the window's subtitle.
     var subtitle: String? { archivePath.map { (($0 as NSString).deletingLastPathComponent as NSString).lastPathComponent } }
 
-    /// The archive's folder, "~/Desktop" in the user's home.
     var location: String? { archivePath.map { AppInfo.abbreviate(($0 as NSString).deletingLastPathComponent) } }
 
-    /// The line at the bottom: the selection, the filter's matches or the archive's size, then its format and flags.
+    /// @witness ArchiveWindowModelTests.testTheStatusLine
+    /// @witness ArchiveWindowBrowsingTests.testTheStatusLineFollowsTheArchiveTheFilterAndTheSelection
+    /// @witness ArchiveWindowBrowsingTests.testASelectionCountsEachItemsSizeOnce
     func status(_ loc: LocalizationManager) -> String {
         guard let info else { return loc.t("status_no_archive") }
         var parts: [String] = []
@@ -123,7 +117,8 @@ final class ArchiveWindowModel {
         return parts.joined(separator: "   •   ")
     }
 
-    /// The archive's format and its flags in the app's words: "7z, solid", "RAR, encrypted headers".
+    /// @witness ArchiveWindowModelTests.testTheStatusLineNamesTheFlags
+    /// @witness ArchiveWindowBrowsingTests.testTheStatusLineNamesTheArchivesFlagsInTheAppsLanguage
     func format(_ info: ArchiveInfo, _ loc: LocalizationManager) -> String {
         var det = info.details
         if info.headersEncrypted, !det.contains("encrypted headers") { det += ", encrypted headers" }
@@ -136,6 +131,8 @@ final class ArchiveWindowModel {
 
     // MARK: Commands
 
+    /// @witness ArchiveWindowModelTests.testTheCommandsAllowed
+    /// @witness ArchiveWindowCommandTests.testEachStateEnablesTheCommandsItAllows
     func canPerform(_ command: Command) -> Bool {
         switch command {
         case .openArchive, .newArchive:
@@ -149,14 +146,13 @@ final class ArchiveWindowModel {
         case .expandAll, .collapseAll, .refresh, .revealArchive, .closeArchive:
             return info != nil
         case .showAbout, .checkForUpdates, .showSettings, .showAssociations, .installQuickActions, .openHelp, .openReleaseNotes:
-            // The app's, sent to the app delegate
             return false
         }
     }
 
     // MARK: Selection
 
-    /// The nodes no other one of `nodes` holds: a file inside a selected folder is in the folder already.
+    /// @witness ArchiveWindowModelTests.testTheOutermostOfASelection
     static func outermost(_ nodes: [Node]) -> [Node] {
         let dirs = nodes.filter { $0.isDir }.map { $0.path + "/" }
         return nodes.filter { node in !dirs.contains { node.path.hasPrefix($0) } }
@@ -164,9 +160,7 @@ final class ArchiveWindowModel {
 
     static func paths(for nodes: [Node]) -> [String] { outermost(nodes).map { $0.path } }
 
-    /// Where 7-Zip writes `node` when it extracts it into `folder`: its name without empty, "." and ".." parts, which
-    /// 7-Zip takes out. Joined as it was, a name such as "dir/../../x.txt" pointed outside the folder, at a local file
-    /// that opening, Quick Look and a drag then took for the archive's item.
+    /// @witness ArchiveTreeTests.testAnExtractedItemIsWhereSevenZipWritesIt
     nonisolated static func extracted(_ node: Node, in folder: String) -> String {
         let parts = node.path.split(separator: "/").map(String.init).filter { $0 != "." && $0 != ".." }
         return (folder as NSString).appendingPathComponent(parts.joined(separator: "/"))

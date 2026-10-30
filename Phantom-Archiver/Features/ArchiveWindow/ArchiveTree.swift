@@ -1,5 +1,7 @@
 import Foundation
 
+/// @witness ArchiveTreeTests
+/// @witness ArchiveWindowBrowsingTests.testAFileAndAFolderOfOneNameAreBothShown
 final class Node: NSObject {
     let name: String
     let path: String
@@ -30,7 +32,8 @@ final class Node: NSObject {
         children.forEach { $0.sortRecursively(key: key, ascending: ascending) }
     }
 
-    /// Folders always first; then by the selected column
+    /// @witness ArchiveWindowBrowsingTests.testTheTreeSortsByEachColumnFoldersFirst
+    /// @witness ArchiveWindowBrowsingTests.testEqualValuesComeInTheirNamesOrder
     static func compare(_ lhs: Node, _ rhs: Node, key: String, ascending: Bool) -> Bool {
         if lhs.isDir != rhs.isDir { return lhs.isDir }
         var result: ComparisonResult
@@ -53,9 +56,7 @@ final class Node: NSObject {
 
     static func buildTree(_ entries: [ArchiveEntry]) -> Node {
         let root = Node(name: "", path: "", isDir: true)
-        // The folders by path. A file is never in it, so one named like a folder does not take in the folder's items.
         var folders: [String: Node] = ["": root]
-        // A name starting with "/" sits at the top, where 7-Zip extracts it; "/" above it was looked for without end
         func parent(of path: String) -> String {
             let above = (path as NSString).deletingLastPathComponent
             return above == "/" ? "" : above

@@ -1,7 +1,9 @@
 import AppKit
 
 extension MenuSpec {
-    /// The archive window's context menu: opening and looking at what is selected, and extracting it.
+    /// @witness MenuBarTests.testTheArchiveWindowsContextMenuInBothLanguages
+    /// @witness MenuSpecTests.testTheArchiveWindowsContextMenuInEnglishAndTurkish
+    /// @witness ArchiveWindowCommandTests.testTheContextMenuExtractsTheSelection
     static func archiveContextMenu(loc: LocalizationManager) -> [Item] {
         [
             command(.openSelected, loc.t("open")),

@@ -1,15 +1,15 @@
 import Foundation
 
-/// What the info panel shows: the archive's facts, and the selection's, read in a given language.
+/// @witness ArchiveWindowInspectorTests
 extension ArchiveWindowModel {
-    /// A line of the panel: what it says, and its value.
     struct InspectorRow: Equatable {
         let label: String
         let value: String
     }
 
-    /// The archive's facts: where it is, its size on the disk, its format, its files and folders, their size and the
-    /// size they are packed to, and whether anything in it is encrypted. None without an archive.
+    /// @witness ArchiveWindowInspectorTests.testTheArchivesFacts
+    /// @witness ArchiveWindowInspectorTests.testTheDisksSizeIsReadAsTheModelIsGiven
+    /// @witness ArchiveWindowInspectorTests.testAnEncryptedArchiveSaysSo
     func archiveRows(_ loc: LocalizationManager) -> [InspectorRow] {
         guard let info, let archivePath else { return [] }
         let onDisk = size(archivePath) ?? 0
@@ -26,8 +26,8 @@ extension ArchiveWindowModel {
         ]
     }
 
-    /// The selection's title and facts: one entry's name and its size, packed size, date, CRC and encryption; several
-    /// entries' number and their size, a file inside a selected folder counted once. Nil without a selection.
+    /// @witness ArchiveWindowInspectorTests.testOneEntrysFacts
+    /// @witness ArchiveWindowInspectorTests.testSeveralEntriesFacts
     func selectionFacts(_ loc: LocalizationManager) -> (title: String, rows: [InspectorRow])? {
         guard !selection.isEmpty else { return nil }
         if selection.count == 1, let node = selection.first {
@@ -51,8 +51,8 @@ extension ArchiveWindowModel {
         ])
     }
 
-    /// "612 KB (68%)", "612 KB (%68)": the packed size and its share of the size, rounded down, as the language writes
-    /// a percentage; the packed size alone for an empty one.
+    /// @witness ArchiveWindowInspectorTests.testTheDisksSizeAndAShareRoundedDown
+    /// @witness ArchiveWindowInspectorTests.testTheFactsFollowTheLanguage
     private func packed(_ packed: Int64, of size: Int64, _ loc: LocalizationManager) -> String {
         guard size > 0 else { return Fmt.size(packed) }
         return "\(Fmt.size(packed)) (\(loc.t("progress_percent", OperationProgress.percent(Double(packed) / Double(size)))))"
