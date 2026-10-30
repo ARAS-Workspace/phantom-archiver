@@ -1,6 +1,5 @@
 import AppKit
 
-/// Open Recent, the About window and the Quick Actions' names in a new language; MenuBar draws the menu bar (MenuSpec).
 extension AppDelegate {
     // MARK: Open Recent menu
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -26,19 +25,19 @@ extension AppDelegate {
 
     // MARK: About
 
-    /// Menu items and the debug launch call it on the main thread, where the About window lives.
     @objc func showAbout(_ sender: Any?) { MainActor.assumeIsolated { AboutWindows.showAbout() } }
 
     // MARK: Language
 
-    /// A language change: the Finder Quick Actions take their new names. MenuBar renders the menus again on its own.
+    /// @witness LanguageSwitchTests.testQuickActionsThatCallThisAppTakeTheNewNames
+    /// @witness LanguageSwitchTests.testChoosingALanguageInSettingsAppliesEverywhere
     @objc func languageDidChange() {
         if QuickActions.ownedByThisCopy { QuickActions.relocalize() }
     }
 }
 
-/// The app delegate answers the app's commands, sent to it from the menu bar; a window's command reaches it only
-/// when no archive window is in front, and it refuses it, so the item stays disabled.
+/// @witness CommandRoutingTests.testTheAppDelegateAnswersOnlyTheAppsCommands
+/// @witness CommandRoutingTests.testTheAppsCommandsReachTheirMethods
 extension AppDelegate: CommandResponder, NSMenuItemValidation {
     @objc func performCommand(_ sender: Any?) { performCommand(from: sender) }
 

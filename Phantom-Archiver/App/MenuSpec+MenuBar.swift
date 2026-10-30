@@ -1,6 +1,8 @@
 import AppKit
 
-/// The menu bar's menus: the app, File, Edit, View, Window and Help.
+/// @witness MenuSpecTests.testTheMenuBarInEnglishAndTurkish
+/// @witness MenuSpecTests.testNoTwoItemsShareAKeyEquivalent
+/// @witness MenuBarTests.testEveryMenuHasItsItemsInOrderWithTheirKeysInBothLanguages
 extension MenuSpec {
     init(loc: LocalizationManager, appName: String = AppInfo.name) {
         menus = [
@@ -9,7 +11,6 @@ extension MenuSpec {
         ]
     }
 
-    /// About, updates, Settings, the system's services, associations and Quick Actions, then hiding and quitting.
     private static func appMenu(_ loc: LocalizationManager, _ appName: String) -> Menu {
         Menu(title: "", role: nil, items: [
             command(.showAbout, loc.t("menu_about", appName)),
@@ -31,7 +32,6 @@ extension MenuSpec {
         ])
     }
 
-    /// Opening, creating, extracting, testing and changing archives.
     private static func fileMenu(_ loc: LocalizationManager) -> Menu {
         Menu(title: loc.t("menu_file"), role: nil, items: [
             command(.openArchive, loc.t("action_open_archive"), Shortcut("o")),
@@ -52,7 +52,6 @@ extension MenuSpec {
         ])
     }
 
-    /// The standard editing commands, for the search field and the dialogs' text fields.
     private static func editMenu(_ loc: LocalizationManager) -> Menu {
         Menu(title: loc.t("menu_edit"), role: nil, items: [
             standard(Selector(("undo:")), loc.t("menu_undo"), Shortcut("z")),
@@ -65,7 +64,6 @@ extension MenuSpec {
         ])
     }
 
-    /// Quick Look, expanding and collapsing the tree, refreshing, and showing the archive in Finder.
     private static func viewMenu(_ loc: LocalizationManager) -> Menu {
         Menu(title: loc.t("menu_view"), role: nil, items: [
             command(.quickLook, loc.t("action_quick_look"), Shortcut(" ", [])),
@@ -80,7 +78,6 @@ extension MenuSpec {
         ])
     }
 
-    /// The Window menu, which AppKit fills with the open windows.
     private static func windowMenu(_ loc: LocalizationManager) -> Menu {
         Menu(title: loc.t("menu_window"), role: .windows, items: [
             standard(#selector(NSWindow.performMiniaturize(_:)), loc.t("menu_minimize"), Shortcut("m")),
@@ -90,7 +87,6 @@ extension MenuSpec {
         ])
     }
 
-    /// The README in the app's language and the changelog (Help.swift).
     private static func helpMenu(_ loc: LocalizationManager, _ appName: String) -> Menu {
         Menu(title: loc.t("menu_help"), role: .help, items: [
             command(.openHelp, loc.t("menu_help_app", appName), Shortcut("?")),

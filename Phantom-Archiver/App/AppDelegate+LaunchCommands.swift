@@ -1,8 +1,8 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// The command-line modes: those the Finder Quick Actions start a copy of the app in, and --set-default and
-/// --install-quick-actions. Each runs, reports and quits.
+/// @witness CommandLineModeTests
+/// @witness LargeFileTests.testQuickActionPacksThem
 extension AppDelegate {
     func runCommand(_ cmd: LaunchCommand) {
         switch cmd {
@@ -30,8 +30,6 @@ extension AppDelegate {
             let existing = items.filter { FileManager.default.fileExists(atPath: $0) }
             guard !existing.isEmpty else { self.finishCommand(); return }
             var opts = CompressOptions.withDefaults(for: existing)
-            // Debugging: PHANTOM_ARCHIVER_DEBUG_FORMAT=zip|7z|tar.gz… and PHANTOM_ARCHIVER_DEBUG_PASSWORD pick the
-            // format/password
             if let f = DebugVariable.format.value(),
                let fmt = ArchiveFormat.allCases.first(where: { $0.ext == f }) {
                 opts.format = fmt
@@ -78,12 +76,10 @@ extension AppDelegate {
         }
     }
 
-    /// The command finished: the copy a Finder Quick Action started quits.
     private func finishCommand() {
         NSApp.terminate(nil)
     }
 
-    /// --set-default: this copy becomes the app that opens RAR archives.
     func setDefaultHandler(completion: @escaping (Error?) -> Void) {
         guard let rar = UTType("com.rarlab.rar-archive") ?? UTType(filenameExtension: "rar") else { completion(nil); return }
         NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpen: rar) { err in

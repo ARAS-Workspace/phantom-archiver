@@ -3,11 +3,8 @@ import Observation
 
 let loc = LocalizationManager.shared
 
-/// The interface language and its strings, read from translations/<language>.json, following phantom-wg's
-/// LocalizationManager. Setting `current`, on the main thread, loads the new strings, saves the choice and posts
-/// `didChange` once they are in place; the menus, the AppKit windows and the Finder Quick Actions observe it. SwiftUI
-/// views need no notification: `t(_:)` and `current` register the language with Observation, so a view that shows a
-/// text is drawn again in the new language. Texts may be read on any thread.
+/// @witness LocalizationManagerTests
+/// @witness LocalizationTests
 @Observable
 final class LocalizationManager: @unchecked Sendable {
 
@@ -78,8 +75,8 @@ final class LocalizationManager: @unchecked Sendable {
         String(format: t(key), arguments: args)
     }
 
-    /// PHANTOM_ARCHIVER_LANG, then the saved choice, then the app's preferred localization (which follows the per-app
-    /// language in System Settings).
+    /// @witness LocalizationManagerTests.testTheSavedChoiceWins
+    /// @witness LocalizationManagerTests.testPhantomArchiverLangOverridesTheSavedChoice
     private static func resolveLanguage(defaults: UserDefaults, environment: [String: String]) -> Language {
         if let forced = DebugVariable.language.value(in: environment) {
             return Language(identifier: forced)

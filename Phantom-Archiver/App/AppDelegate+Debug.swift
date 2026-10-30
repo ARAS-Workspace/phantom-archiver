@@ -1,7 +1,6 @@
 import AppKit
 
 extension AppDelegate {
-    /// PHANTOM_ARCHIVER_SNAPSHOT=/path/prefix: the windows on screen are saved as PNG files, and the app quits.
     func scheduleDebugSnapshot() {
         guard let prefix = DebugVariable.snapshot.value() else { return }
         let delay = Double(DebugVariable.snapshotDelay.value() ?? "") ?? 2.0

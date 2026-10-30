@@ -9,7 +9,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var pendingFiles: [String] = []
     private var launched = false
     var headless: Bool { pendingCommand != nil }
-    /// The menu bar, drawn from MenuSpec in the language chosen; the app's commands come here, Open Recent fills here.
     private(set) lazy var menuBar = MenuBar(loc: loc, app: NSApp, appTarget: self, recent: self)
 
     static func isArchive(_ path: String) -> Bool { Formats.isArchive(path) }
@@ -40,26 +39,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         settleWindowedLaunch()
     }
 
-    /// What a windowed launch does once its windows are up: the Quick Actions of a new install, the daily update
-    /// check, and the questions of a first launch.
     private func settleWindowedLaunch() {
-        // Finder context-menu commands: install silently if not yet installed for this install (path + version)
         let stamp = Bundle.main.bundlePath + "|" + (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
         if UserDefaults.standard.string(forKey: "QuickActionsInstalledFor") != stamp, QuickActions.ownedByThisCopy {
             QuickActions.installAll()
             UserDefaults.standard.set(stamp, forKey: "QuickActionsInstalledFor")
         }
-        // Windowed use only, once a day
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if Prefs.checkUpdates { UpdateChecker.checkAutomatically() } }
-        // Offer file associations on first launch (only when running from the Applications folder)
         if QuickActions.ownedByThisCopy {
             askAssociationsWhenIdle()
         }
         warnAboutPlacementWhenIdle()
     }
 
-    /// The file associations question of the first launch, once no other question, sheet or progress window is up:
-    /// opened with an archive, the app may be asking for its password.
+    /// @witness LaunchQuestionsTests.testTheAssociationsQuestionWaitsForAnOpenSheet
     func askAssociationsWhenIdle() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
             Dialogs.whenIdle { Associations.promptIfFirstLaunch() }
@@ -73,7 +66,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func application(_ sender: NSApplication, openFiles filenames: [String]) {
-        // Answer Finder right away; handle the files outside the Apple event handler, while no modal window is up
         sender.reply(toOpenOrPrint: .success)
         if launched {
             scheduleOpen(filenames)
@@ -130,11 +122,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         URL(fileURLWithPath: path).standardizedFileURL.resolvingSymlinksInPath().path
     }
 
+    /// @witness ArchiveWindowTests.testOpeningAVolumeSetOpensItOnce
+    /// @witness ArchiveWindowTests.testAFileThatDoesNotOpenAtLaunchLeavesAWindow
     func handleOpen(_ rawFiles: [String]) {
-        // The same file can arrive both as an argument and through LaunchServices → deduplicate
         var seen = Set<String>()
         let unique = rawFiles.map { Self.resolved($0) }.filter { seen.insert($0).inserted }
-        // A volume set opens once, from its first volume, whichever of its volumes came
         let files = VolumeSets.firstVolumes(unique)
         let archives = files.filter { Self.isArchive($0) }
         let others = files.filter { !Self.isArchive($0) }
@@ -171,12 +163,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             archive.show()
             archive.window?.makeKeyAndOrderFront(nil)
             archive.open(path)
-            // A file that does not open closes only the window made for it; the empty window the user had stays
             if archive.model.info == nil, created, windows.count > 1 { archive.close() }
         }
     }
 
-    /// Shows the options window and compresses. completion(path of the created archive / nil)
+    /// @witness CommandLineModeTests.testTheCompressDialogWaitsForTheUser
     func compressWithDialog(items: [String], host: NSWindow?, completion: @escaping (String?) -> Void) {
         let opts = CompressOptions.withDefaults(for: items)
         let chosen = MainActor.assumeIsolated { CompressWindow.run(CompressFormModel(options: opts, itemCount: items.count)) }

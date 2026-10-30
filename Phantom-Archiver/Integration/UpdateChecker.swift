@@ -1,13 +1,13 @@
 import AppKit
 
-/// Checks GitHub Releases for a new version (anonymous API, no credentials).
+/// @witness UpdateCheckerTests
+/// @witness LaunchQuestionsTests.testASkippedVersionStaysAwayOnlyFromTheDailyCheck
+/// @witness LaunchQuestionsTests.testAWaitingUpdateAlertStaysAwayOnceTheMenuShowedIt
 enum UpdateChecker {
     static let repo = "ARAS-Workspace/MacRAR"
     static let releasesPage = URL(string: "https://github.com/ARAS-Workspace/MacRAR/releases/latest")!
     static let lastCheckKey = "UpdateLastCheck"
     static let skipKey = "UpdateSkippedVersion"
-    /// The versions the update alert has shown since launch: the daily check's alert, still waiting, does not show one
-    /// again.
     static var announced: Set<String> = []
     private static let interval: TimeInterval = 24 * 3600
 
@@ -16,7 +16,6 @@ enum UpdateChecker {
         return AppInfo.version
     }
 
-    /// At app launch: at most once a day, silently.
     static func checkAutomatically() {
         if DebugVariable.noUpdateCheck.value() != nil { return }
         let last = UserDefaults.standard.double(forKey: lastCheckKey)
@@ -24,7 +23,6 @@ enum UpdateChecker {
         check(manual: false)
     }
 
-    /// From the menu: always reports the result.
     static func check(manual: Bool) {
         var req = URLRequest(url: URL(string: "https://api.github.com/repos/\(repo)/releases/latest")!)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
@@ -38,9 +36,8 @@ enum UpdateChecker {
         }.resume()
     }
 
-    /// What the latest release, as the GitHub API describes it, leads to: the update alert when it is newer than this
-    /// copy, at once when asked for from the menu, otherwise once no other question is up (Dialogs.whenIdle) and only
-    /// if the user has not skipped that version; from the menu, a word that this copy is up to date.
+    /// @witness UpdateCheckerTests.testAPatchRoundReleaseIsNeverOfferedIsAKnownIssue
+    /// @witness LaunchQuestionsTests.testAnUpdateCheckFromTheMenuAnswersAtOnce
     static func handle(release json: [String: Any], manual: Bool) {
         guard let tag = json["tag_name"] as? String else {
             if manual { Dialogs.error(loc.t("update_check_failed_title"), loc.t("update_check_failed_message")) }
@@ -53,7 +50,6 @@ enum UpdateChecker {
             let show = { present(latest: latest, page: page(of: json, tag: tag)) }
             if manual { show(); return }
             Dialogs.whenIdle {
-                // While it waited, the user may have seen this version through the menu's check, and skipped it there
                 guard !announced.contains(latest) else { return }
                 show()
             }
@@ -62,7 +58,7 @@ enum UpdateChecker {
         }
     }
 
-    /// The version a release tag names: "mac-v1.0.0", "v1.0.0" or "1.0.0".
+    /// @witness UpdateCheckerTests.testReleaseTagsNameTheirVersion
     static func version(fromTag tag: String) -> String {
         for prefix in ["mac-v", "v"] where tag.hasPrefix(prefix) {
             return String(tag.dropFirst(prefix.count))
@@ -70,28 +66,25 @@ enum UpdateChecker {
         return tag
     }
 
-    /// SemVer's order of the three release numbers: "1.10.0" after "1.9.9", "2.0.0" after both. A pre-release part
-    /// ("-rc.1") and build metadata ("+…") play no part.
+    /// @witness UpdateCheckerTests.testVersionsAreOrderedByTheirReleaseNumbers
     static func isNewer(_ version: String, than other: String) -> Bool {
         releaseNumbers(other).lexicographicallyPrecedes(releaseNumbers(version))
     }
 
-    /// Major, minor and patch, 0 for a number the version leaves out.
     private static func releaseNumbers(_ version: String) -> [Int] {
         var numbers = version.prefix { $0 != "-" && $0 != "+" }.split(separator: ".").compactMap { Int($0) }
         while numbers.count < 3 { numbers.append(0) }
         return numbers
     }
 
-    /// The new version's release page, where its DMGs are: the address GitHub gives, or else the page of its tag.
+    /// @witness UpdateCheckerTests.testTheUpdateAlertOpensTheNewVersionsReleasePage
+    /// @witness UpdateCheckerTests.testWithoutAnAddressTheTagsPageOpens
     static func page(of release: [String: Any], tag: String) -> URL {
         if let given = (release["html_url"] as? String).flatMap(URL.init(string:)) { return given }
         let path = tag.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? tag
         return URL(string: "https://github.com/\(repo)/releases/tag/\(path)") ?? releasesPage
     }
 
-    /// The update alert: the new version and the one in use, without the release notes, and a button that opens the
-    /// new version's release page.
     static func question(latest: String) -> Question {
         var question = Question(topic: .update)
         question.title = loc.t("update_available_title", latest)

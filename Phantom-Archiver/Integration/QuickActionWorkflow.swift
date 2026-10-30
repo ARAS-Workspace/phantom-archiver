@@ -1,8 +1,5 @@
 import Foundation
 
-/// The Automator workflow (document.wflow) behind each Finder Quick Action: a single "Run Shell Script" action that
-/// runs the action's command with the selected files. Its fixed head and tail are kept apart from the action, which
-/// carries the command and identifiers of its own.
 extension QuickActions {
     static func documentWflow(command: String) -> String {
         [workflowHead, runShellScript(command: command), workflowTail].joined(separator: "\n")

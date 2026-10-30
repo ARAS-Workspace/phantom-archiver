@@ -1,12 +1,13 @@
 import Foundation
 
-/// Generates .workflow bundles under ~/Library/Services for the "Quick Actions" in Finder's context menu.
+/// @witness QuickActionsTests
+/// @witness LargeFileTests.testQuickActionPacksThem
 enum QuickActions {
     struct Action {
-        let name: String        // name shown in the menu
-        let flag: String?       // nil → open the archive in the app
-        let topLevel: Bool      // true → directly in Finder's context menu (Service); false → "Quick Actions" submenu
-        let fileTypes: [String] // which selections it appears for (UTI)
+        let name: String
+        let flag: String?
+        let topLevel: Bool
+        let fileTypes: [String]
     }
 
     static let archiveTypes = [
@@ -19,12 +20,10 @@ enum QuickActions {
 
     static var actions: [Action] {
         [
-            // Top level (Service)
             Action(name: loc.t("quick_action_open"), flag: nil, topLevel: true, fileTypes: archiveTypes),
             Action(name: loc.t("quick_action_extract_here"), flag: "--extract-here", topLevel: true, fileTypes: archiveTypes),
             Action(name: loc.t("quick_action_extract_to_folder"), flag: "--extract-folder", topLevel: true, fileTypes: archiveTypes),
             Action(name: loc.t("quick_action_compress"), flag: "--compress-dialog", topLevel: true, fileTypes: anyType),
-            // Quick Actions submenu
             Action(name: loc.t("quick_action_extract_to"), flag: "--extract-to", topLevel: false, fileTypes: archiveTypes),
             Action(name: loc.t("quick_action_test"), flag: "--test", topLevel: false, fileTypes: archiveTypes),
             Action(name: loc.t("quick_action_quick_compress"), flag: "--compress", topLevel: false, fileTypes: anyType),
@@ -35,14 +34,11 @@ enum QuickActions {
         (NSHomeDirectory() as NSString).appendingPathComponent("Library/Services")
     }
 
-    /// Installs all actions, returns how many were installed. Tests write into a directory of their own
-    /// and leave Finder's service registration alone.
     @discardableResult
     static func installAll(in directory: String = servicesDir, registerWithFinder: Bool = true) -> Int {
         let appPath = Bundle.main.bundlePath
         let fm = FileManager.default
         try? fm.createDirectory(atPath: directory, withIntermediateDirectories: true)
-        // Remove old versions, in either language
         for item in installed(in: directory) {
             try? fm.removeItem(atPath: (directory as NSString).appendingPathComponent(item))
         }
@@ -64,7 +60,7 @@ enum QuickActions {
         return count
     }
 
-    /// After a language change: rewrites the installed actions under their new names, if they call this copy of the app.
+    /// @witness LanguageSwitchTests.testQuickActionsThatCallThisAppTakeTheNewNames
     static func relocalize(in directory: String = servicesDir, registerWithFinder: Bool = true) {
         let appPath = xmlEscape(Bundle.main.bundlePath)
         let callsThisApp = installed(in: directory).contains { item in
@@ -74,7 +70,6 @@ enum QuickActions {
         if callsThisApp { installAll(in: directory, registerWithFinder: registerWithFinder) }
     }
 
-    /// The workflows this app has written, under their English or Turkish names.
     private static func installed(in directory: String) -> [String] {
         let prefixes = ["Phantom-Archiver • ", "Phantom-Archiver ile ", "Phantom-Archiver: ", "Open with Phantom-Archiver",
                         "Compress with Phantom-Archiver"]
@@ -82,7 +77,6 @@ enum QuickActions {
         return items.filter { item in prefixes.contains { item.hasPrefix($0) } }
     }
 
-    /// Marks the services enabled in the pbs preferences (macOS may keep newly added ones disabled)
     private static func enableInFinder(_ names: [String]) {
         let domain = "pbs" as CFString
         var status = (CFPreferencesCopyAppValue("NSServicesStatus" as CFString, domain) as? [String: Any]) ?? [:]
@@ -138,8 +132,6 @@ enum QuickActions {
     }
 
     private static func infoPlist(action: Action) -> String {
-        // Services that have NSIconName / NSBackgroundColorName go to Finder's "Quick Actions" submenu;
-        // the others are listed directly in the context menu.
         let quickKeys = action.topLevel ? "" : """
                     <key>NSBackgroundColorName</key>
                     <string>background</string>

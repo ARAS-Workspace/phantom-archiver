@@ -1,6 +1,7 @@
 import Foundation
 
-/// What a launch asks the app to do instead of opening windows: a Finder Quick Action's mode, or a setup step.
+/// @witness LaunchArgumentsTests.testEveryModeParses
+/// @witness QuickActionsTests.testEveryQuickActionFlagIsAMode
 enum LaunchCommand: Equatable {
     case extractHere([String])
     case extractFolder([String])
@@ -12,8 +13,7 @@ enum LaunchCommand: Equatable {
     case installQuickActions
 }
 
-/// What the app was launched to do. Finder Quick Actions call "open -n -a Phantom-Archiver --args --command file...";
-/// anything else is a list of files to open.
+/// @witness LaunchArgumentsTests
 struct LaunchArguments: Equatable {
     var command: LaunchCommand?
     var files: [String] = []
@@ -39,9 +39,8 @@ struct LaunchArguments: Equatable {
         }
     }
 
-    /// Drops what is neither a command nor a file: "-psn_…" from LaunchServices, and "-Key value" pairs, which
-    /// UserDefaults reads into its argument domain (-NSDocumentRevisionsDebugMode YES from Xcode,
-    /// -ApplePersistenceIgnoreState YES and -NSTreatUnknownArgumentsAsOpen NO from XCTest, -AppleLanguages (tr)).
+    /// @witness LaunchArgumentsTests.testArgumentsMacOSAddsAreIgnored
+    /// @witness LaunchArgumentsTests.testDefaultsPairsAreNotFiles
     private static func droppingDefaults(_ arguments: [String]) -> [String] {
         var kept: [String] = []
         var index = arguments.startIndex

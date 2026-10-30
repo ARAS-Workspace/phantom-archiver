@@ -1,7 +1,6 @@
 import AppKit
 
-/// The Help menu: the README in the app's language and the changelog, on this distribution's repository, the one
-/// place it is published from.
+/// @witness MenuBarTests.testTheHelpMenuOpensTheReadmeInTheAppsLanguageAndTheChangelog
 extension AppDelegate {
     enum HelpPage {
         case readme
@@ -9,7 +8,8 @@ extension AppDelegate {
     }
 
     static let repository = URL(string: "https://github.com/\(UpdateChecker.repo)")!
-    /// The repository of the 7-Zip fork the app's library is built from, which holds its complete source.
+    /// @witness AboutTests.testAboutShows7ZipsNoticeAndALinkToTheLgplInBothLanguages
+    /// @witness BundledLicencesTests.testTheThirdPartyNoticesDescribeThe7ZipItLinks
     static let sevenZipSource = URL(string: "https://github.com/ARAS-Workspace/7zip-lib")!
 
     static func helpPage(_ page: HelpPage, language: LocalizationManager.Language) -> URL {
