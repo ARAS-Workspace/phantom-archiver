@@ -14,6 +14,7 @@ final class ArchiveWindow: HostedModel {
     @ObservationIgnored let localization: LocalizationManager
     @ObservationIgnored private(set) var list: ArchiveOutlineController!
     @ObservationIgnored private(set) var host: Host?
+    @ObservationIgnored var copy: String?
 
     var window: NSWindow? { host?.window }
 
@@ -74,18 +75,26 @@ final class ArchiveWindow: HostedModel {
     // MARK: The archive
 
     /// @witness UnseenWindowsTests.testTheArchivesATestOpensStayOutOfOpenRecent
-    func open(_ path: String) {
-        model.open(path)
+    func open(_ path: String, from origin: ArchiveWindowModel.Origin? = nil) {
+        model.open(path, from: origin)
         reload()
     }
 
     /// @witness ArchiveWindowTests.testAFailedOpenKeepsTheEmptyWindowTheUserHad
     /// @witness ArchiveWindowTests.testAFailedOpenLeavesNoWindowOfItsOwn
+    /// @witness ArchiveWindowTests.testAnArchiveInsideOpensInAWindowOfItsOwn
     func reload() {
         guard model.reload(), let path = model.archivePath else { return }
-        window?.representedURL = URL(fileURLWithPath: path)
         list.reload()
+        guard model.origin == nil else { return }
+        window?.representedURL = URL(fileURLWithPath: path)
         if !UnseenWindows.isOn { NSDocumentController.shared.noteNewRecentDocumentURL(URL(fileURLWithPath: path)) }
+    }
+
+    /// @witness ArchiveWindowTests.testAnArchiveInsideOpensInAWindowOfItsOwn
+    func dropCopy() {
+        if let copy { try? FileManager.default.removeItem(atPath: copy) }
+        copy = nil
     }
 
     func applyFilter() {
@@ -106,6 +115,7 @@ final class ArchiveWindow: HostedModel {
 
     func didClose() {
         AppDelegate.shared.windowClosed(self)
+        dropCopy()
         let closed = host
         host = nil
         DispatchQueue.main.async { withExtendedLifetime(closed) {} }

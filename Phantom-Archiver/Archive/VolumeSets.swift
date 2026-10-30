@@ -23,6 +23,14 @@ enum VolumeSets {
         }
         return result
     }
+
+    /// @witness VolumeSetsTests.testTheVolumesOfASetAmongNames
+    static func members(of name: String, in names: [String]) -> [String] {
+        guard let volume = Volume(name) else { return [name] }
+        return names.compactMap { other in Volume(other).flatMap { $0.set == volume.set ? (other, $0.number) : nil } }
+            .sorted { $0.1 < $1.1 }
+            .map(\.0)
+    }
 }
 
 private struct Volume {

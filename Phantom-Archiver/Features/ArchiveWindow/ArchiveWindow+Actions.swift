@@ -18,7 +18,7 @@ extension ArchiveWindow {
         case .expandAll: list.outline.expandItem(nil, expandChildren: true)
         case .collapseAll: list.outline.collapseItem(nil, collapseChildren: true)
         case .refresh: reload()
-        case .revealArchive: if let path = model.archivePath { Ops.revealInFinder(path) }
+        case .revealArchive: if let path = model.revealedPath { Ops.revealInFinder(path) }
         case .closeArchive: closeArchive()
         case .goBack: go { $0.goBack() }
         case .goForward: go { $0.goForward() }
@@ -31,6 +31,7 @@ extension ArchiveWindow {
     /// @witness ArchiveWindowViewTests.testClosingTheArchiveEmptiesTheWindow
     private func closeArchive() {
         model.close()
+        dropCopy()
         showsInspector = false
         host?.clearSearch()
         window?.representedURL = nil
@@ -50,37 +51,38 @@ extension ArchiveWindow {
         }
     }
 
+    /// @witness ArchiveWindowTests.testANestedWindowExtractsBesideTheOuterArchive
     private func extractHere() {
-        guard let info = model.info else { return }
-        let dest = (info.path as NSString).deletingLastPathComponent
-        extract(names: nil, dest: dest)
+        guard let folder = model.extractionFolder else { return }
+        extract(names: nil, dest: folder)
     }
 
+    /// @witness ArchiveWindowTests.testANestedWindowExtractsBesideTheOuterArchive
     private func extractToFolder() {
-        guard let info = model.info else { return }
-        extract(names: nil, dest: Ops.folderNamedAfterArchive(info.path))
+        guard let folder = model.extractionFolder, let name = model.title else { return }
+        extract(names: nil, dest: Ops.folderNamedAfterArchive((folder as NSString).appendingPathComponent(name)))
     }
 
     private func extractTo() {
-        guard let info = model.info else { return }
+        guard let folder = model.extractionFolder else { return }
         guard let dest = Dialogs.chooseFolder(title: loc.t("panel_extract_destination"), prompt: loc.t("extract"),
-                                              initial: (info.path as NSString).deletingLastPathComponent) else { return }
+                                              initial: folder) else { return }
         extract(names: nil, dest: dest)
     }
 
     private func extractSelectedHere() {
-        guard let info = model.info else { return }
+        guard let folder = model.extractionFolder else { return }
         let names = selectedPaths()
         guard !names.isEmpty else { return }
-        extract(names: names, dest: (info.path as NSString).deletingLastPathComponent)
+        extract(names: names, dest: folder)
     }
 
     private func extractSelectedTo() {
-        guard let info = model.info else { return }
+        guard let folder = model.extractionFolder else { return }
         let names = selectedPaths()
         guard !names.isEmpty else { return }
         guard let dest = Dialogs.chooseFolder(title: loc.t("panel_extract_selected_destination"), prompt: loc.t("extract"),
-                                              initial: (info.path as NSString).deletingLastPathComponent) else { return }
+                                              initial: folder) else { return }
         extract(names: names, dest: dest)
     }
 
@@ -125,15 +127,33 @@ extension ArchiveWindow {
         if let child = model.folder.children.first(where: { $0.path == left }) { list.select(child) }
     }
 
+    /// @witness ArchiveWindowTests.testAFileInsideGoesToItsApp
+    /// @witness ArchiveWindowTests.testAnArchiveInsideOpensInAWindowOfItsOwn
+    /// @witness ArchiveWindowTests.testAVolumeSetInsideOpensWhole
     func openItem(_ node: Node) {
+        let files = node.parent?.children.filter { !$0.isDir } ?? [node]
+        let set = VolumeSets.members(of: node.name, in: files.map(\.name)).compactMap { name in files.first { $0.name == name } }
+        let first = set.first ?? node
+        guard Formats.isArchive(first.name) else {
+            return extractCopy(of: [node]) { Dialogs.open(URL(fileURLWithPath: ArchiveWindowModel.extracted(node, in: $0))) }
+        }
+        guard let origin = model.origin(of: first) else { return }
+        if let shown = AppDelegate.shared.windows.first(where: { $0.model.origin == origin }) {
+            shown.window?.makeKeyAndOrderFront(nil)
+            return
+        }
+        extractCopy(of: set.isEmpty ? [node] : set) { copy in
+            AppDelegate.shared.openNested(ArchiveWindowModel.extracted(first, in: copy), from: origin, copy: copy)
+        }
+    }
+
+    private func extractCopy(of nodes: [Node], then use: @escaping (String) -> Void) {
         guard let info = model.info else { return }
-        let tmp = TempDirs.make("open")
-        let extraction = Ops.Extraction(info: info, names: [node.path], dest: tmp)
-        Ops.extract(extraction, password: model.password, host: window, quiet: true) { [weak self] ok, pw in
+        let copy = TempDirs.make("open")
+        Ops.extract(Ops.Extraction(info: info, names: nodes.map(\.path), dest: copy), password: model.password, host: window,
+                    quiet: true) { [weak self] ok, pw in
             self?.keep(pw)
-            guard ok else { return }
-            let target = ArchiveWindowModel.extracted(node, in: tmp)
-            NSWorkspace.shared.open(URL(fileURLWithPath: target))
+            if ok { use(copy) }
         }
     }
 

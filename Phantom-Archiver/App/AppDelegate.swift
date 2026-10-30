@@ -167,6 +167,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    /// @witness ArchiveWindowTests.testAnArchiveInsideOpensInAWindowOfItsOwn
+    func openNested(_ path: String, from origin: ArchiveWindowModel.Origin, copy: String) {
+        MainActor.assumeIsolated {
+            let archive = ArchiveWindow.make()
+            windows.append(archive)
+            archive.copy = copy
+            archive.show()
+            archive.window?.makeKeyAndOrderFront(nil)
+            archive.open(path, from: origin)
+            if archive.model.info == nil { archive.close() }
+        }
+    }
+
     /// @witness CommandLineModeTests.testTheCompressDialogWaitsForTheUser
     func compressWithDialog(items: [String], host: NSWindow?, completion: @escaping (String?) -> Void) {
         let opts = CompressOptions.withDefaults(for: items)

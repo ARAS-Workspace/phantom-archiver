@@ -4,8 +4,10 @@ import XCTest
 /// Archive windows the way the user reaches them: what is dropped onto an open archive opens or goes to Create Archive,
 /// never into it, and a file that does not open leaves the windows the user had. Drops go through handleDrop, as
 /// AppKit's and SwiftUI's drops do, which does its work once the drop has returned: a window run modally inside the
-/// drop took no clicks. The app's questions get the tests' debug answers. Each test starts and ends with the host as
-/// it launched, one empty window. RAR archives are made with RarTool when it is fetched.
+/// drop took no clicks. An archive inside an archive opens in a window of its own, a file inside in its app. The app's
+/// questions get the tests' debug answers, and what is extracted is not revealed in Finder (RevealAfterExtract NO in the
+/// argument domain). Each test starts and ends with the host as it launched, one empty window. RAR archives are made
+/// with RarTool when it is fetched.
 @MainActor
 final class ArchiveWindowTests: XCTestCase {
     private var workspace: Workspace!
@@ -17,13 +19,12 @@ final class ArchiveWindowTests: XCTestCase {
         workspace = try Workspace()
         app = try XCTUnwrap(AppDelegate.shared)
         rar = try? RarTool.locate()
-        if let rar {
-            let defaults = UserDefaults.standard
-            let arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
-            savedArguments = arguments
-            defaults.removeVolatileDomain(forName: UserDefaults.argumentDomain)
-            defaults.setVolatileDomain(arguments.merging(["RarPath": rar.url.path]) { $1 }, forName: UserDefaults.argumentDomain)
-        }
+        let defaults = UserDefaults.standard
+        let arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        savedArguments = arguments
+        defaults.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+        let added: [String: Any] = ["RevealAfterExtract": "NO"].merging(rar.map { ["RarPath": $0.url.path] } ?? [:]) { $1 }
+        defaults.setVolatileDomain(arguments.merging(added) { $1 }, forName: UserDefaults.argumentDomain)
         setDebugAnswers()
         settle()
     }
@@ -137,6 +138,119 @@ final class ArchiveWindowTests: XCTestCase {
         XCTAssertTrue(opened(), "the dropped archive did not open")
         XCTAssertEqual(names(target), before)
         XCTAssertEqual(names(in: target.model.archivePath ?? ""), before)
+    }
+
+    // MARK: Archives inside archives
+
+    /// A ZIP holding docs/inner.zip, an archive of the sources, beside docs/notes.txt, in a folder of its own: what is
+    /// extracted beside it is found there.
+    private func nestedArchive() throws -> (outer: String, inner: String) {
+        _ = try workspace.makeDirectory("pack/docs")
+        let inner = try makeArchive("pack/docs/inner.zip")
+        try Data("notes\n".utf8).write(to: workspace.url("pack/docs/notes.txt"))
+        _ = try workspace.makeDirectory("outer")
+        let outer = workspace.path("outer/outer.zip")
+        create(outer, [workspace.path("pack/docs")], SevenZipBridge.CreateOptions(format: "zip"))
+        return (outer, inner)
+    }
+
+    /// The node at `path` in the archive `window` shows.
+    private func node(_ path: String, in window: ArchiveWindow) throws -> Node {
+        let folder = (path as NSString).deletingLastPathComponent
+        let parent = try XCTUnwrap(folder.isEmpty ? window.model.root : window.model.node(at: folder), folder)
+        return try XCTUnwrap(parent.children.first { $0.name == (path as NSString).lastPathComponent }, path)
+    }
+
+    /// The window the app opened for the archive `origin` leads to, once it has.
+    private func nested(_ origin: ArchiveWindowModel.Origin) throws -> ArchiveWindow {
+        XCTAssertTrue(eventually(timeout: 30) { self.app.windows.contains { $0.model.origin == origin } }, "no window for \(origin.inner)")
+        return try XCTUnwrap(app.windows.first { $0.model.origin == origin })
+    }
+
+    /// An archive inside an archive opens in a window of its own from a temporary copy: titled with its name, its
+    /// subtitle the archive on the disk and the folder inside, with no proxy icon. Opening it again brings that window
+    /// forward, and closing the window removes the copy.
+    func testAnArchiveInsideOpensInAWindowOfItsOwn() throws {
+        let (outer, inner) = try nestedArchive()
+        let target = try window(showing: outer)
+        let item = try node("docs/inner.zip", in: target)
+        target.openItem(item)
+        let window = try nested(ArchiveWindowModel.Origin(outer: outer, inner: ["docs/inner.zip"]))
+        XCTAssertEqual(names(window), names(in: inner))
+        XCTAssertTrue(eventually(timeout: 5) { window.window?.title == "inner.zip" && window.window?.subtitle == "outer.zip › docs" },
+                      "\(window.window?.title ?? "") \(window.window?.subtitle ?? "")")
+        XCTAssertNil(window.window?.representedURL, "a temporary copy got a proxy icon")
+        let copy = try XCTUnwrap(window.copy)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: (copy as NSString).appendingPathComponent("docs/inner.zip")))
+        let count = app.windows.count
+        target.openItem(item)
+        XCTAssertEqual(OperationCenter.running, 0, "the archive was extracted again")
+        XCTAssertEqual(app.windows.count, count, "the archive opened twice")
+        window.close()
+        XCTAssertTrue(eventually(timeout: 5) { !FileManager.default.fileExists(atPath: copy) }, "the copy stayed")
+    }
+
+    /// A file inside an archive that is no archive goes, from a temporary copy, to the app the system opens it with.
+    func testAFileInsideGoesToItsApp() throws {
+        let (outer, _) = try nestedArchive()
+        let target = try window(showing: outer)
+        let screen = UnseenScreen()
+        try withPrompter(screen) {
+            target.openItem(try node("docs/notes.txt", in: target))
+            XCTAssertTrue(eventually(timeout: 30) { !screen.reached.isEmpty }, "nothing was opened")
+        }
+        guard case .open(let url) = try XCTUnwrap(screen.reached.first) else { return XCTFail("\(screen.reached)") }
+        // The copy stays for the app until this one quits; the test removes its own
+        addTeardownBlock { try? FileManager.default.removeItem(at: url.deletingLastPathComponent().deletingLastPathComponent()) }
+        XCTAssertTrue(url.path.hasSuffix("/docs/notes.txt"), url.path)
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "notes\n")
+        XCTAssertFalse(app.windows.contains { $0.model.origin != nil }, "a text file opened in a window")
+    }
+
+    /// In the window of an archive inside another, Extract Here and Extract to Folder put the files beside the archive
+    /// on the disk, not in the temporary copy; closing the archive there removes the copy.
+    func testANestedWindowExtractsBesideTheOuterArchive() throws {
+        let (outer, _) = try nestedArchive()
+        let target = try window(showing: outer)
+        target.openItem(try node("docs/inner.zip", in: target))
+        let window = try nested(ArchiveWindowModel.Origin(outer: outer, inner: ["docs/inner.zip"]))
+        let copy = try XCTUnwrap(window.copy)
+        window.perform(.extractHere)
+        XCTAssertTrue(eventually(timeout: 30) { FileManager.default.fileExists(atPath: self.workspace.path("outer/a.txt")) },
+                      "nothing came out beside the archive on the disk")
+        window.perform(.extractToFolder)
+        XCTAssertTrue(eventually(timeout: 30) { FileManager.default.fileExists(atPath: self.workspace.path("outer/inner/a.txt")) },
+                      "no folder named after the archive beside the one on the disk")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: (copy as NSString).appendingPathComponent("docs/a.txt")))
+        window.perform(.closeArchive)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: copy), "the copy stayed once the archive was closed")
+        XCTAssertNil(window.model.origin)
+    }
+
+    /// A copy of an archive inside another that does not open leaves no window, and the copy goes.
+    func testANestedArchiveThatDoesNotOpenLeavesNothing() throws {
+        let copy = try workspace.makeDirectory("copy")
+        try Data("not an archive".utf8).write(to: workspace.url("copy/bad.zip"))
+        let origin = ArchiveWindowModel.Origin(outer: workspace.path("outer.zip"), inner: ["bad.zip"])
+        let count = app.windows.count
+        _ = printed { app.openNested(workspace.path("copy/bad.zip"), from: origin, copy: copy) }
+        XCTAssertEqual(app.windows.count, count, "a window stayed for an archive that did not open")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: copy), "the copy stayed")
+    }
+
+    /// A volume of a set inside an archive opens the whole set, from its first volume, whichever volume is opened.
+    func testAVolumeSetInsideOpensWhole() throws {
+        _ = try workspace.makeDirectory("pack/set")
+        let volumes = workspace.path("pack/set/x.7z")
+        create(volumes, workspace.sources, SevenZipBridge.CreateOptions(format: "7z", volumeSize: 300_000))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: volumes + ".002"), "7-Zip wrote one volume")
+        _ = try workspace.makeDirectory("outer")
+        let outer = workspace.path("outer/volumes.zip")
+        create(outer, [workspace.path("pack/set")], SevenZipBridge.CreateOptions(format: "zip"))
+        let target = try window(showing: outer)
+        target.openItem(try node("set/x.7z.002", in: target))
+        let window = try nested(ArchiveWindowModel.Origin(outer: outer, inner: ["set/x.7z.001"]))
+        XCTAssertEqual(names(window), names(in: volumes + ".001"))
     }
 
     // MARK: Volume sets

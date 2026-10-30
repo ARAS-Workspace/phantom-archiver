@@ -20,6 +20,7 @@ final class ArchiveWindowModel {
     private(set) var folderPath = ""
     private(set) var back: [String] = []
     private(set) var forward: [String] = []
+    private(set) var origin: Origin?
     @ObservationIgnored private let list: (String, inout String?) -> ArchiveInfo?
     @ObservationIgnored let size: (String) -> Int64?
 
@@ -38,8 +39,10 @@ final class ArchiveWindowModel {
     }
 
     /// @witness ArchiveWindowModelTests.testOpeningListsTheArchive
-    func open(_ path: String) {
+    /// @witness ArchiveWindowModelTests.testANestedArchiveSaysWhereItCameFrom
+    func open(_ path: String, from origin: Origin? = nil) {
         archivePath = path
+        self.origin = origin
         password = nil
         folderPath = ""
         back = []
@@ -63,6 +66,7 @@ final class ArchiveWindowModel {
     /// @witness ArchiveWindowModelTests.testClosingLetsGoOfTheArchive
     func close() {
         archivePath = nil
+        origin = nil
         info = nil
         password = nil
         root = Node(name: "", path: "", isDir: true)
@@ -158,9 +162,41 @@ final class ArchiveWindowModel {
 
     var title: String? { archivePath.map { ($0 as NSString).lastPathComponent } }
 
-    var subtitle: String? { archivePath.map { (($0 as NSString).deletingLastPathComponent as NSString).lastPathComponent } }
+    /// @witness ArchiveWindowModelTests.testANestedArchiveSaysWhereItCameFrom
+    var subtitle: String? {
+        if let origin { return origin.trail.joined(separator: " › ") }
+        return archivePath.map { (($0 as NSString).deletingLastPathComponent as NSString).lastPathComponent }
+    }
 
-    var location: String? { archivePath.map { AppInfo.abbreviate(($0 as NSString).deletingLastPathComponent) } }
+    /// @witness ArchiveWindowModelTests.testANestedArchiveSaysWhereItCameFrom
+    var location: String? {
+        if let origin { return ([AppInfo.abbreviate(origin.outer)] + origin.trail.dropFirst()).joined(separator: " › ") }
+        return archivePath.map { AppInfo.abbreviate(($0 as NSString).deletingLastPathComponent) }
+    }
+
+    // MARK: Nesting
+
+    struct Origin: Equatable {
+        let outer: String
+        let inner: [String]
+
+        var trail: [String] {
+            let through = inner.dropLast().flatMap { $0.split(separator: "/").map(String.init) }
+            let folders = inner.last.map { $0.split(separator: "/").dropLast().map(String.init) } ?? []
+            return [(outer as NSString).lastPathComponent] + through + folders
+        }
+    }
+
+    /// @witness ArchiveWindowModelTests.testANestedArchiveSaysWhereItCameFrom
+    func origin(of node: Node) -> Origin? {
+        archivePath.map { Origin(outer: origin?.outer ?? $0, inner: (origin?.inner ?? []) + [node.path]) }
+    }
+
+    /// @witness ArchiveWindowModelTests.testANestedArchiveSaysWhereItCameFrom
+    var extractionFolder: String? { (origin?.outer ?? archivePath).map { ($0 as NSString).deletingLastPathComponent } }
+
+    /// @witness ArchiveWindowModelTests.testANestedArchiveSaysWhereItCameFrom
+    var revealedPath: String? { origin?.outer ?? archivePath }
 
     /// @witness ArchiveWindowModelTests.testTheStatusLine
     /// @witness ArchiveWindowBrowsingTests.testTheStatusLineFollowsTheArchiveTheFilterAndTheSelection

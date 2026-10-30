@@ -121,6 +121,38 @@ final class ArchiveWindowModelTests: XCTestCase {
         XCTAssertEqual(model.pathNodes.map(\.path), ["", "sub", "sub/b.bin"], "a search's result lost its place")
     }
 
+    /// An archive opened out of another says where it came from: its subtitle and location name the archive on the disk
+    /// and the folders and archives inside down to it, it extracts beside that archive and Finder shows that one, and an
+    /// archive inside it adds to the way. Opening an archive of its own or closing forgets it.
+    func testANestedArchiveSaysWhereItCameFrom() throws {
+        let outer = opened(archive("outer.zip", "zip"))
+        XCTAssertNil(outer.origin)
+        let sub = try XCTUnwrap(outer.node(at: "sub"))
+        let file = try XCTUnwrap(sub.children.first { $0.name == "b.bin" })
+        let origin = try XCTUnwrap(outer.origin(of: file))
+        XCTAssertEqual(origin, ArchiveWindowModel.Origin(outer: workspace.path("outer.zip"), inner: ["sub/b.bin"]))
+        _ = try workspace.makeDirectory("copy")
+        let copy = archive("copy/inner.7z", "7z")
+        let inner = model()
+        inner.open(copy, from: origin)
+        XCTAssertTrue(inner.reload())
+        XCTAssertEqual(inner.subtitle, "outer.zip › sub")
+        XCTAssertEqual(inner.location, AppInfo.abbreviate(workspace.path("outer.zip")) + " › sub")
+        XCTAssertEqual(inner.extractionFolder, workspace.root.path)
+        XCTAssertEqual(inner.revealedPath, workspace.path("outer.zip"))
+        let deeper = try XCTUnwrap(inner.origin(of: try XCTUnwrap(inner.node(at: "sub")?.children.first { $0.name == "b.bin" })))
+        XCTAssertEqual(deeper, ArchiveWindowModel.Origin(outer: workspace.path("outer.zip"), inner: ["sub/b.bin", "sub/b.bin"]))
+        XCTAssertEqual(deeper.trail, ["outer.zip", "sub", "b.bin", "sub"])
+        XCTAssertEqual(outer.extractionFolder, workspace.root.path)
+        XCTAssertEqual(outer.revealedPath, workspace.path("outer.zip"))
+        XCTAssertEqual(outer.subtitle, (workspace.root.path as NSString).lastPathComponent)
+        inner.close()
+        XCTAssertNil(inner.origin)
+        inner.open(copy, from: origin)
+        inner.open(copy)
+        XCTAssertNil(inner.origin, "an archive of its own kept the way")
+    }
+
     /// An archive that does not open leaves the window empty when nothing was open, and as it was otherwise.
     func testAnArchiveThatDoesNotOpen() {
         let model = model()

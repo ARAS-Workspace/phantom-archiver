@@ -37,4 +37,15 @@ final class VolumeSetsTests: XCTestCase {
         let chosen = ["notes.txt", "X.PART2.RAR", "a.b.r00", "other.zip"].map(workspace.path)
         XCTAssertEqual(VolumeSets.firstVolumes(chosen), ["notes.txt", "X.PART1.RAR", "a.b.rar", "other.zip"].map(workspace.path))
     }
+
+    /// The volumes of one set among the names in a folder, in their order, whatever the case: an archive inside another
+    /// is opened with its whole set. A name that is no volume, or a set's only volume, is alone.
+    func testTheVolumesOfASetAmongNames() {
+        let names = ["x.7z.002", "X.7Z.001", "a.txt", "y.7z.001", "b.part2.rar", "b.part1.rar", "o.r00", "o.rar", "inner.zip"]
+        XCTAssertEqual(VolumeSets.members(of: "x.7z.002", in: names), ["X.7Z.001", "x.7z.002"])
+        XCTAssertEqual(VolumeSets.members(of: "b.part2.rar", in: names), ["b.part1.rar", "b.part2.rar"])
+        XCTAssertEqual(VolumeSets.members(of: "o.r00", in: names), ["o.rar", "o.r00"])
+        XCTAssertEqual(VolumeSets.members(of: "inner.zip", in: names), ["inner.zip"])
+        XCTAssertEqual(VolumeSets.members(of: "a.txt", in: names), ["a.txt"])
+    }
 }
