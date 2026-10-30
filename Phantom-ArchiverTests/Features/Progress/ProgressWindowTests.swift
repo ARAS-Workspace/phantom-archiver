@@ -1,15 +1,16 @@
-import SwiftUI
+import AppKit
 import UniformTypeIdentifiers
 import XCTest
 @testable import PhantomArchiver
 
 /// The window an operation shows while it runs: never for one that finishes at once (a window ordered in and out
 /// within a few milliseconds left the next result alert returning without the user), a window titled with the app's
-/// name, or a sheet on the archive window, until the operation ends; Esc stops the operation once; the icon is the
-/// archive's own or its type's; and an operation lets go of its window and what it showed once it ends.
+/// name, or a sheet on the archive window, until the operation ends; Esc stops the operation once; Details opens the
+/// log of the items done and the window grows to show it; the icon is the archive's own or its type's; and an
+/// operation lets go of its window and what it showed once it ends.
 @MainActor
 final class ProgressWindowTests: XCTestCase {
-    private typealias Window = Hosted<OperationProgress, OperationProgressView>
+    private typealias Window = HostedAppKit<OperationProgress>
 
     private func progress() -> OperationProgress { OperationProgress(action: "progress_testing", archive: "/tmp/a.zip") }
 
@@ -101,8 +102,8 @@ final class ProgressWindowTests: XCTestCase {
         for app in [LocalizationManager.Language.en, .tr] {
             loc.current = app
             let progress = PreviewFixtures.cancelling()
-            let view = OperationProgressView(model: progress, icon: NSImage(), showsDetails: true).environment(turkish)
-            drawn.append(try Hosting.image(view))
+            let view = OperationProgressController(model: progress, icon: NSImage(), showsDetails: true, localization: turkish).view
+            drawn.append(try Hosting.image(of: view))
         }
         assertSameImage(drawn[0], drawn[1], "the view read the app's language")
     }
@@ -110,21 +111,75 @@ final class ProgressWindowTests: XCTestCase {
     /// The items done start at the top of their box while they fit in it, and once they do not, the last is in sight
     /// at its bottom: a single item sat at the bottom of an empty box.
     func testTheLogStartsAtTheTopAndKeepsTheLastInSight() throws {
-        let one = try drawnInAWindow(ItemLog(items: ["a.txt"]))
+        let one = try drawnInAWindow(["a.txt"])
         XCTAssertTrue(inked(one, rows: 6...22), "a single item is not at the top")
         XCTAssertFalse(inked(one, rows: 88...104), "a single item is at the bottom")
         let last = String(repeating: "W", count: 40)
-        let many = try drawnInAWindow(ItemLog(items: Array(repeating: "x", count: 30) + [last]))
+        let many = try drawnInAWindow(Array(repeating: "x", count: 30) + [last])
         XCTAssertTrue(inked(many, rows: 88...104, from: 0.5), "the last item is not in sight at the bottom")
     }
 
-    /// The log 400 points wide in a window no one sees: drawn without one, a scroll view ignores its anchors.
-    private func drawnInAWindow(_ log: ItemLog) throws -> NSBitmapImageRep {
-        let window = Hosting.unseenWindow(NSHostingController(rootView: log.frame(width: 400)))
+    /// A log of `items`, 400 points wide, in a window no one sees, where its text view lays out and scrolls.
+    private func drawnInAWindow(_ items: [String]) throws -> NSBitmapImageRep {
+        let content = NSViewController()
+        content.view = NSView(frame: CGRect(x: 0, y: 0, width: 400, height: 110))
+        let log = ItemLogView()
+        log.frame = content.view.bounds
+        content.view.addSubview(log)
+        let window = Hosting.unseenWindow(content)
         defer { window.close() }
-        let content = try XCTUnwrap(window.contentView)
+        log.show(items)
         Hosting.spin(0.2)
-        return try Hosting.image(of: content, size: CGSize(width: 400, height: 110))
+        return try Hosting.image(of: log, size: CGSize(width: 400, height: 110))
+    }
+
+    /// Details opens the log of the items done, and the window grows to show it; pressed again, it closes the log.
+    func testDetailsShowsTheLog() throws {
+        let progress = progress()
+        progress.reached(item: "rapor.pdf")
+        let window = ProgressWindow.make(progress)
+        window.present(.window)
+        defer { window.dismiss() }
+        let shown = try XCTUnwrap(window.window)
+        let log = try XCTUnwrap(views(ItemLogView.self, in: shown.contentView).first)
+        XCTAssertTrue(log.isHidden, "the log is open from the start")
+        let height = shown.contentLayoutRect.height
+        XCTAssertTrue(Hosting.press(loc.t("progress_details"), in: shown))
+        XCTAssertFalse(log.isHidden)
+        XCTAssertGreaterThan(shown.contentLayoutRect.height, height + 100, "the window did not grow")
+        XCTAssertEqual((log.documentView as? NSTextView)?.string, "rapor.pdf")
+        XCTAssertTrue(Hosting.press(loc.t("progress_details"), in: shown))
+        XCTAssertTrue(log.isHidden)
+        XCTAssertEqual(shown.contentLayoutRect.height, height, "the window kept the log's room")
+    }
+
+    /// The window shows the operation as it goes, its step, item, bar and size, and keeps its height when the first size
+    /// line comes; the log takes the items as they come, one a line; the stop button is named for the tip and VoiceOver.
+    func testTheWindowShowsTheOperationAsItGoes() throws {
+        let progress = progress()
+        let window = ProgressWindow.make(progress)
+        window.present(.window)
+        defer { window.dismiss() }
+        let shown = try XCTUnwrap(window.window)
+        let height = shown.contentLayoutRect.height
+        progress.reached(done: 1_000, of: 4_000)
+        progress.reached(item: "a.txt")
+        Hosting.spin(0.1)
+        progress.reached(item: "b.txt")
+        Hosting.spin(0.1)
+        XCTAssertEqual(shown.contentLayoutRect.height, height, "the window jumped as the operation went")
+        let texts = Hosting.texts(in: shown)
+        for text in [progress.title(loc), progress.status(loc), progress.detail(loc)] { XCTAssertTrue(texts.contains(text), text) }
+        XCTAssertEqual(views(NSProgressIndicator.self, in: shown.contentView).first?.doubleValue, 0.25)
+        let stop = try XCTUnwrap(Hosting.control(loc.t("progress_stop"), in: shown) as? NSButton, "VoiceOver reads no stop button")
+        XCTAssertEqual(stop.toolTip, loc.t("progress_stop"))
+        let log = try XCTUnwrap(views(ItemLogView.self, in: shown.contentView).first)
+        XCTAssertEqual((log.documentView as? NSTextView)?.string, "a.txt\nb.txt")
+    }
+
+    private func views<T: NSView>(_ type: T.Type, in root: NSView?) -> [T] {
+        guard let root else { return [] }
+        return root.subviews.flatMap { child in [child].compactMap { $0 as? T } + views(type, in: child) }
     }
 
     /// Whether anything is drawn in the rows (points from the top) from `from` of the width on, away from the border.

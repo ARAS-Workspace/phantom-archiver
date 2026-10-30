@@ -1,5 +1,4 @@
 import AppKit
-import SwiftUI
 import UniformTypeIdentifiers
 
 /// @witness ProgressWindowTests
@@ -7,10 +6,10 @@ import UniformTypeIdentifiers
 enum ProgressWindow {
     static let showDelay: TimeInterval = 0.3
 
-    static func make(_ progress: OperationProgress) -> Hosted<OperationProgress, OperationProgressView> {
+    static func make(_ progress: OperationProgress) -> HostedAppKit<OperationProgress> {
         let icon = icon(for: progress.archive)
-        return Hosted(model: progress, spec: WindowSpec(chrome: .appKit(title: { _ in AppInfo.name }), style: [.titled])) {
-            OperationProgressView(model: $0, icon: icon)
+        return HostedAppKit(model: progress, spec: WindowSpec(chrome: .appKit(title: { _ in AppInfo.name }), style: [.titled])) {
+            OperationProgressController(model: $0, icon: icon, localization: $1)
         }
     }
 

@@ -74,7 +74,7 @@ final class LargeFileTests: XCTestCase {
         while !finished, Date().timeIntervalSince(started) < 900 {
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
             guard !finished, let window = NSApp.windows.lazy
-                .compactMap({ $0.windowController as? Hosted<OperationProgress, OperationProgressView> })
+                .compactMap({ $0.windowController as? HostedAppKit<OperationProgress> })
                 .first(where: { $0.window?.isVisible == true }) else { continue }
             let appearedAt = appeared ?? Date()
             appeared = appearedAt
