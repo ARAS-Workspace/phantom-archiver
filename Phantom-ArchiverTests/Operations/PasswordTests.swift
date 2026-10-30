@@ -438,9 +438,9 @@ extension PasswordTests {
             let made = try XCTUnwrap(rar).run(switches + workspace.sources, in: directory)
             XCTAssertEqual(made.status, 0, made.output)
         } else {
-            var options = SevenZipBridge.UpdateOptions(format: "7z", password: password.decomposedStringWithCanonicalMapping)
+            var options = SevenZipBridge.CreateOptions(format: "7z", password: password.decomposedStringWithCanonicalMapping)
             options.encryptHeaders = lock.namesToo
-            update(archive, workspace.sources, options)
+            create(archive, workspace.sources, options)
         }
         return archive
     }

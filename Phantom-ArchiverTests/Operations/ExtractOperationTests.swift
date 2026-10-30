@@ -19,9 +19,9 @@ final class ExtractOperationTests: XCTestCase {
     }
 
     private func makeArchive(_ name: String, password: String? = nil, encryptHeaders: Bool = false) throws -> ArchiveInfo {
-        var options = SevenZipBridge.UpdateOptions(format: "7z", password: password)
+        var options = SevenZipBridge.CreateOptions(format: "7z", password: password)
         options.encryptHeaders = encryptHeaders
-        update(workspace.path(name), workspace.sources, options)
+        create(workspace.path(name), workspace.sources, options)
         guard case .ok(let info) = ArchiveReader.list(workspace.path(name), password: password) else {
             throw XCTSkip("\(name) did not list")
         }
@@ -66,10 +66,10 @@ final class ExtractOperationTests: XCTestCase {
     func testTheAppStaysBusyWhileTheQuarantineIsCarriedOver() throws {
         let many = try workspace.makeDirectory("many")
         for index in 0..<4000 { try Data("\(index)".utf8).write(to: URL(fileURLWithPath: "\(many)/\(index).txt")) }
-        var options = SevenZipBridge.UpdateOptions(format: "7z")
+        var options = SevenZipBridge.CreateOptions(format: "7z")
         options.level = 0
         let archive = workspace.path("many.7z")
-        update(archive, [many], options)
+        create(archive, [many], options)
         let quarantine = Data("0083;66f1a2b3;Safari;".utf8)
         _ = quarantine.withUnsafeBytes { setxattr(archive, "com.apple.quarantine", $0.baseAddress, quarantine.count, 0, 0) }
         guard case .ok(let info) = ArchiveReader.list(archive, password: nil) else { return XCTFail("not listed") }

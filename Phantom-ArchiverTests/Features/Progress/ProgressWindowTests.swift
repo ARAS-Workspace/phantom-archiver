@@ -145,7 +145,7 @@ final class ProgressWindowTests: XCTestCase {
     func testTheIconIsTheArchivesOwnOrItsTypes() throws {
         let workspace = try Workspace()
         let archive = workspace.path("own.7z")
-        update(archive, workspace.sources, SevenZipBridge.UpdateOptions(format: "7z"))
+        create(archive, workspace.sources, SevenZipBridge.CreateOptions(format: "7z"))
         let red = NSImage(size: NSSize(width: 64, height: 64), flipped: false) { rect in
             NSColor.red.setFill()
             rect.fill()
@@ -178,7 +178,7 @@ final class ProgressWindowTests: XCTestCase {
         defer { clearDebugAnswers() }
         let workspace = try Workspace()
         let archive = workspace.path("kept.zip")
-        update(archive, workspace.sources, SevenZipBridge.UpdateOptions(format: "zip"))
+        create(archive, workspace.sources, SevenZipBridge.CreateOptions(format: "zip"))
         guard case .ok(let info) = ArchiveReader.list(archive, password: nil) else { return XCTFail("\(archive) does not list") }
         weak var window: Window?
         weak var progress: OperationProgress?

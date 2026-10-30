@@ -37,7 +37,7 @@ final class LiteralNameTests: XCTestCase {
     /// anyway.
     private func sevenZip(_ format: String, _ items: [String]) throws -> ArchiveInfo {
         let path = workspace.path("names.\(format)")
-        update(path, items.map { workspace.path("names/\($0)") }, SevenZipBridge.UpdateOptions(format: format))
+        create(path, items.map { workspace.path("names/\($0)") }, SevenZipBridge.CreateOptions(format: format))
         XCTAssertEqual(entries(path), items.sorted(), "7-Zip wrote the archive as asked")
         return try listed(path)
     }

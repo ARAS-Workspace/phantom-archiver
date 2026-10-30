@@ -15,9 +15,9 @@ final class ArchiveWindowInspectorTests: XCTestCase {
         workspace = nil
     }
 
-    private func opened(_ name: String, _ options: SevenZipBridge.UpdateOptions) -> ArchiveWindowModel {
+    private func opened(_ name: String, _ options: SevenZipBridge.CreateOptions) -> ArchiveWindowModel {
         let path = workspace.path(name)
-        update(path, workspace.sources, options)
+        create(path, workspace.sources, options)
         let model = ArchiveWindowModel { path, _ in
             guard case .ok(let info) = ArchiveReader.list(path, password: nil) else { return nil }
             return info
@@ -38,7 +38,7 @@ final class ArchiveWindowInspectorTests: XCTestCase {
     }
 
     func testTheArchivesFacts() throws {
-        let model = opened("kept.zip", SevenZipBridge.UpdateOptions(format: "zip"))
+        let model = opened("kept.zip", SevenZipBridge.CreateOptions(format: "zip"))
         let info = try XCTUnwrap(model.info)
         let onDisk = try XCTUnwrap(FileManager.default.attributesOfItem(atPath: workspace.path("kept.zip"))[.size] as? Int64)
         let row = ArchiveWindowModel.InspectorRow.init
@@ -56,7 +56,7 @@ final class ArchiveWindowInspectorTests: XCTestCase {
 
     /// The facts follow the language asked for, the percentage as the language writes one: "(%68)" in Turkish.
     func testTheFactsFollowTheLanguage() throws {
-        let model = opened("kept.zip", SevenZipBridge.UpdateOptions(format: "zip"))
+        let model = opened("kept.zip", SevenZipBridge.CreateOptions(format: "zip"))
         let turkish = LocalizationManager.preview(.tr)
         let info = try XCTUnwrap(model.info)
         let rows = model.archiveRows(turkish)
@@ -71,7 +71,7 @@ final class ArchiveWindowInspectorTests: XCTestCase {
         let text = workspace.path("repeat.txt")
         try Data(repeating: UInt8(ascii: "a"), count: 10_000).write(to: URL(fileURLWithPath: text))
         let path = workspace.path("small.zip")
-        update(path, [text], SevenZipBridge.UpdateOptions(format: "zip"))
+        create(path, [text], SevenZipBridge.CreateOptions(format: "zip"))
         let model = ArchiveWindowModel { path, _ in
             guard case .ok(let info) = ArchiveReader.list(path, password: nil) else { return nil }
             return info
@@ -91,7 +91,7 @@ final class ArchiveWindowInspectorTests: XCTestCase {
     /// The size on the disk is read through what the model is given, as the previews give one with no file.
     func testTheDisksSizeIsReadAsTheModelIsGiven() throws {
         let path = workspace.path("kept.zip")
-        update(path, workspace.sources, SevenZipBridge.UpdateOptions(format: "zip"))
+        create(path, workspace.sources, SevenZipBridge.CreateOptions(format: "zip"))
         var asked: [String] = []
         let model = ArchiveWindowModel(list: { path, _ in
             guard case .ok(let info) = ArchiveReader.list(path, password: nil) else { return nil }
@@ -104,7 +104,7 @@ final class ArchiveWindowInspectorTests: XCTestCase {
     }
 
     func testAnEncryptedArchiveSaysSo() {
-        var options = SevenZipBridge.UpdateOptions(format: "7z", password: "secret")
+        var options = SevenZipBridge.CreateOptions(format: "7z", password: "secret")
         options.encryptHeaders = false
         let model = opened("locked.7z", options)
         XCTAssertEqual(model.archiveRows(loc).last?.value, loc.t("yes"))
@@ -113,7 +113,7 @@ final class ArchiveWindowInspectorTests: XCTestCase {
     /// One file: its name, size, packed size, date and CRC; one folder: its name, the size of what it holds, no date or
     /// CRC of its own.
     func testOneEntrysFacts() throws {
-        let model = opened("kept.zip", SevenZipBridge.UpdateOptions(format: "zip"))
+        let model = opened("kept.zip", SevenZipBridge.CreateOptions(format: "zip"))
         let file = try XCTUnwrap(model.root.children.first { $0.name == "a.txt" })
         let entry = try XCTUnwrap(file.entry)
         model.selection = [file]
@@ -136,7 +136,7 @@ final class ArchiveWindowInspectorTests: XCTestCase {
 
     /// Several entries: their number, and the size of what they hold, a file inside a selected folder counted once.
     func testSeveralEntriesFacts() throws {
-        let model = opened("kept.zip", SevenZipBridge.UpdateOptions(format: "zip"))
+        let model = opened("kept.zip", SevenZipBridge.CreateOptions(format: "zip"))
         let sub = try XCTUnwrap(model.root.children.first { $0.name == "sub" })
         model.selection = [sub] + sub.children
         let facts = try XCTUnwrap(model.selectionFacts(loc))

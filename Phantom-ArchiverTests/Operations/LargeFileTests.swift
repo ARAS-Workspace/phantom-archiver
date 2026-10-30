@@ -220,7 +220,7 @@ final class LargeFileTests: XCTestCase {
     /// before it appears, so the names are read where the window gets them; a window that does come up names a file.
     func testExtractingNamesEachFileAndGivesItBack() throws {
         var archives = [workspace.path("stored.7z")]
-        update(archives[0], files, SevenZipBridge.UpdateOptions(format: "7z", level: 0))
+        create(archives[0], files, SevenZipBridge.CreateOptions(format: "7z", level: 0))
         if let rar {
             archives.append(workspace.path("stored.rar"))
             let made = try rar.run(RarRunner.addArguments + ["-m0", "-ma5", "--", archives[1]] + files, in: workspace.root.path)

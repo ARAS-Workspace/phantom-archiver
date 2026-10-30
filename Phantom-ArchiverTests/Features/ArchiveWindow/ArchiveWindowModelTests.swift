@@ -28,7 +28,7 @@ final class ArchiveWindowModelTests: XCTestCase {
 
     private func archive(_ name: String, _ format: String, solid: Int32 = -1) -> String {
         let path = workspace.path(name)
-        update(path, workspace.sources, SevenZipBridge.UpdateOptions(format: format, solid: solid))
+        create(path, workspace.sources, SevenZipBridge.CreateOptions(format: format, solid: solid))
         return path
     }
 

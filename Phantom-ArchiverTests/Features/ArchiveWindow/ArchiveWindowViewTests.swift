@@ -37,7 +37,7 @@ final class ArchiveWindowViewTests: XCTestCase {
         archive.show()
         if !empty {
             let path = workspace.path("pack.zip")
-            update(path, workspace.sources, SevenZipBridge.UpdateOptions(format: "zip"))
+            create(path, workspace.sources, SevenZipBridge.CreateOptions(format: "zip"))
             archive.open(path)
             XCTAssertNotNil(archive.model.info)
         }
@@ -69,7 +69,7 @@ final class ArchiveWindowViewTests: XCTestCase {
         XCTAssertFalse(archive.showsInspector, "the info panel came up open")
 
         let path = workspace.path("pack.zip")
-        update(path, workspace.sources, SevenZipBridge.UpdateOptions(format: "zip"))
+        create(path, workspace.sources, SevenZipBridge.CreateOptions(format: "zip"))
         archive.open(path)
         XCTAssertTrue(Hosting.eventually { window.title == "pack.zip" }, window.title)
         XCTAssertTrue(Hosting.eventually { window.subtitle == self.workspace.root.lastPathComponent }, window.subtitle)
@@ -215,7 +215,7 @@ final class ArchiveWindowViewTests: XCTestCase {
             let archive = ArchiveWindow.make(localization: manager)
             archive.show()
             let path = workspace.path("pack.zip")
-            update(path, workspace.sources, SevenZipBridge.UpdateOptions(format: "zip"))
+            create(path, workspace.sources, SevenZipBridge.CreateOptions(format: "zip"))
             archive.open(path)
             XCTAssertNotNil(archive.model.info)
             closedArchive = archive

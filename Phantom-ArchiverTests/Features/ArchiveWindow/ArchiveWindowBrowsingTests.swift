@@ -65,7 +65,7 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         }
         let archive = workspace.path("browse.zip")
         let items = ["a-folder", "b-folder", "Big.bin", "small.txt", "file2.txt", "file10.txt"].map { workspace.path("tree/\($0)") }
-        update(archive, items, SevenZipBridge.UpdateOptions(format: "zip"))
+        create(archive, items, SevenZipBridge.CreateOptions(format: "zip"))
         return archive
     }
 
@@ -167,7 +167,7 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         try write(Data(count: 64), "ties/tie-a.txt", year: 2023)
         try write(Data(count: 64), "ties/tie-b.txt", year: 2021)
         let archive = workspace.path("ties.zip")
-        update(archive, ["tie-a.txt", "tie-b.txt"].map { workspace.path("ties/\($0)") }, SevenZipBridge.UpdateOptions(format: "zip"))
+        create(archive, ["tie-a.txt", "tie-b.txt"].map { workspace.path("ties/\($0)") }, SevenZipBridge.CreateOptions(format: "zip"))
         let controller = try opened(archive)
         defer { controller.close() }
         sort(controller, by: "date")
@@ -225,7 +225,7 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         let names = ["\u{130}stanbul.txt", "\u{131}l\u{131}k.txt", "IRMAK.txt", "istanbul2.txt"]
         for name in names { try workspace.writeComposed(Data("t".utf8), to: name) }
         let archive = workspace.path("turkish.7z")
-        update(archive, names.map { workspace.path($0) }, SevenZipBridge.UpdateOptions(format: "7z"))
+        create(archive, names.map { workspace.path($0) }, SevenZipBridge.CreateOptions(format: "7z"))
         let controller = try opened(archive)
         defer { controller.close() }
         func found(_ text: String) -> Set<String> {
@@ -269,7 +269,7 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         try write(noise(1000), "once/d/f.bin", year: 2020)
         try write(noise(500), "once/d-notes.txt", year: 2020)
         let archive = workspace.path("once.zip")
-        update(archive, ["d", "d-notes.txt"].map { workspace.path("once/\($0)") }, SevenZipBridge.UpdateOptions(format: "zip"))
+        create(archive, ["d", "d-notes.txt"].map { workspace.path("once/\($0)") }, SevenZipBridge.CreateOptions(format: "zip"))
         let controller = try opened(archive)
         defer { controller.close() }
         try select(["d", "d/f.bin"], in: controller)
@@ -286,9 +286,9 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         try write(Data(count: 3000), "flags/zeros.txt", year: 2020)
         let source = [workspace.path("flags/data.bin"), workspace.path("flags/zeros.txt")]
         let headers = workspace.path("headers.7z"), files = workspace.path("files.zip"), volumes = workspace.path("volumes.7z")
-        update(headers, source, SevenZipBridge.UpdateOptions(format: "7z", password: "pw", encryptHeaders: true))
-        update(files, source, SevenZipBridge.UpdateOptions(format: "zip", password: "pw"))
-        update(volumes, source, SevenZipBridge.UpdateOptions(format: "7z", volumeSize: 1024))
+        create(headers, source, SevenZipBridge.CreateOptions(format: "7z", password: "pw", encryptHeaders: true))
+        create(files, source, SevenZipBridge.CreateOptions(format: "zip", password: "pw"))
+        create(volumes, source, SevenZipBridge.CreateOptions(format: "7z", volumeSize: 1024))
         let parts = try FileManager.default.contentsOfDirectory(atPath: workspace.root.path).filter { $0.hasPrefix("volumes.7z.") }
         XCTAssertGreaterThan(parts.count, 1)
         for language in [LocalizationManager.Language.en, .tr] {

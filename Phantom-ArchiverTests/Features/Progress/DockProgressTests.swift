@@ -132,7 +132,7 @@ final class DockProgressTests: XCTestCase {
         DockProgress.tile = recorder
         let workspace = try Workspace()
         let archive = workspace.path("docked.zip")
-        update(archive, workspace.sources, SevenZipBridge.UpdateOptions(format: "zip"))
+        create(archive, workspace.sources, SevenZipBridge.CreateOptions(format: "zip"))
         guard case .ok(let info) = ArchiveReader.list(archive, password: nil) else { return XCTFail("\(archive) does not list") }
         var tested = false
         _ = printed {

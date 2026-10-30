@@ -41,7 +41,7 @@ final class LanguageSwitchTests: XCTestCase {
         defer { archiveWindow.close() }
         let workspace = try Workspace()
         let archive = workspace.path("pack.zip")
-        update(archive, workspace.sources, SevenZipBridge.UpdateOptions(format: "zip"))
+        create(archive, workspace.sources, SevenZipBridge.CreateOptions(format: "zip"))
         let opened = ArchiveWindow.make()
         opened.show()
         defer { opened.close() }

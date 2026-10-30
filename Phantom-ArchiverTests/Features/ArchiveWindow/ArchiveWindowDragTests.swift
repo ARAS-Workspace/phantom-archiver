@@ -59,10 +59,10 @@ final class ArchiveWindowDragTests: XCTestCase {
     /// A ZIP of a.txt (100 B) and dir/ holding b.txt (200 B) and c.txt (300 B), open in a window no one sees.
     private func opened(password: String? = nil) throws -> ArchiveWindow {
         let archive = workspace.path(password == nil ? "drag.zip" : "locked.zip")
-        var options = SevenZipBridge.UpdateOptions(format: "zip")
+        var options = SevenZipBridge.CreateOptions(format: "zip")
         options.password = password
         options.zipAES256 = password != nil
-        update(archive, [workspace.path("src/a.txt"), workspace.path("src/dir")], options)
+        create(archive, [workspace.path("src/a.txt"), workspace.path("src/dir")], options)
         let controller = ArchiveWindow.make()
         controller.open(archive)
         XCTAssertNotNil(controller.model.info)

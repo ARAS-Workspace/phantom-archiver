@@ -59,7 +59,7 @@ final class ArchiveWindowTests: XCTestCase {
             let made = try rar.run(RarRunner.addArguments + ["-ma5", "--", archive] + items, in: workspace.root.path)
             XCTAssertEqual(made.status, 0, made.output)
         } else {
-            update(archive, items, SevenZipBridge.UpdateOptions(format: (relative as NSString).pathExtension))
+            create(archive, items, SevenZipBridge.CreateOptions(format: (relative as NSString).pathExtension))
         }
         return archive
     }
@@ -182,9 +182,9 @@ final class ArchiveWindowTests: XCTestCase {
     func testAFailedOpenKeepsTheEmptyWindowTheUserHad() throws {
         let broken = workspace.path("broken.rar")
         try Data(repeating: 0x41, count: 4096).write(to: URL(fileURLWithPath: broken))
-        var locked = SevenZipBridge.UpdateOptions(format: "7z", password: "pw")
+        var locked = SevenZipBridge.CreateOptions(format: "7z", password: "pw")
         locked.encryptHeaders = true
-        update(workspace.path("locked.7z"), workspace.sources, locked)
+        create(workspace.path("locked.7z"), workspace.sources, locked)
         let shown = ArchiveWindow.make()
         app.windows.append(shown)
         shown.show()

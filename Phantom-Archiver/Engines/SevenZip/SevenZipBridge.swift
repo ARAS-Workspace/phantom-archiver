@@ -121,7 +121,7 @@ enum SevenZipBridge {
         }
     }
 
-    struct UpdateOptions {
+    struct CreateOptions {
         var format: String
         var level: Int32 = -1
         var solid: Int32 = -1
@@ -134,7 +134,7 @@ enum SevenZipBridge {
     enum Operation {
         case extract(archive: String, destination: String, items: [String]?, overwrite: Overwrite, password: String?)
         case test(archive: String, password: String?)
-        case update(archive: String, sources: [String], options: UpdateOptions)
+        case create(archive: String, sources: [String], options: CreateOptions)
     }
 
     static var version: String { String(cString: sevenzip_get_version()) }
@@ -187,7 +187,7 @@ enum SevenZipBridge {
                 }
             case let .test(archive, password):
                 return sevenzip_test(archive, password, &callbacks)
-            case let .update(archive, sources, options):
+            case let .create(archive, sources, options):
                 return withCStrings(sources) { paths, count in
                     withOptionalCString(options.password) { password in
                         options.format.withCString { format in

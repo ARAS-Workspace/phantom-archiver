@@ -110,7 +110,7 @@ final class CompressOperationTests: XCTestCase {
         try workspace.makeComposedDirectory("\(turkish)/iç")
         let folder = workspace.path(turkish)
         let archive = "\(folder)/iç/in.zip"
-        update(archive, [workspace.path("src/a.txt")], SevenZipBridge.UpdateOptions(format: "zip"))
+        create(archive, [workspace.path("src/a.txt")], SevenZipBridge.CreateOptions(format: "zip"))
         let dropped = folder.decomposedStringWithCanonicalMapping
         XCTAssertEqual(Ops.folder(holding: archive, among: [workspace.path("src/a.txt"), dropped]), dropped)
         XCTAssertNil(Ops.folder(holding: archive, among: [workspace.path("src")]), "a folder beside it was taken")

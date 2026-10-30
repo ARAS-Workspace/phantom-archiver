@@ -110,11 +110,11 @@ final class ArchiveWindowCommandTests: XCTestCase {
 
     func testEachStateEnablesTheCommandsItAllows() throws {
         let zip = workspace.path("pack.zip")
-        update(zip, workspace.sources, SevenZipBridge.UpdateOptions(format: "zip"))
+        create(zip, workspace.sources, SevenZipBridge.CreateOptions(format: "zip"))
         let tar = workspace.path("pack.tar")
-        update(tar, workspace.sources, SevenZipBridge.UpdateOptions(format: "tar"))
+        create(tar, workspace.sources, SevenZipBridge.CreateOptions(format: "tar"))
         let tgz = workspace.path("pack.tgz")
-        update(tgz, [tar], SevenZipBridge.UpdateOptions(format: "gzip"))
+        create(tgz, [tar], SevenZipBridge.CreateOptions(format: "gzip"))
 
         let empty = ArchiveWindow.make()
         defer { empty.close() }
@@ -135,7 +135,7 @@ final class ArchiveWindowCommandTests: XCTestCase {
     /// A ZIP of the sources in a folder of its own, so that what is extracted next to it stays apart.
     private func makeArchive(in folder: String) throws -> String {
         let archive = (try workspace.makeDirectory(folder) as NSString).appendingPathComponent("pack.zip")
-        update(archive, workspace.sources, SevenZipBridge.UpdateOptions(format: "zip"))
+        create(archive, workspace.sources, SevenZipBridge.CreateOptions(format: "zip"))
         return archive
     }
 
@@ -178,7 +178,7 @@ final class ArchiveWindowCommandTests: XCTestCase {
         XCTAssertFalse(controller.list.outline.isItemExpanded(try node("sub", in: controller)))
         try Data("new\n".utf8).write(to: workspace.url("new.txt"))
         let replacement = workspace.path("replacement.zip")
-        update(replacement, workspace.sources + [workspace.path("new.txt")], SevenZipBridge.UpdateOptions(format: "zip"))
+        create(replacement, workspace.sources + [workspace.path("new.txt")], SevenZipBridge.CreateOptions(format: "zip"))
         _ = try FileManager.default.replaceItemAt(URL(fileURLWithPath: archive), withItemAt: URL(fileURLWithPath: replacement))
         controller.host?.performCommand(try menuItem(.refresh))
         XCTAssertEqual(controller.model.info?.entries.contains { $0.name == "new.txt" }, true)

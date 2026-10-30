@@ -87,7 +87,7 @@ final class UnseenWindowsTests: XCTestCase {
     func testTheArchivesATestOpensStayOutOfOpenRecent() throws {
         let workspace = try Workspace()
         let archive = workspace.path("recent.zip")
-        update(archive, workspace.sources, SevenZipBridge.UpdateOptions(format: "zip"))
+        create(archive, workspace.sources, SevenZipBridge.CreateOptions(format: "zip"))
         let controller = ArchiveWindow.make()
         controller.open(archive)
         XCTAssertNotNil(controller.model.info)

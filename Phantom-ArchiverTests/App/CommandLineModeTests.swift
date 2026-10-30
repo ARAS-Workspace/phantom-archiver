@@ -17,7 +17,7 @@ final class CommandLineModeTests: XCTestCase {
 
     private func makeZip(level: Int32 = -1) -> String {
         let archive = workspace.path("sample.zip")
-        update(archive, workspace.sources, SevenZipBridge.UpdateOptions(format: "zip", level: level))
+        create(archive, workspace.sources, SevenZipBridge.CreateOptions(format: "zip", level: level))
         return archive
     }
 

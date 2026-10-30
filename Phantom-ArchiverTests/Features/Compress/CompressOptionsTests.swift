@@ -1,7 +1,7 @@
 import XCTest
 @testable import PhantomArchiver
 
-/// What the Create Archive dialog's choices become: 7-Zip update options or rar switches.
+/// What the Create Archive dialog's choices become: 7-Zip create options or rar switches.
 final class CompressOptionsTests: XCTestCase {
     private func options(_ format: ArchiveFormat, _ configure: (inout CompressOptions) -> Void = { _ in }) -> CompressOptions {
         var options = CompressOptions(archivePath: "/tmp/out." + format.ext)
@@ -13,11 +13,11 @@ final class CompressOptionsTests: XCTestCase {
     private struct Update {
         let archive: String
         let sources: [String]
-        let options: SevenZipBridge.UpdateOptions
+        let options: SevenZipBridge.CreateOptions
     }
 
     private func sevenZip(_ step: CompressOptions.Step, file: StaticString = #filePath, line: UInt = #line) -> Update? {
-        guard case let .sevenZip(.update(archive, sources, options)) = step.work else {
+        guard case let .sevenZip(.create(archive, sources, options)) = step.work else {
             XCTFail("expected a 7-Zip update", file: file, line: line)
             return nil
         }
@@ -47,15 +47,15 @@ final class CompressOptionsTests: XCTestCase {
             $0.deleteAfter = true
         }.buildSteps(items: ["/src/a", "/src/b"])
         XCTAssertEqual(steps.count, 1)
-        let update = try XCTUnwrap(sevenZip(steps[0]))
-        XCTAssertEqual(update.archive, "/tmp/out.7z")
-        XCTAssertEqual(update.sources, ["/src/a", "/src/b"])
-        XCTAssertEqual(update.options.format, "7z")
-        XCTAssertEqual(update.options.level, 5)
-        XCTAssertEqual(update.options.solid, 1)
-        XCTAssertEqual(update.options.password, "pw")
-        XCTAssertTrue(update.options.encryptHeaders)
-        XCTAssertEqual(update.options.volumeSize, 100 << 20)
+        let create = try XCTUnwrap(sevenZip(steps[0]))
+        XCTAssertEqual(create.archive, "/tmp/out.7z")
+        XCTAssertEqual(create.sources, ["/src/a", "/src/b"])
+        XCTAssertEqual(create.options.format, "7z")
+        XCTAssertEqual(create.options.level, 5)
+        XCTAssertEqual(create.options.solid, 1)
+        XCTAssertEqual(create.options.password, "pw")
+        XCTAssertTrue(create.options.encryptHeaders)
+        XCTAssertEqual(create.options.volumeSize, 100 << 20)
     }
 
     func testEmptyPasswordMeansNoEncryption() throws {
@@ -63,17 +63,17 @@ final class CompressOptionsTests: XCTestCase {
             $0.password = ""
             $0.encryptNames = true
         }.buildSteps(items: ["/src/a"])
-        let update = try XCTUnwrap(sevenZip(steps[0]))
-        XCTAssertNil(update.options.password)
-        XCTAssertFalse(update.options.encryptHeaders)
+        let create = try XCTUnwrap(sevenZip(steps[0]))
+        XCTAssertNil(create.options.password)
+        XCTAssertFalse(create.options.encryptHeaders)
     }
 
     func testZipUsesAESWithAPassword() throws {
-        let update = try XCTUnwrap(sevenZip(options(.zip) { $0.password = "pw"; $0.level = 0 }.buildSteps(items: ["/src/a"])[0]))
-        XCTAssertEqual(update.options.format, "zip")
-        XCTAssertEqual(update.options.level, 0)
-        XCTAssertTrue(update.options.zipAES256)
-        XCTAssertEqual(update.options.solid, -1)
+        let create = try XCTUnwrap(sevenZip(options(.zip) { $0.password = "pw"; $0.level = 0 }.buildSteps(items: ["/src/a"])[0]))
+        XCTAssertEqual(create.options.format, "zip")
+        XCTAssertEqual(create.options.level, 0)
+        XCTAssertTrue(create.options.zipAES256)
+        XCTAssertEqual(create.options.solid, -1)
     }
 
     func testTarGzIsPackedThenCompressed() throws {

@@ -92,9 +92,9 @@ extension XCTestCase {
         return result
     }
 
-    func update(_ archive: String, _ sources: [String], _ options: SevenZipBridge.UpdateOptions,
+    func create(_ archive: String, _ sources: [String], _ options: SevenZipBridge.CreateOptions,
                 file: StaticString = #filePath, line: UInt = #line) {
-        let outcome = run(.update(archive: archive, sources: sources, options: options), file: file, line: line)
+        let outcome = run(.create(archive: archive, sources: sources, options: options), file: file, line: line)
         XCTAssertEqual(outcome.code, .ok, "update \(archive): \(outcome.error)", file: file, line: line)
     }
 }

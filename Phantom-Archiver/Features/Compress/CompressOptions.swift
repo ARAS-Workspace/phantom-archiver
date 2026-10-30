@@ -129,8 +129,8 @@ struct CompressOptions: Equatable {
         let password = self.password.flatMap { $0.isEmpty ? nil : $0 }
         let split = format.supportsVolumes ? (volumeBytes ?? 0) : 0
 
-        func update(_ archive: String, _ sources: [String], _ options: SevenZipBridge.UpdateOptions) -> StepWork {
-            .sevenZip(.update(archive: archive, sources: sources, options: options))
+        func create(_ archive: String, _ sources: [String], _ options: SevenZipBridge.CreateOptions) -> StepWork {
+            .sevenZip(.create(archive: archive, sources: sources, options: options))
         }
 
         switch format {
@@ -144,20 +144,20 @@ struct CompressOptions: Equatable {
             return [Step(action: "progress_compressing", work: .rar(args + ["--", writtenPath] + items, password: password))]
 
         case .sevenZip:
-            var sevenZip = SevenZipBridge.UpdateOptions(format: "7z", level: mx, solid: solid ? 1 : 0, password: password)
+            var sevenZip = SevenZipBridge.CreateOptions(format: "7z", level: mx, solid: solid ? 1 : 0, password: password)
             sevenZip.encryptHeaders = password != nil && encryptNames
             sevenZip.volumeSize = split
-            return [Step(action: "progress_compressing", work: update(archivePath, items, sevenZip))]
+            return [Step(action: "progress_compressing", work: create(archivePath, items, sevenZip))]
 
         case .zip:
-            var zip = SevenZipBridge.UpdateOptions(format: "zip", level: mx, password: password)
+            var zip = SevenZipBridge.CreateOptions(format: "zip", level: mx, password: password)
             zip.zipAES256 = password != nil
             zip.volumeSize = split
-            return [Step(action: "progress_compressing", work: update(archivePath, items, zip))]
+            return [Step(action: "progress_compressing", work: create(archivePath, items, zip))]
 
         case .tar:
-            let tar = SevenZipBridge.UpdateOptions(format: "tar")
-            return [Step(action: "progress_packing", work: update(archivePath, items, tar))]
+            let tar = SevenZipBridge.CreateOptions(format: "tar")
+            return [Step(action: "progress_packing", work: create(archivePath, items, tar))]
 
         case .tgz, .txz, .tbz2:
             let outer: String = format == .tgz ? "gzip" : (format == .txz ? "xz" : "bzip2")
@@ -166,12 +166,12 @@ struct CompressOptions: Equatable {
             let folder = TempDirs.make()
             let tmpTar = (folder as NSString).appendingPathComponent(
                 ArchiveFormat.tar.replacingExtension(in: (archivePath as NSString).lastPathComponent))
-            let tar = SevenZipBridge.UpdateOptions(format: "tar")
-            let stream = SevenZipBridge.UpdateOptions(format: outer, level: mx)
+            let tar = SevenZipBridge.CreateOptions(format: "tar")
+            let stream = SevenZipBridge.CreateOptions(format: outer, level: mx)
             return [
-                Step(action: "progress_packing", work: update(tmpTar, items, tar)),
+                Step(action: "progress_packing", work: create(tmpTar, items, tar)),
                 Step(
-                    action: "progress_compressing", work: update(archivePath, [tmpTar], stream),
+                    action: "progress_compressing", work: create(archivePath, [tmpTar], stream),
                     cleanup: { try? FileManager.default.removeItem(atPath: folder) }),
             ]
         }

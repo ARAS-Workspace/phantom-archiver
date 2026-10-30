@@ -23,7 +23,7 @@ final class ArchiveReaderTests: XCTestCase {
 
     func testSevenZipDetailsAndEntries() throws {
         let archive = workspace.path("plain.7z")
-        update(archive, workspace.sources, SevenZipBridge.UpdateOptions(format: "7z", solid: 1))
+        create(archive, workspace.sources, SevenZipBridge.CreateOptions(format: "7z", solid: 1))
         let info = try XCTUnwrap(info(archive))
 
         XCTAssertEqual(info.details, "7z, solid")
@@ -44,9 +44,9 @@ final class ArchiveReaderTests: XCTestCase {
 
     func testCompressedTarIsShownAsTar() throws {
         let tar = workspace.path("pack.tar")
-        update(tar, workspace.sources, SevenZipBridge.UpdateOptions(format: "tar"))
+        create(tar, workspace.sources, SevenZipBridge.CreateOptions(format: "tar"))
         let archive = workspace.path("pack.tgz")
-        update(archive, [tar], SevenZipBridge.UpdateOptions(format: "gzip"))
+        create(archive, [tar], SevenZipBridge.CreateOptions(format: "gzip"))
 
         let info = try XCTUnwrap(info(archive))
         XCTAssertEqual(info.details, "tar + gzip")
@@ -55,9 +55,9 @@ final class ArchiveReaderTests: XCTestCase {
 
     func testEncryptedHeadersAskForThePassword() throws {
         let archive = workspace.path("secret.7z")
-        var options = SevenZipBridge.UpdateOptions(format: "7z", password: "pw")
+        var options = SevenZipBridge.CreateOptions(format: "7z", password: "pw")
         options.encryptHeaders = true
-        update(archive, workspace.sources, options)
+        create(archive, workspace.sources, options)
 
         guard case .wrongPassword = ArchiveReader.list(archive, password: nil) else {
             return XCTFail("an archive with encrypted headers listed without a password")
@@ -70,7 +70,7 @@ final class ArchiveReaderTests: XCTestCase {
     /// The kind follows what 7-Zip finds inside, not the name: a ZIP named .rar is changed through 7-Zip, not rar.
     func testKindFollowsTheContent() throws {
         let archive = workspace.path("named.rar")
-        update(archive, workspace.sources, SevenZipBridge.UpdateOptions(format: "zip"))
+        create(archive, workspace.sources, SevenZipBridge.CreateOptions(format: "zip"))
         let info = try XCTUnwrap(info(archive))
         XCTAssertEqual(info.type.lowercased(), "zip")
         XCTAssertEqual(info.kind, .other)

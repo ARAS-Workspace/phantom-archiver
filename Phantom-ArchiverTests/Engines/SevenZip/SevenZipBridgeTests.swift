@@ -21,7 +21,7 @@ final class SevenZipBridgeTests: XCTestCase {
 
     func testSevenZipRoundTrip() throws {
         let archive = workspace.path("plain.7z")
-        update(archive, workspace.sources, SevenZipBridge.UpdateOptions(format: "7z", level: 5, solid: 1))
+        create(archive, workspace.sources, SevenZipBridge.CreateOptions(format: "7z", level: 5, solid: 1))
 
         let listing = try SevenZipBridge.list(archive, password: nil).get()
         XCTAssertEqual(listing.type, "7z")
@@ -40,7 +40,7 @@ final class SevenZipBridgeTests: XCTestCase {
 
     func testSelectedItemsOnly() throws {
         let archive = workspace.path("plain.7z")
-        update(archive, workspace.sources, SevenZipBridge.UpdateOptions(format: "7z"))
+        create(archive, workspace.sources, SevenZipBridge.CreateOptions(format: "7z"))
         let destination = try workspace.makeDirectory("selected")
         let outcome = run(.extract(archive: archive, destination: destination, items: ["sub"], overwrite: .overwrite, password: nil))
         XCTAssertEqual(outcome.code, .ok, outcome.error)
@@ -50,7 +50,7 @@ final class SevenZipBridgeTests: XCTestCase {
 
     func testOverwritePolicies() throws {
         let archive = workspace.path("plain.7z")
-        update(archive, workspace.sources, SevenZipBridge.UpdateOptions(format: "7z"))
+        create(archive, workspace.sources, SevenZipBridge.CreateOptions(format: "7z"))
         let destination = try workspace.makeDirectory("out")
         try Data("changed".utf8).write(to: workspace.url("out/a.txt"))
 
@@ -70,9 +70,9 @@ final class SevenZipBridgeTests: XCTestCase {
 
     func testEncryptedHeadersNeedTheRightPassword() throws {
         let archive = workspace.path("secret.7z")
-        var options = SevenZipBridge.UpdateOptions(format: "7z", password: "sır-parola")
+        var options = SevenZipBridge.CreateOptions(format: "7z", password: "sır-parola")
         options.encryptHeaders = true
-        update(archive, workspace.sources, options)
+        create(archive, workspace.sources, options)
 
         if case .failure(let failure) = SevenZipBridge.list(archive, password: nil) {
             XCTAssertEqual(failure.code, .passwordRequired)
@@ -97,9 +97,9 @@ final class SevenZipBridgeTests: XCTestCase {
 
     func testZipAESKeepsNamesReadable() throws {
         let archive = workspace.path("secret.zip")
-        var options = SevenZipBridge.UpdateOptions(format: "zip", password: "zip-pass")
+        var options = SevenZipBridge.CreateOptions(format: "zip", password: "zip-pass")
         options.zipAES256 = true
-        update(archive, workspace.sources, options)
+        create(archive, workspace.sources, options)
 
         let listing = try SevenZipBridge.list(archive, password: nil).get()
         let files = listing.items.filter { !$0.isDirectory }
@@ -117,9 +117,9 @@ final class SevenZipBridgeTests: XCTestCase {
 
     func testCompressedTarIsReadAsTheTarInside() throws {
         let tar = workspace.path("pack.tar")
-        update(tar, workspace.sources, SevenZipBridge.UpdateOptions(format: "tar"))
+        create(tar, workspace.sources, SevenZipBridge.CreateOptions(format: "tar"))
         let archive = workspace.path("pack.tar.gz")
-        update(archive, [tar], SevenZipBridge.UpdateOptions(format: "gzip"))
+        create(archive, [tar], SevenZipBridge.CreateOptions(format: "gzip"))
 
         let listing = try SevenZipBridge.list(archive, password: nil).get()
         XCTAssertEqual(listing.type, "tar")
@@ -133,9 +133,9 @@ final class SevenZipBridgeTests: XCTestCase {
     }
 
     func testSplitVolumes() throws {
-        var options = SevenZipBridge.UpdateOptions(format: "7z", level: 0)
+        var options = SevenZipBridge.CreateOptions(format: "7z", level: 0)
         options.volumeSize = 300_000
-        update(workspace.path("vol.7z"), workspace.sources, options)
+        create(workspace.path("vol.7z"), workspace.sources, options)
         XCTAssertTrue(workspace.exists("vol.7z.004"))
 
         let listing = try SevenZipBridge.list(workspace.path("vol.7z.001"), password: nil).get()
@@ -152,7 +152,7 @@ final class SevenZipBridgeTests: XCTestCase {
 
     func testCancelStopsTheOperation() throws {
         let archive = workspace.path("plain.7z")
-        update(archive, workspace.sources, SevenZipBridge.UpdateOptions(format: "7z"))
+        create(archive, workspace.sources, SevenZipBridge.CreateOptions(format: "7z"))
         let destination = try workspace.makeDirectory("out")
         let outcome = run(.extract(archive: archive, destination: destination, items: nil, overwrite: .overwrite, password: nil),
                           cancelled: true)
@@ -171,7 +171,7 @@ final class SevenZipBridgeTests: XCTestCase {
         }
         job.onItem = { items.append($0) }
         let done = expectation(description: "finished")
-        job.start(.update(archive: workspace.path("p.7z"), sources: workspace.sources, options: .init(format: "7z"))) { _ in
+        job.start(.create(archive: workspace.path("p.7z"), sources: workspace.sources, options: .init(format: "7z"))) { _ in
             done.fulfill()
         }
         wait(for: [done], timeout: 60)
