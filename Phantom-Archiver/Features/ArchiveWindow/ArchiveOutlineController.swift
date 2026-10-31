@@ -68,6 +68,7 @@ final class ArchiveOutlineController: NSViewController {
             outline.autosaveName = "ArchiveOutline"
             outline.autosaveTableColumns = true
         }
+        followSortOrder()
         outline.onReturn = { [weak self] in self?.archive?.openSelected() }
         outline.onSpace = { [weak self] in self?.quickLook() }
         outline.outlineTableColumn = outline.tableColumns[0]
@@ -122,6 +123,12 @@ final class ArchiveOutlineController: NSViewController {
         let rows = (0..<outline.numberOfRows).filter { (outline.item(atRow: $0) as? Node).map { paths.contains($0.path) } ?? false }
         outline.selectRowIndexes(IndexSet(rows), byExtendingSelection: false)
         syncSelection()
+    }
+
+    /// @witness ArchiveWindowBrowsingTests.testTheListHandsTheModelTheOrderItWasGiven
+    func followSortOrder() {
+        guard let descriptor = outline.sortDescriptors.first, let key = descriptor.key else { return }
+        model.sort(by: key, ascending: descriptor.ascending)
     }
 
     private func reopen(_ folder: Node) {
@@ -258,8 +265,7 @@ extension ArchiveOutlineController: NSOutlineViewDataSource, NSOutlineViewDelega
     }
 
     func outlineView(_ outlineView: NSOutlineView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) {
-        guard let descriptor = outlineView.sortDescriptors.first, let key = descriptor.key else { return }
-        model.sort(by: key, ascending: descriptor.ascending)
+        followSortOrder()
         model.applyFilter()
         reloadData()
     }

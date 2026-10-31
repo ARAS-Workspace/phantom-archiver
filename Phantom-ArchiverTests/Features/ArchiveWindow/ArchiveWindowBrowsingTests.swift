@@ -279,6 +279,23 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         XCTAssertEqual(rows(controller), ["file2.txt", "file10.txt"])
     }
 
+    /// The order the list shows is the model's from the start: AppKit puts back the order saved under the list's
+    /// autosave name before the list has a data source to tell (measured outside the test run, which saves nothing),
+    /// so the list hands the model the order it was given.
+    func testTheListHandsTheModelTheOrderItWasGiven() throws {
+        let controller = ArchiveWindow.make()
+        defer { controller.close() }
+        let outline = controller.list.outline
+        let source = outline.dataSource
+        outline.dataSource = nil
+        outline.sortDescriptors = [NSSortDescriptor(key: "size", ascending: false)]
+        outline.dataSource = source
+        controller.list.followSortOrder()
+        controller.open(try browsingArchive())
+        XCTAssertEqual(topLevel(controller), ["Big.bin", "b-folder", "file2.txt", "a-folder", "file10.txt", "small.txt"],
+                       "the list shows one order and the model sorts by another")
+    }
+
     /// A new order keeps the items selected, as Finder's, in the tree and among a search's matches.
     func testANewOrderKeepsTheSelection() throws {
         let controller = try opened(try browsingArchive())
