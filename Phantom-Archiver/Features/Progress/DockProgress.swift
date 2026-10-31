@@ -47,7 +47,7 @@ enum DockProgress {
 
     private static func follow() {
         let state = withObservationTracking { Self.state(of: running.operations) } onChange: {
-            DispatchQueue.main.async { MainActor.assumeIsolated { follow() } }
+            MainLoop.later { follow() }
         }
         guard state != shown else { return }
         shown = state

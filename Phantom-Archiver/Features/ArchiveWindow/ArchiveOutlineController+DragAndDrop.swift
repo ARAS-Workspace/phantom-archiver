@@ -106,7 +106,7 @@ extension ArchiveOutlineController: NSFilePromiseProviderDelegate {
         let sem = DispatchSemaphore(value: 0)
         var error: Error?
 
-        DispatchQueue.main.async { [self] in
+        MainLoop.later { [self] in
             guard let info = model.info else { sem.signal(); return }
             let nodes = dragNodes.isEmpty ? [node] : dragNodes
             let destFolder = url.deletingLastPathComponent()
@@ -141,7 +141,7 @@ extension ArchiveOutlineController: NSFilePromiseProviderDelegate {
         dragPending -= 1
         if dragPending <= 0, let tmp = dragTempDir {
             try? FileManager.default.removeItem(atPath: tmp)
-            DispatchQueue.main.async { self.dragTempDir = nil }
+            MainLoop.later { self.dragTempDir = nil }
         }
         completionHandler(error)
     }

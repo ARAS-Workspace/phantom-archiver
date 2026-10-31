@@ -182,4 +182,28 @@ final class SevenZipBridgeTests: XCTestCase {
         XCTAssertLessThan(counted.first ?? 0, totals.first ?? 0, "the first report is the whole")
         XCTAssertTrue(items.contains { $0.hasSuffix("b.bin") }, "\(items)")
     }
+
+    /// A job's completion may run a window modally, as an operation's question does; another job started meanwhile
+    /// still reports its items, progress and completion to the main thread before that window closes.
+    func testAnotherJobReportsWhileACompletionRunsAWindowModally() throws {
+        let archive = workspace.path("plain.7z")
+        create(archive, workspace.sources, SevenZipBridge.CreateOptions(format: "7z"))
+        let first = SevenZipBridge.Job(), second = SevenZipBridge.Job()
+        var reported: Set<String> = []
+        var held = false
+        second.onItem = { _ in reported.insert("item") }
+        second.onProgress = { _, _ in reported.insert("progress") }
+        let done = expectation(description: "the first job's completion returned")
+        first.start(.test(archive: archive, password: nil)) { _ in
+            MainActor.assumeIsolated {
+                let create = SevenZipBridge.Operation.create(archive: self.workspace.path("p.7z"), sources: self.workspace.sources,
+                                                             options: .init(format: "7z"))
+                second.start(create) { _ in reported.insert("completion") }
+                held = Hosting.runModally(until: { reported == ["item", "progress", "completion"] })
+            }
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 30)
+        XCTAssertTrue(held, "another job's reports waited for the window: \(reported)")
+    }
 }

@@ -83,7 +83,7 @@ extension AppDelegate {
     func setDefaultHandler(completion: @escaping (Error?) -> Void) {
         guard let rar = UTType("com.rarlab.rar-archive") ?? UTType(filenameExtension: "rar") else { completion(nil); return }
         NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpen: rar) { err in
-            DispatchQueue.main.async { completion(err) }
+            MainLoop.later { completion(err) }
         }
     }
 }

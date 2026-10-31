@@ -29,7 +29,7 @@ enum UpdateChecker {
         req.setValue("Phantom-Archiver/\(currentVersion)", forHTTPHeaderField: "User-Agent")
         req.timeoutInterval = 15
         URLSession.shared.dataTask(with: req) { data, _, error in
-            DispatchQueue.main.async {
+            MainLoop.later {
                 let json = error == nil ? data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } : nil
                 handle(release: json ?? [:], manual: manual)
             }

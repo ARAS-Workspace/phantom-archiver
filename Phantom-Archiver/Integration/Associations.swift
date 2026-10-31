@@ -100,7 +100,7 @@ enum Associations {
             }
             let utType = types[i]
             NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpen: utType) { err in
-                DispatchQueue.main.async {
+                MainLoop.later {
                     if err == nil { ok += 1 } else { failed.append(utType.preferredFilenameExtension ?? utType.identifier) }
                     next(i + 1)
                 }

@@ -452,4 +452,25 @@ extension RARTests {
             XCTAssertEqual(try LargeFiles.digest(workspace.path("out/\(name)")), try LargeFiles.digest(file), name)
         }
     }
+
+    /// A rar job's completion may run a window modally, as an operation's question does; another rar job started
+    /// meanwhile still reports the files it packs and its completion to the main thread before that window closes.
+    func testAnotherRarJobReportsWhileACompletionRunsAWindowModally() throws {
+        let archive = try makeRar("plain.rar")
+        let first = RarJob(), second = RarJob()
+        var reported: Set<String> = []
+        var held = false
+        second.onEvent = { event in if case .file = event { reported.insert("file") } }
+        let done = expectation(description: "the first job's completion returned")
+        first.start(["t", "--", archive]) { _ in
+            MainActor.assumeIsolated {
+                let add = RarRunner.addArguments + ["-ma5", "--", self.workspace.path("p.rar")] + self.workspace.sources
+                second.start(add, cwd: self.workspace.root.path) { _ in reported.insert("completion") }
+                held = Hosting.runModally(until: { reported == ["file", "completion"] })
+            }
+            done.fulfill()
+        }
+        withExtendedLifetime([first, second]) { wait(for: [done], timeout: 60) }
+        XCTAssertTrue(held, "another rar job's reports waited for the window: \(reported)")
+    }
 }

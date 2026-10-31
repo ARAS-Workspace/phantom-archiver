@@ -137,6 +137,6 @@ final class ArchiveWindow: HostedModel {
         dropCopy()
         let closed = host
         host = nil
-        DispatchQueue.main.async { withExtendedLifetime(closed) {} }
+        MainLoop.later { withExtendedLifetime(closed) {} }
     }
 }

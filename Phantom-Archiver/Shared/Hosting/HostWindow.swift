@@ -15,7 +15,7 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
     private let title: (@MainActor (LocalizationManager) -> String)?
     private let subtitle: (@MainActor (LocalizationManager) -> String)?
     private var toolbarBuilder: ToolbarBuilder?
-    private var pending: DispatchWorkItem?
+    private var pending: Timer?
     private var modalOutcome: Any?
     private var isModal = false
 
@@ -115,7 +115,7 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
             presentations += 1
             host.beginSheet(window)
         case let .delayed(delay, host):
-            let show = DispatchWorkItem { [weak self] in
+            pending = MainLoop.after(delay) { [weak self] in
                 guard let self, let window = self.window else { return }
                 self.pending = nil
                 if let host, host.isVisible {
@@ -126,14 +126,12 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
                     Dialogs.activate()
                 }
             }
-            pending = show
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: show)
         }
     }
 
     /// @witness HostWindowTests.testADelayedWindowNeverShowsForAnInstantOperation
     func dismiss() {
-        pending?.cancel()
+        pending?.invalidate()
         pending = nil
         if let window, let host = window.sheetParent { host.endSheet(window) }
         close()

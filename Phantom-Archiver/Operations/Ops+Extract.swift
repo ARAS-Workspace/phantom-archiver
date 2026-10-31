@@ -91,7 +91,7 @@ extension Ops {
             let end = OperationCenter.begin()
             DispatchQueue.global(qos: .userInitiated).async {
                 Quarantine.apply(quarantine, dest: extraction.dest, tops: tops, since: started)
-                DispatchQueue.main.async {
+                MainLoop.later {
                     finish(result)
                     end()
                 }

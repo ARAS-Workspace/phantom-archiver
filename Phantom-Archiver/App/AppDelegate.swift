@@ -45,7 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             QuickActions.installAll()
             UserDefaults.standard.set(stamp, forKey: "QuickActionsInstalledFor")
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if Prefs.checkUpdates { UpdateChecker.checkAutomatically() } }
+        MainLoop.after(3) { if Prefs.checkUpdates { UpdateChecker.checkAutomatically() } }
         if QuickActions.ownedByThisCopy {
             askAssociationsWhenIdle()
         }
@@ -54,7 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// @witness LaunchQuestionsTests.testTheAssociationsQuestionWaitsForAnOpenSheet
     func askAssociationsWhenIdle() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+        MainLoop.after(0.8) {
             Dialogs.whenIdle { Associations.promptIfFirstLaunch() }
         }
     }
@@ -77,12 +77,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var queuedFiles: [String] = []
     private func scheduleOpen(_ files: [String]) {
         queuedFiles += files
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in self?.flushQueuedFiles() }
+        MainLoop.after(0.2) { [weak self] in self?.flushQueuedFiles() }
     }
     private func flushQueuedFiles() {
         guard !queuedFiles.isEmpty else { return }
         if NSApp.modalWindow != nil {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.flushQueuedFiles() }
+            MainLoop.after(0.5) { [weak self] in self?.flushQueuedFiles() }
             return
         }
         let files = queuedFiles

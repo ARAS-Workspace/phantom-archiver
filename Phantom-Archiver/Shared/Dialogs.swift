@@ -28,13 +28,13 @@ enum Dialogs {
         waiting += 1
         func check() {
             guard !isBusy else {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: check)
+                MainLoop.after(1.5, check)
                 return
             }
             waiting -= 1
             block()
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: check)
+        MainLoop.after(1.5, check)
     }
 
     /// @witness DebugAnswersTests.testAPageIsPrintedInsteadOfOpened

@@ -167,7 +167,7 @@ enum SevenZipBridge {
             DispatchQueue.global(qos: .userInitiated).async {
                 let code = Code(self.run(operation))
                 let outcome = Outcome(code: code, error: code.succeeded ? "" : SevenZipBridge.lastError, messages: self.messages)
-                DispatchQueue.main.async { completion(outcome) }
+                MainLoop.later { completion(outcome) }
             }
         }
 
@@ -224,14 +224,14 @@ enum SevenZipBridge {
             let permille = Int(min(1000, completed * 1000 / total))
             if permille != lastPermille, let onProgress {
                 lastPermille = permille
-                DispatchQueue.main.async { onProgress(completed, total) }
+                MainLoop.later { onProgress(completed, total) }
             }
             return stop
         }
 
         private func item(_ path: String) {
             guard let onItem else { return }
-            DispatchQueue.main.async { onItem(path) }
+            MainLoop.later { onItem(path) }
         }
     }
 }

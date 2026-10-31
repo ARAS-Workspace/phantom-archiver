@@ -40,12 +40,12 @@ final class RarJob {
                 self.consume(rest)
                 self.reader.finish()
                 let result = RarResult(code: proc.terminationStatus, output: self.reader.log, cancelled: self.cancelled)
-                DispatchQueue.main.async { completion(result) }
+                MainLoop.later { completion(result) }
             }
         }
         self.process = process
         do { try process.run() } catch {
-            DispatchQueue.main.async {
+            MainLoop.later {
                 completion(RarResult(code: -1, output: loc.t("could_not_run", error.localizedDescription)))
             }
         }
@@ -59,6 +59,6 @@ final class RarJob {
     private func consume(_ data: Data) {
         let events = reader.read(data)
         guard !events.isEmpty, let onEvent else { return }
-        DispatchQueue.main.async { events.forEach(onEvent) }
+        MainLoop.later { events.forEach(onEvent) }
     }
 }

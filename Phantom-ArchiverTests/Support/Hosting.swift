@@ -196,6 +196,27 @@ enum Hosting {
         return eventually(within: timeout) { reached }
     }
 
+    /// Runs a transparent window modally, as a question does, until `condition` holds or `timeout` passes, and says
+    /// whether it held; the condition is read by a timer that fires in the modal run.
+    static func runModally(until condition: @escaping @MainActor () -> Bool, timeout: TimeInterval = 10) -> Bool {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 100, height: 100), styleMask: [.titled], backing: .buffered,
+                              defer: false)
+        window.alphaValue = 0
+        var held = false
+        let start = Date()
+        RunLoop.main.add(Timer(timeInterval: 0.05, repeats: true) { timer in
+            MainActor.assumeIsolated {
+                held = condition()
+                guard held || Date().timeIntervalSince(start) > timeout else { return }
+                timer.invalidate()
+                NSApp.abortModal()
+            }
+        }, forMode: .common)
+        NSApp.runModal(for: window)
+        window.orderOut(nil)
+        return held
+    }
+
     /// Runs `body`, which runs a window modally, with `action` done to the modal window once it is up; a run that does
     /// not end within 3 s fails the test and is aborted. The timers fire in the modal run's mode too (.common).
     static func whileModal(_ action: @escaping @MainActor (NSWindow) -> Void, run body: () -> Void) {
