@@ -97,11 +97,6 @@ final class ArchiveWindow: HostedModel {
         copy = nil
     }
 
-    func applyFilter() {
-        model.applyFilter()
-        list.reloadData()
-    }
-
     // MARK: HostedModel
 
     var handlesCommands: Bool { true }
@@ -109,8 +104,7 @@ final class ArchiveWindow: HostedModel {
     func canPerform(_ command: Command) -> Bool { model.canPerform(command) }
 
     func search(_ text: String) {
-        model.filterText = text.trimmingCharacters(in: .whitespaces)
-        applyFilter()
+        list.reloadData(selecting: model.search(text.trimmingCharacters(in: .whitespaces)))
     }
 
     func didClose() {

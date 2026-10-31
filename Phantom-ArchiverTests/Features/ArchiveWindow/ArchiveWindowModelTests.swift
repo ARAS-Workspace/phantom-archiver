@@ -179,8 +179,10 @@ final class ArchiveWindowModelTests: XCTestCase {
         model.filterText = "t"
         model.applyFilter()
         model.selection = model.root.children
+        model.expanded = ["sub"]
         XCTAssertTrue(model.canPerform(.closeArchive))
         model.close()
+        XCTAssertEqual(model.expanded, [])
         XCTAssertNil(model.archivePath)
         XCTAssertNil(model.info)
         XCTAssertNil(model.password)
@@ -219,6 +221,27 @@ final class ArchiveWindowModelTests: XCTestCase {
         model.filterText = ""
         model.applyFilter()
         XCTAssertNil(model.filtered)
+    }
+
+    /// A search hands the list the paths to select: while it runs, the matches still selected; once it ends, the
+    /// selection it began with. An empty text with no search running, a space typed alone, keeps the selection there is.
+    /// Opening an archive forgets the folders opened in the last one.
+    func testASearchEndsWithTheSelectionItBeganWith() throws {
+        let path = archive("kept.zip", "zip")
+        let model = opened(path)
+        model.selection = [try XCTUnwrap(model.root.children.first { $0.name == "a.txt" })]
+        XCTAssertEqual(model.search("txt"), ["a.txt"])
+        XCTAssertEqual(model.filtered?.map(\.path), ["a.txt", "sub/çalışma ğüş.txt"])
+        model.selection = [try XCTUnwrap(model.filtered?.last)]
+        XCTAssertEqual(model.search("ğüş"), ["sub/çalışma ğüş.txt"])
+        XCTAssertEqual(model.search(""), ["a.txt"], "the search did not end with the selection it began with")
+        XCTAssertEqual(model.filterText, "")
+        XCTAssertNil(model.filtered)
+        model.selection = [try XCTUnwrap(model.root.children.first { $0.name == "sub" })]
+        XCTAssertEqual(model.search(""), ["sub"], "no search ran, yet the selection of an earlier one came back")
+        model.expanded = ["sub"]
+        model.open(path)
+        XCTAssertEqual(model.expanded, [], "the last archive's open folders were kept")
     }
 
     func testTurkishLettersMatchEitherWay() {

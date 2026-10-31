@@ -17,10 +17,13 @@ final class ArchiveWindowModel {
     private(set) var sortKey = "name"
     private(set) var sortAscending = true
     var selection: [Node] = []
+    /// @witness ArchiveWindowBrowsingTests.testOpenFoldersStayOpenWhenTheWindowComesBack
+    var expanded: Set<String> = []
     private(set) var folderPath = ""
     private(set) var back: [String] = []
     private(set) var forward: [String] = []
     private(set) var origin: Origin?
+    @ObservationIgnored private var selectionBeforeSearch: [String] = []
     @ObservationIgnored private let list: (String, inout String?) -> ArchiveInfo?
     @ObservationIgnored let size: (String) -> Int64?
 
@@ -47,6 +50,7 @@ final class ArchiveWindowModel {
         folderPath = ""
         back = []
         forward = []
+        expanded = []
     }
 
     /// @witness ArchiveWindowModelTests.testAnArchiveThatDoesNotOpen
@@ -73,6 +77,7 @@ final class ArchiveWindowModel {
         filterText = ""
         filtered = nil
         selection = []
+        expanded = []
         folderPath = ""
         back = []
         forward = []
@@ -130,6 +135,16 @@ final class ArchiveWindowModel {
             node = current.parent
         }
         return nodes
+    }
+
+    /// @witness ArchiveWindowModelTests.testASearchEndsWithTheSelectionItBeganWith
+    /// @witness ArchiveWindowBrowsingTests.testASearchEndsWhereItBegan
+    func search(_ text: String) -> [String] {
+        if filterText.isEmpty, !text.isEmpty { selectionBeforeSearch = selection.map(\.path) }
+        let ended = !filterText.isEmpty && text.isEmpty
+        filterText = text
+        applyFilter()
+        return ended ? selectionBeforeSearch : selection.map(\.path)
     }
 
     func applyFilter() {

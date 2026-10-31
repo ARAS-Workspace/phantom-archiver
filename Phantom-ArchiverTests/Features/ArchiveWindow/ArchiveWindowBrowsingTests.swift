@@ -113,6 +113,25 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         outline.selectRowIndexes(IndexSet(rows), byExtendingSelection: false)
     }
 
+    /// Selects the rows showing `paths`, opening no folder.
+    private func pick(_ paths: [String], in controller: ArchiveWindow) throws {
+        let outline = controller.list.outline
+        let rows = try paths.map { path in
+            try XCTUnwrap((0..<outline.numberOfRows).first { (outline.item(atRow: $0) as? Node)?.path == path }, path)
+        }
+        outline.selectRowIndexes(IndexSet(rows), byExtendingSelection: false)
+    }
+
+    /// The folders open in the list, by path.
+    private func openFolders(_ controller: ArchiveWindow) -> [String] {
+        let outline = controller.list.outline
+        return (0..<outline.numberOfRows).compactMap { outline.item(atRow: $0) as? Node }.filter { outline.isItemExpanded($0) }.map(\.path)
+    }
+
+    private func open(_ path: String, in controller: ArchiveWindow) throws {
+        controller.list.outline.expandItem(try XCTUnwrap(controller.model.node(at: path), path))
+    }
+
     /// The name column shows a folder's system icon and a file's family symbol in its colour, white like the text on a
     /// row selected in the key window, and in its colour again once the row is not.
     func testTheListShowsEachTypesSymbolWhiteOnASelection() throws {
@@ -259,6 +278,65 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         XCTAssertEqual(rows(controller), ["file10.txt", "file2.txt"])
         sort(controller, by: "size", ascending: false)
         XCTAssertEqual(rows(controller), ["file2.txt", "file10.txt"])
+    }
+
+    /// A new order keeps the items selected, as Finder's, in the tree and among a search's matches.
+    func testANewOrderKeepsTheSelection() throws {
+        let controller = try opened(try browsingArchive())
+        defer { controller.close() }
+        try open("b-folder", in: controller)
+        try pick(["small.txt", "b-folder/inner-b.bin"], in: controller)
+        sort(controller, by: "size", ascending: false)
+        XCTAssertEqual(Set(controller.model.selection.map(\.path)), ["small.txt", "b-folder/inner-b.bin"],
+                       "the selection did not follow its items")
+        filter(controller, "file")
+        try pick(["file2.txt"], in: controller)
+        sort(controller, by: "size")
+        XCTAssertEqual(controller.model.selection.map(\.path), ["file2.txt"], "a match lost its selection")
+    }
+
+    /// Listing the archive again keeps the folders opened and the items selected that are still in it.
+    func testRefreshKeepsTheSelectionAndTheOpenFolders() throws {
+        let controller = try opened(try browsingArchive())
+        defer { controller.close() }
+        try open("b-folder", in: controller)
+        try pick(["b-folder/inner-a.txt", "Big.bin"], in: controller)
+        controller.perform(.refresh)
+        XCTAssertEqual(openFolders(controller), ["b-folder"])
+        XCTAssertEqual(Set(controller.model.selection.map(\.path)), ["b-folder/inner-a.txt", "Big.bin"])
+    }
+
+    /// A search narrowing keeps the match selected; the search over, the list is as it was before it began, its folders
+    /// open and its selection back, as Finder's window is when it leaves a search.
+    func testASearchEndsWhereItBegan() throws {
+        let controller = try opened(try browsingArchive())
+        defer { controller.close() }
+        try open("b-folder", in: controller)
+        try pick(["small.txt"], in: controller)
+        filter(controller, "file")
+        try pick(["file2.txt"], in: controller)
+        filter(controller, "file2")
+        XCTAssertEqual(controller.model.selection.map(\.path), ["file2.txt"], "a match lost its selection as the search narrowed")
+        filter(controller, "")
+        XCTAssertEqual(openFolders(controller), ["b-folder"])
+        XCTAssertEqual(controller.model.selection.map(\.path), ["small.txt"], "the search did not end where it began")
+    }
+
+    /// The folders opened stay open when the window comes back from a folder it went into; Expand All and Collapse All
+    /// are remembered as opening and closing each folder are.
+    func testOpenFoldersStayOpenWhenTheWindowComesBack() throws {
+        let controller = try opened(try browsingArchive())
+        defer { controller.close() }
+        try open("b-folder", in: controller)
+        controller.enter(try XCTUnwrap(controller.model.node(at: "a-folder")))
+        controller.perform(.goBack)
+        XCTAssertEqual(openFolders(controller), ["b-folder"])
+        controller.perform(.expandAll)
+        controller.perform(.refresh)
+        XCTAssertEqual(openFolders(controller), ["a-folder", "a-folder/deep", "b-folder"])
+        controller.perform(.collapseAll)
+        controller.perform(.refresh)
+        XCTAssertEqual(openFolders(controller), [])
     }
 
     // MARK: Filtering

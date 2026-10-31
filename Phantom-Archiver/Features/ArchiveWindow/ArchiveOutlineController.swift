@@ -107,16 +107,28 @@ final class ArchiveOutlineController: NSViewController {
 
     /// @witness ArchiveWindowBrowsingTests.testANewSortReachesEveryFolderAndTheFilter
     func reload() {
-        outline.reloadData()
+        reloadData()
         if model.folder.children.count == 1, let only = model.folder.children.first, only.isDir {
             outline.expandItem(only)
         }
+    }
+
+    /// @witness ArchiveWindowBrowsingTests.testANewOrderKeepsTheSelection
+    /// @witness ArchiveWindowBrowsingTests.testRefreshKeepsTheSelectionAndTheOpenFolders
+    func reloadData(selecting paths: [String]? = nil) {
+        let paths = Set(paths ?? model.selection.map(\.path))
+        outline.reloadData()
+        reopen(model.folder)
+        let rows = (0..<outline.numberOfRows).filter { (outline.item(atRow: $0) as? Node).map { paths.contains($0.path) } ?? false }
+        outline.selectRowIndexes(IndexSet(rows), byExtendingSelection: false)
         syncSelection()
     }
 
-    func reloadData() {
-        outline.reloadData()
-        syncSelection()
+    private func reopen(_ folder: Node) {
+        for child in folder.children where child.isDir && model.expanded.contains(child.path) {
+            outline.expandItem(child)
+            reopen(child)
+        }
     }
 
     /// @witness ArchiveWindowBrowsingTests.testOpenGoesIntoAFolderAndBackComesOut
@@ -232,6 +244,17 @@ extension ArchiveOutlineController: NSOutlineViewDataSource, NSOutlineViewDelega
         if let panel = QLPreviewPanel.shared(), panel.isVisible, panel.dataSource === self {
             prepareQuickLook { panel.reloadData() }
         }
+    }
+
+    /// @witness ArchiveWindowBrowsingTests.testOpenFoldersStayOpenWhenTheWindowComesBack
+    func outlineViewItemDidExpand(_ notification: Notification) {
+        guard let node = notification.userInfo?["NSObject"] as? Node else { return }
+        model.expanded.insert(node.path)
+    }
+
+    func outlineViewItemDidCollapse(_ notification: Notification) {
+        guard let node = notification.userInfo?["NSObject"] as? Node else { return }
+        model.expanded.remove(node.path)
     }
 
     func outlineView(_ outlineView: NSOutlineView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) {
