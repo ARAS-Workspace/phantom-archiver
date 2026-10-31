@@ -56,7 +56,7 @@ extension AppDelegate: CommandResponder, NSMenuItemValidation {
         case .openReleaseNotes: openReleaseNotes(nil)
         case .openArchive, .newArchive, .extractHere, .extractToFolder, .extractTo, .extractSelectedHere, .extractSelectedTo,
              .testArchive, .showInfo, .openSelected, .quickLook, .expandAll, .collapseAll, .refresh, .revealArchive,
-             .closeArchive, .goBack, .goForward, .enclosingFolder:
+             .closeArchive, .goBack, .goForward, .enclosingFolder, .viewAsList, .viewAsColumns:
             break
         }
     }

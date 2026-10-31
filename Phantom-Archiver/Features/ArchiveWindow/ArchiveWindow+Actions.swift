@@ -23,6 +23,8 @@ extension ArchiveWindow {
         case .goBack: go { $0.goBack() }
         case .goForward: go { $0.goForward() }
         case .enclosingFolder: go { $0.goUp() }
+        case .viewAsList: show(.list)
+        case .viewAsColumns: show(.columns)
         case .showAbout, .checkForUpdates, .showSettings, .showAssociations, .installQuickActions, .openHelp, .openReleaseNotes:
             break
         }
@@ -103,7 +105,7 @@ extension ArchiveWindow {
 
     /// @witness ArchiveWindowBrowsingTests.testOpenGoesIntoAFolderAndBackComesOut
     func openSelected() {
-        let nodes = list.selectedNodes()
+        let nodes = model.selection
         if nodes.count == 1, let folder = nodes.first, folder.isDir { return enter(folder) }
         for node in nodes { openItem(node) }
     }
@@ -124,7 +126,11 @@ extension ArchiveWindow {
         }
         move(model)
         list.reload()
-        if let child = model.folder.children.first(where: { $0.path == left }) { list.select(child) }
+        columns.reload()
+        if let child = model.folder.children.first(where: { $0.path == left }) {
+            list.select(child)
+            columns.select(child)
+        }
     }
 
     /// @witness ArchiveWindowTests.testAFileInsideGoesToItsApp
@@ -161,7 +167,7 @@ extension ArchiveWindow {
         model.password = password ?? model.password
     }
 
-    private func selectedPaths() -> [String] { ArchiveWindowModel.paths(for: list.selectedNodes()) }
+    private func selectedPaths() -> [String] { ArchiveWindowModel.paths(for: model.selection) }
 
     // MARK: Drops
 

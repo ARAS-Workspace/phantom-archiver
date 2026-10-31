@@ -64,7 +64,8 @@ final class ArchiveWindowViewTests: XCTestCase {
         XCTAssertEqual(window.title, AppInfo.name)
         XCTAssertEqual(window.subtitle, "")
         XCTAssertEqual(window.toolbarStyle, .unified, "the toolbar is not beside the title")
-        let labels = ["toolbar_back_forward", "extract", "toolbar_test", "toolbar_info", "action_close_archive", "search_label"]
+        let labels = ["toolbar_back_forward", "toolbar_view", "extract", "toolbar_test", "toolbar_info", "action_close_archive",
+                      "search_label"]
         XCTAssertEqual(window.toolbar?.items.map(\.label), labels.map { manager.t($0) } + [""],
                        "the flag comes last, beside the search field")
         XCTAssertEqual(window.toolbar?.items.last?.toolTip, manager.current.other.displayName)

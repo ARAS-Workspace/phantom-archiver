@@ -21,6 +21,7 @@ final class ArchiveWindowModel {
     private(set) var back: [String] = []
     private(set) var forward: [String] = []
     private(set) var origin: Origin?
+    var viewMode = ViewMode.list
     @ObservationIgnored private let list: (String, inout String?) -> ArchiveInfo?
     @ObservationIgnored let size: (String) -> Int64?
 
@@ -174,6 +175,24 @@ final class ArchiveWindowModel {
         return archivePath.map { AppInfo.abbreviate(($0 as NSString).deletingLastPathComponent) }
     }
 
+    // MARK: Views
+
+    enum ViewMode: String {
+        case list, columns
+    }
+
+    /// @witness ArchiveWindowColumnsTests.testASearchShowsTheListAndEndingItBringsBackTheColumns
+    var showsColumns: Bool { viewMode == .columns && filtered == nil }
+
+    /// @witness ArchiveWindowColumnsTests.testTheViewMenuAndTheToolbarShowTheViewChosen
+    func isOn(_ command: Command) -> Bool {
+        switch command {
+        case .viewAsList: viewMode == .list
+        case .viewAsColumns: viewMode == .columns
+        default: false
+        }
+    }
+
     // MARK: Nesting
 
     struct Origin: Equatable {
@@ -234,7 +253,7 @@ final class ArchiveWindowModel {
     /// @witness ArchiveWindowCommandTests.testEachStateEnablesTheCommandsItAllows
     func canPerform(_ command: Command) -> Bool {
         switch command {
-        case .openArchive, .newArchive:
+        case .openArchive, .newArchive, .viewAsList, .viewAsColumns:
             return true
         case .extractHere, .extractToFolder, .extractTo, .testArchive, .showInfo:
             return info != nil
@@ -242,7 +261,9 @@ final class ArchiveWindowModel {
             return info != nil && !selection.isEmpty
         case .quickLook:
             return info != nil && selection.contains { !$0.isDir }
-        case .expandAll, .collapseAll, .refresh, .revealArchive, .closeArchive:
+        case .expandAll, .collapseAll:
+            return info != nil && !showsColumns
+        case .refresh, .revealArchive, .closeArchive:
             return info != nil
         case .goBack:
             return info != nil && !back.isEmpty

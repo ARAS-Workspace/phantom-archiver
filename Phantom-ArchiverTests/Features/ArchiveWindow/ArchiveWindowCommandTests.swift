@@ -27,9 +27,9 @@ final class ArchiveWindowCommandTests: XCTestCase {
         workspace = nil
     }
 
-    /// What every state enables (the search field included), what an open archive adds whatever is selected, and
-    /// what a selection adds.
-    private static let always: Set = ["openArchive", "newArchive", "search"]
+    /// What every state enables (the search field and the two views included), what an open archive adds whatever is
+    /// selected, and what a selection adds.
+    private static let always: Set = ["openArchive", "newArchive", "search", "viewAsList", "viewAsColumns"]
     private static let archive = always.union([
         "extractHere", "extractToFolder", "extractTo", "testArchive", "showInfo", "expandAll", "collapseAll",
         "refresh", "revealArchive", "closeArchive",
@@ -45,6 +45,7 @@ final class ArchiveWindowCommandTests: XCTestCase {
         "a compressed tar with a file selected": archive.union(selection).union(["quickLook"]),
         "inside a folder": archive.union(["goBack", "enclosingFolder"]),
         "back out of a folder": archive.union(selection).union(["goForward"]),
+        "in columns": archive.subtracting(["expandAll", "collapseAll"]).union(["goForward"]),
     ]
 
     /// The commands each surface offers.
@@ -136,6 +137,9 @@ final class ArchiveWindowCommandTests: XCTestCase {
         try check(archive, "inside a folder")
         archive.perform(.goBack)
         try check(archive, "back out of a folder")
+        archive.perform(.viewAsColumns)
+        try check(archive, "in columns")
+        archive.perform(.viewAsList)
         let compressedTar = try opened(tgz)
         try select("a.txt", in: compressedTar)
         try check(compressedTar, "a compressed tar with a file selected")

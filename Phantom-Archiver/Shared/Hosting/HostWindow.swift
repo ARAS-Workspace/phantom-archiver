@@ -40,7 +40,9 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
             if let toolbar = spec.toolbar {
                 let builder = ToolbarBuilder(spec: toolbar, localization: localization,
                                              search: { [weak self] in self?.target.search($0) },
-                                             validate: { [weak self] in self?.validateToolbarItem($0) ?? false })
+                                             validate: { [weak self] in self?.validateToolbarItem($0) ?? false },
+                                             isOn: { [weak self] in self?.target.isOn($0) ?? false },
+                                             perform: { [weak self] in if self?.canPerform($0) == true { self?.perform($0) } })
                 toolbarBuilder = builder
                 window.toolbar = builder.toolbar()
                 window.toolbarStyle = toolbar.style
@@ -89,7 +91,11 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
 
     @objc func performCommand(_ sender: Any?) { performCommand(from: sender) }
 
-    func validateMenuItem(_ item: NSMenuItem) -> Bool { canPerformCommand(of: item) }
+    /// @witness ArchiveWindowColumnsTests.testTheViewMenuAndTheToolbarShowTheViewChosen
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if let command = Command(sender: item) { item.state = target.isOn(command) ? .on : .off }
+        return canPerformCommand(of: item)
+    }
 
     func validateToolbarItem(_ item: NSToolbarItem) -> Bool { canPerformCommand(of: item) }
 

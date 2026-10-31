@@ -9,7 +9,7 @@ extension ArchiveOutlineController {
 
     func prepareQuickLook(completion: @escaping () -> Void) {
         guard let info = model.info else { return }
-        let files = selectedNodes().filter { !$0.isDir }
+        let files = model.selection.filter { !$0.isDir }
         guard !files.isEmpty else { return }
         let tmp = TempDirs.make("ql")
         Ops.extract(

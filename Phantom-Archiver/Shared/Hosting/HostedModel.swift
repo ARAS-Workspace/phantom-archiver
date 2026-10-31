@@ -7,6 +7,7 @@ import Observation
 protocol HostedModel: AnyObject, Observable {
     var handlesCommands: Bool { get }
     func canPerform(_ command: Command) -> Bool
+    func isOn(_ command: Command) -> Bool
     func perform(_ command: Command)
     func shouldClose() -> Bool
     func didClose()
@@ -17,6 +18,7 @@ protocol HostedModel: AnyObject, Observable {
 extension HostedModel {
     var handlesCommands: Bool { false }
     func canPerform(_ command: Command) -> Bool { false }
+    func isOn(_ command: Command) -> Bool { false }
     func perform(_ command: Command) {}
     func shouldClose() -> Bool { true }
     func didClose() {}

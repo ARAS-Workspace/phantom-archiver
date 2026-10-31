@@ -8,6 +8,10 @@ extension ToolbarSpec {
             Step(command: .goBack, symbol: "chevron.left", label: "go_back"),
             Step(command: .goForward, symbol: "chevron.right", label: "go_forward"),
         ]),
+        .choice(label: "toolbar_view", steps: [
+            Step(command: .viewAsList, symbol: "list.bullet", label: "view_as_list"),
+            Step(command: .viewAsColumns, symbol: "rectangle.split.3x1", label: "view_as_columns"),
+        ]),
         .menu(.extractTo, symbol: "arrow.down.circle", label: "extract", tip: "toolbar_extract_tooltip",
               items: [(.extractTo, "action_extract_to"), (.extractHere, "action_extract_here"),
                       (.extractToFolder, "action_extract_to_folder")]),
