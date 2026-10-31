@@ -3,13 +3,14 @@ import XCTest
 
 /// What an archive window shows as the user browses it: the tree sorted by any column, folders first in name order, in
 /// either direction and all the way down; the selection and the folders opened, kept through a new order, a new
-/// listing, a search and a way back; the filter's flat list of matching paths; and the status line for no archive, an
+/// listing, a search and a way back; the columns (in ArchiveWindowBrowsingTests+Columns): the header's menu, the name
+/// column first and a divider's fit; the filter's flat list of matching paths; and the status line for no archive, an
 /// archive, a filter and a selection, with the archive's flags in the app's language. The windows are never shown, and
 /// the test run keeps AppKit from saving their frames, columns and sort order (PHANTOM_ARCHIVER_DEBUG_UNSEEN); each
 /// test puts back the language it found.
 @MainActor
 final class ArchiveWindowBrowsingTests: XCTestCase {
-    private var workspace: Workspace!
+    var workspace: Workspace!
     private var language: LocalizationManager.Language!
     private var savedLanguage: Any?
 
@@ -39,7 +40,7 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
     }
 
     /// Writes `data` at `relative` in the workspace, modified at `year`-06-01.
-    private func write(_ data: Data, _ relative: String, year: Int) throws {
+    func write(_ data: Data, _ relative: String, year: Int) throws {
         let url = workspace.url(relative)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: url)
@@ -53,7 +54,7 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
 
     /// A ZIP whose top-level items each sort elsewhere by name, size, packed size, ratio and date: two folders, one
     /// with two files inside, and four files, two of them named "file2" and "file10".
-    private func browsingArchive() throws -> String {
+    func browsingArchive() throws -> String {
         try write(Data(count: 3000), "tree/b-folder/inner-a.txt", year: 2015)
         try write(noise(50), "tree/b-folder/inner-b.bin", year: 2016)
         try write(noise(100), "tree/a-folder/deep/z.bin", year: 2017)
@@ -70,7 +71,7 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         return archive
     }
 
-    private func opened(_ archive: String) throws -> ArchiveWindow {
+    func opened(_ archive: String) throws -> ArchiveWindow {
         let controller = ArchiveWindow.make()
         controller.open(archive)
         XCTAssertNotNil(controller.model.info, archive)

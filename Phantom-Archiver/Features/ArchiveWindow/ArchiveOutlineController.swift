@@ -68,6 +68,7 @@ final class ArchiveOutlineController: NSViewController {
             outline.autosaveName = "ArchiveOutline"
             outline.autosaveTableColumns = true
         }
+        keepNameFirst()
         followSortOrder()
         outline.onReturn = { [weak self] in self?.archive?.openSelected() }
         outline.onSpace = { [weak self] in self?.quickLook() }
@@ -101,7 +102,26 @@ final class ArchiveOutlineController: NSViewController {
         ]
         for (id, title) in columnTitles { outline.tableColumn(withIdentifier: id)?.title = title }
         outline.headerView?.needsDisplay = true
+        outline.headerView?.menu = columnsMenu(localization)
         outline.menu = MenuSpec.menu("", MenuSpec.archiveContextMenu(loc: localization), appTarget: nil, recent: nil)
+    }
+
+    private func columnsMenu(_ localization: LocalizationManager) -> NSMenu {
+        let menu = NSMenu()
+        for id in [Self.lockCol, Self.sizeCol, Self.packedCol, Self.ratioCol, Self.dateCol, Self.crcCol] {
+            let title = id == Self.lockCol ? localization.t("column_encrypted") : outline.tableColumn(withIdentifier: id)?.title ?? ""
+            let item = NSMenuItem(title: title, action: #selector(toggleColumn(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = id
+            menu.addItem(item)
+        }
+        return menu
+    }
+
+    /// @witness ArchiveWindowBrowsingTests.testTheHeaderMenuShowsAndHidesTheColumns
+    @objc private func toggleColumn(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? NSUserInterfaceItemIdentifier else { return }
+        outline.tableColumn(withIdentifier: id)?.isHidden.toggle()
     }
 
     // MARK: Showing the archive
@@ -129,6 +149,11 @@ final class ArchiveOutlineController: NSViewController {
     func followSortOrder() {
         guard let descriptor = outline.sortDescriptors.first, let key = descriptor.key else { return }
         model.sort(by: key, ascending: descriptor.ascending)
+    }
+
+    /// @witness ArchiveWindowBrowsingTests.testTheNameColumnStaysFirst
+    func keepNameFirst() {
+        outline.moveColumn(outline.column(withIdentifier: Self.nameCol), toColumn: 0)
     }
 
     private func reopen(_ folder: Node) {
@@ -264,9 +289,35 @@ extension ArchiveOutlineController: NSOutlineViewDataSource, NSOutlineViewDelega
         model.expanded.remove(node.path)
     }
 
+    /// @witness ArchiveWindowBrowsingTests.testTheNameColumnStaysFirst
+    func outlineView(_ outlineView: NSOutlineView, shouldReorderColumn columnIndex: Int, toColumn newColumnIndex: Int) -> Bool {
+        columnIndex > 0 && newColumnIndex > 0
+    }
+
+    /// @witness ArchiveWindowBrowsingTests.testADoubleClickOnADividerFitsTheWidestText
+    func outlineView(_ outlineView: NSOutlineView, sizeToFitWidthOfColumn column: Int) -> CGFloat {
+        let left = outlineView.rect(ofColumn: column).minX
+        let rows = outlineView.rows(in: outlineView.visibleRect)
+        let widths = (rows.lowerBound..<rows.upperBound).map { row in
+            outlineView.frameOfCell(atColumn: column, row: row).minX - left
+                + (outlineView.view(atColumn: column, row: row, makeIfNecessary: true)?.fittingSize.width ?? 0)
+        }
+        return widths.max() ?? 0
+    }
+
     func outlineView(_ outlineView: NSOutlineView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) {
         followSortOrder()
         model.applyFilter()
         reloadData()
+    }
+}
+
+extension ArchiveOutlineController: NSMenuItemValidation {
+    /// @witness ArchiveWindowBrowsingTests.testTheHeaderMenuShowsAndHidesTheColumns
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(toggleColumn(_:)), let id = menuItem.representedObject as? NSUserInterfaceItemIdentifier {
+            menuItem.state = outline.tableColumn(withIdentifier: id)?.isHidden == true ? .off : .on
+        }
+        return true
     }
 }

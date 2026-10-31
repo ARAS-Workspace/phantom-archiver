@@ -312,6 +312,7 @@ final class ArchiveWindowViewTests: XCTestCase {
             outline.tableColumn(withIdentifier: ArchiveOutlineController.nameCol)?.title == turkish.t("column_name")
         })
         XCTAssertEqual(outline.menu?.items.first?.title, turkish.t("open"))
+        XCTAssertEqual(outline.headerView?.menu?.items.first?.title, turkish.t("column_encrypted"))
         XCTAssertNotEqual(english.t("column_name"), turkish.t("column_name"))
     }
 

@@ -67,6 +67,7 @@
   "column_packed": "Packed",
   "column_ratio": "Ratio",
   "column_modified": "Modified",
+  "column_encrypted": "Encrypted",
   "search_label": "Search",
   "search_placeholder": "Search archive",
   "search_no_matches": "No items match “%@”",

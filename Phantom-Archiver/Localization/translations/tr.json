@@ -67,6 +67,7 @@
   "column_packed": "Paketli",
   "column_ratio": "Oran",
   "column_modified": "Değiştirilme",
+  "column_encrypted": "Şifreli",
   "search_label": "Ara",
   "search_placeholder": "Arşivde ara",
   "search_no_matches": "“%@” ile eşleşen öğe yok",
