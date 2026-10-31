@@ -1,8 +1,9 @@
 import XCTest
 @testable import PhantomArchiver
 
-/// What an archive window shows as the user browses it: the tree sorted by any column, folders first, in either
-/// direction and all the way down; the filter's flat list of matching paths; and the status line for no archive, an
+/// What an archive window shows as the user browses it: the tree sorted by any column, folders first in name order, in
+/// either direction and all the way down; the selection and the folders opened, kept through a new order, a new
+/// listing, a search and a way back; the filter's flat list of matching paths; and the status line for no archive, an
 /// archive, a filter and a selection, with the archive's flags in the app's language. The windows are never shown, and
 /// the test run keeps AppKit from saving their frames, columns and sort order (PHANTOM_ARCHIVER_DEBUG_UNSEEN); each
 /// test puts back the language it found.
@@ -213,9 +214,10 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
 
     // MARK: Sorting
 
-    /// Folders first whatever the column and direction; a name sorts as people count ("file2" before "file10"), and
-    /// equal values keep the names' order.
-    func testTheTreeSortsByEachColumnFoldersFirst() throws {
+    /// Folders first in name order, either way, and among the files by any other column, as Finder's with "Keep folders
+    /// on top" for its name order; a name sorts as people count ("file2" before "file10"), and equal values keep the
+    /// names' order.
+    func testTheTreeSortsByEachColumnFoldersFirstInNameOrder() throws {
         let controller = try opened(try browsingArchive())
         defer { controller.close() }
         let byName = ["a-folder", "b-folder", "Big.bin", "file2.txt", "file10.txt", "small.txt"]
@@ -223,11 +225,11 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         sort(controller, by: "name", ascending: false)
         XCTAssertEqual(topLevel(controller), ["b-folder", "a-folder", "small.txt", "file10.txt", "file2.txt", "Big.bin"])
         sort(controller, by: "size")
-        XCTAssertEqual(topLevel(controller), ["a-folder", "b-folder", "small.txt", "file10.txt", "file2.txt", "Big.bin"])
+        XCTAssertEqual(topLevel(controller), ["small.txt", "a-folder", "file10.txt", "file2.txt", "b-folder", "Big.bin"])
         sort(controller, by: "size", ascending: false)
-        XCTAssertEqual(topLevel(controller), ["b-folder", "a-folder", "Big.bin", "file2.txt", "file10.txt", "small.txt"])
+        XCTAssertEqual(topLevel(controller), ["Big.bin", "b-folder", "file2.txt", "a-folder", "file10.txt", "small.txt"])
         sort(controller, by: "date")
-        XCTAssertEqual(topLevel(controller), ["a-folder", "b-folder", "Big.bin", "small.txt", "file2.txt", "file10.txt"])
+        XCTAssertEqual(topLevel(controller), ["a-folder", "Big.bin", "small.txt", "file2.txt", "file10.txt", "b-folder"])
 
         let nodes = controller.model.root.children
         for (key, value) in [("packed", { (node: Node) in Double(node.totalPacked) }),
@@ -235,15 +237,12 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
             for ascending in [true, false] {
                 sort(controller, by: key, ascending: ascending)
                 let shown = topLevel(controller).compactMap { path in nodes.first { $0.path == path } }
-                let folders = shown.prefix { $0.isDir }
-                XCTAssertEqual(folders.count, 2, "\(key): folders are not first")
-                for group in [Array(folders), Array(shown.dropFirst(folders.count))] {
-                    for (left, right) in zip(group, group.dropFirst()) {
-                        let inOrder = ascending ? value(left) <= value(right) : value(left) >= value(right)
-                        let tied = value(left) == value(right)
-                        XCTAssertTrue(inOrder && (!tied || left.name.localizedStandardCompare(right.name) == .orderedAscending),
-                                      "\(key) \(ascending ? "up" : "down"): \(left.name) before \(right.name)")
-                    }
+                XCTAssertEqual(shown.count, 6)
+                for (left, right) in zip(shown, shown.dropFirst()) {
+                    let inOrder = ascending ? value(left) <= value(right) : value(left) >= value(right)
+                    let tied = value(left) == value(right)
+                    XCTAssertTrue(inOrder && (!tied || left.name.localizedStandardCompare(right.name) == .orderedAscending),
+                                  "\(key) \(ascending ? "up" : "down"): \(left.name) before \(right.name)")
                 }
             }
         }

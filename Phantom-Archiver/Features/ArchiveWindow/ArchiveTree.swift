@@ -32,10 +32,10 @@ final class Node: NSObject {
         children.forEach { $0.sortRecursively(key: key, ascending: ascending) }
     }
 
-    /// @witness ArchiveWindowBrowsingTests.testTheTreeSortsByEachColumnFoldersFirst
+    /// @witness ArchiveWindowBrowsingTests.testTheTreeSortsByEachColumnFoldersFirstInNameOrder
     /// @witness ArchiveWindowBrowsingTests.testEqualValuesComeInTheirNamesOrder
     static func compare(_ lhs: Node, _ rhs: Node, key: String, ascending: Bool) -> Bool {
-        if lhs.isDir != rhs.isDir { return lhs.isDir }
+        if key == "name", lhs.isDir != rhs.isDir { return lhs.isDir }
         var result: ComparisonResult
         func cmp<T: Comparable>(_ left: T, _ right: T) -> ComparisonResult {
             left < right ? .orderedAscending : (left == right ? .orderedSame : .orderedDescending)
