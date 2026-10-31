@@ -41,25 +41,6 @@ enum TypeIcon {
         return image
     }
 
-    private static var tinted: [String: NSImage] = [:]
-
-    private static let smallFolder: NSImage = {
-        let image = NSWorkspace.shared.icon(for: .folder)
-        image.size = NSSize(width: 16, height: 16)
-        return image
-    }()
-
-    /// @witness ArchiveWindowColumnsTests.testTheRowsShowTheirTypesSymbolPlainOnASelection
-    static func cellImage(for node: Node, selected: Bool) -> NSImage {
-        if node.isDir { return smallFolder }
-        let kind = kind(named: node.name)
-        if selected { return image(kind) }
-        if let image = tinted[kind.symbol] { return image }
-        let image = image(kind).withSymbolConfiguration(NSImage.SymbolConfiguration(paletteColors: [kind.color])) ?? image(kind)
-        tinted[kind.symbol] = image
-        return image
-    }
-
     /// @witness TypeIconTests.testAFolderKeepsTheSystemsIcon
     static func icon(for node: Node) -> (image: NSImage, tint: NSColor?) {
         node.isDir ? (NSWorkspace.shared.icon(for: .folder), nil) : icon(named: node.name)

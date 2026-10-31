@@ -13,25 +13,18 @@ final class ArchiveWindow: HostedModel {
     var showsInspector = false
     @ObservationIgnored let localization: LocalizationManager
     @ObservationIgnored private(set) var list: ArchiveOutlineController!
-    @ObservationIgnored private(set) var columns: ArchiveColumnsController!
     @ObservationIgnored private(set) var host: Host?
     @ObservationIgnored var copy: String?
 
     var window: NSWindow? { host?.window }
 
     static let frameName = "ArchiveWindow"
-    static let viewModeKey = "ArchiveWindowViewMode"
-    static var viewModeStore: UserDefaults? = UnseenWindows.isOn ? nil : .standard
 
     init(model: ArchiveWindowModel? = nil, localization: LocalizationManager = loc) {
         self.model = model ?? ArchiveWindowModel()
         self.localization = localization
         list = ArchiveOutlineController(archive: self)
         list.applyLanguage(localization)
-        columns = ArchiveColumnsController(archive: self)
-        if let saved = Self.viewModeStore?.string(forKey: Self.viewModeKey).flatMap(ArchiveWindowModel.ViewMode.init) {
-            self.model.viewMode = saved
-        }
     }
 
     /// @witness ArchiveWindowPlacementTests.testAWindowOpensAtTheFrameSavedAndAsLarge
@@ -93,7 +86,6 @@ final class ArchiveWindow: HostedModel {
     func reload() {
         guard model.reload(), let path = model.archivePath else { return }
         list.reload()
-        columns.reload()
         guard model.origin == nil else { return }
         window?.representedURL = URL(fileURLWithPath: path)
         if !UnseenWindows.isOn { NSDocumentController.shared.noteNewRecentDocumentURL(URL(fileURLWithPath: path)) }
@@ -105,18 +97,9 @@ final class ArchiveWindow: HostedModel {
         copy = nil
     }
 
-    /// @witness ArchiveWindowColumnsTests.testASearchShowsTheListAndEndingItBringsBackTheColumns
     func applyFilter() {
         model.applyFilter()
         list.reloadData()
-        if model.showsColumns { columns.reload() }
-    }
-
-    /// @witness ArchiveWindowColumnsTests.testTheViewChosenIsRememberedOutsideATestRun
-    func show(_ mode: ArchiveWindowModel.ViewMode) {
-        model.viewMode = mode
-        Self.viewModeStore?.set(mode.rawValue, forKey: Self.viewModeKey)
-        if model.showsColumns { columns.reload() } else { list.syncSelection() }
     }
 
     // MARK: HostedModel
@@ -124,8 +107,6 @@ final class ArchiveWindow: HostedModel {
     var handlesCommands: Bool { true }
 
     func canPerform(_ command: Command) -> Bool { model.canPerform(command) }
-
-    func isOn(_ command: Command) -> Bool { model.isOn(command) }
 
     func search(_ text: String) {
         model.filterText = text.trimmingCharacters(in: .whitespaces)

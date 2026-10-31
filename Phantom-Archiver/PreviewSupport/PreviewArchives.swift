@@ -36,22 +36,6 @@ enum PreviewArchives {
         return archive
     }
 
-    static func columns() -> ArchiveWindow {
-        let archive = window(selecting: nil)
-        archive.model.viewMode = .columns
-        archive.columns.reload()
-        let browser = archive.columns.browser
-        for (column, name) in ["Fotoğraflar 2025", "DCIM", "IMG_2038.HEIC"].enumerated() {
-            let parent = column == 0 ? nil : browser.parentForItems(inColumn: column)
-            let count = archive.columns.browser(browser, numberOfChildrenOfItem: parent)
-            if let row = (0..<count).first(where: { (browser.item(atRow: $0, inColumn: column) as? Node)?.name == name }) {
-                browser.selectRowIndexes([row], inColumn: column)
-            }
-        }
-        archive.columns.syncSelection()
-        return archive
-    }
-
     static func empty() -> ArchiveWindow {
         ArchiveWindow(model: ArchiveWindowModel { _, _ in nil })
     }

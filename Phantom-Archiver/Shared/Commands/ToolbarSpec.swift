@@ -8,7 +8,6 @@ struct ToolbarSpec {
         case menu(Command, symbol: String, label: String, tip: String, items: [(command: Command, title: String)])
         case search(label: String, placeholder: String)
         case navigation(label: String, steps: [Step])
-        case choice(label: String, steps: [Step])
         case language
         case flexibleSpace
     }
@@ -47,23 +46,18 @@ final class CommandMenuToolbarItem: NSMenuToolbarItem, CommandCarrying {
 /// @witness HostWindowToolbarTests.testTheButtonWithAMenuIsNamedForVoiceOver
 /// @witness HostWindowToolbarTests.testTheSearchFieldReachesTheModel
 @MainActor
-final class ToolbarBuilder: NSObject, NSToolbarDelegate, NSToolbarItemValidation {
+final class ToolbarBuilder: NSObject, NSToolbarDelegate {
     private let spec: ToolbarSpec
     private let localization: LocalizationManager
     private let search: (String) -> Void
     private let validate: (NSToolbarItem) -> Bool
-    private let isOn: (Command) -> Bool
-    private let perform: (Command) -> Void
 
     init(spec: ToolbarSpec, localization: LocalizationManager, search: @escaping (String) -> Void,
-         validate: @escaping (NSToolbarItem) -> Bool, isOn: @escaping (Command) -> Bool = { _ in false },
-         perform: @escaping (Command) -> Void = { _ in }) {
+         validate: @escaping (NSToolbarItem) -> Bool) {
         self.spec = spec
         self.localization = localization
         self.search = search
         self.validate = validate
-        self.isOn = isOn
-        self.perform = perform
     }
 
     func toolbar() -> NSToolbar {
@@ -119,12 +113,6 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate, NSToolbarItemValidation
             group.subitems = steps.indices.map { button(NSToolbarItem.Identifier("\(id.rawValue).\($0)"), steps[$0].command, steps[$0].symbol) }
             group.isNavigational = true
             item = group
-        case let .choice(_, steps):
-            let images = steps.map { NSImage(systemSymbolName: $0.symbol, accessibilityDescription: nil) ?? NSImage() }
-            let group = NSToolbarItemGroup(itemIdentifier: id, images: images, selectionMode: .selectOne,
-                                           labels: steps.map { _ in "" }, target: self, action: #selector(chose(_:)))
-            group.controlRepresentation = .expanded
-            item = group
         case .language:
             item = languageFlag(id)
         case .flexibleSpace:
@@ -158,18 +146,6 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate, NSToolbarItemValidation
         search(sender.stringValue)
     }
 
-    private func steps(of item: NSToolbarItem) -> [ToolbarSpec.Step]? {
-        guard let index = spec.items.indices.first(where: { identifier($0) == item.itemIdentifier }),
-              case let .choice(_, steps) = spec.items[index] else { return nil }
-        return steps
-    }
-
-    /// @witness HostWindowToolbarTests.testAChoiceShowsWhatIsOnAndRunsTheCommandChosen
-    @objc private func chose(_ sender: NSToolbarItemGroup) {
-        guard let steps = steps(of: sender), steps.indices.contains(sender.selectedIndex) else { return }
-        perform(steps[sender.selectedIndex].command)
-    }
-
     /// @witness HostWindowToolbarTests.testTheFlagSwitchesToTheOtherLanguage
     /// @witness LanguageSwitchTests.testTheFlagSwitchesTheLanguageEverywhere
     @objc private func switchLanguage(_ sender: Any?) {
@@ -185,13 +161,6 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate, NSToolbarItemValidation
         }
         image.accessibilityDescription = language.displayName
         return image
-    }
-
-    /// @witness HostWindowToolbarTests.testAChoiceShowsWhatIsOnAndRunsTheCommandChosen
-    func validateToolbarItem(_ item: NSToolbarItem) -> Bool {
-        guard let steps = steps(of: item) else { return true }
-        if let on = steps.firstIndex(where: { isOn($0.command) }) { (item as? NSToolbarItemGroup)?.selectedIndex = on }
-        return true
     }
 
     /// @witness HostWindowToolbarTests.testTheTextsFollowTheLanguage
@@ -216,7 +185,7 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate, NSToolbarItemValidation
         case let .search(label, placeholder):
             item.label = loc.t(label)
             (item as? NSSearchToolbarItem)?.searchField.placeholderString = loc.t(placeholder)
-        case let .navigation(label, steps), let .choice(label, steps):
+        case let .navigation(label, steps):
             item.label = loc.t(label)
             for (button, step) in zip((item as? NSToolbarItemGroup)?.subitems ?? [], steps) {
                 button.label = loc.t(step.label)

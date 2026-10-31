@@ -257,50 +257,6 @@ final class HostWindowToolbarTests: XCTestCase {
         XCTAssertEqual(buttons.map(\.label), [manager.t("go_back"), manager.t("go_forward")])
     }
 
-    /// A choice between commands, as List or as Columns, shows the one the model says is on whenever AppKit validates
-    /// the toolbar; choosing a segment sends that segment's command to the window, which runs it if the model allows,
-    /// and the choice is named in the window's language.
-    func testAChoiceShowsWhatIsOnAndRunsTheCommandChosen() throws {
-        let model = Model()
-        model.allowed = [.viewAsList, .viewAsColumns]
-        model.on = [.viewAsList]
-        var windowSpec = WindowSpec(chrome: .appKit(title: { _ in model.name }), style: [.titled, .closable, .resizable],
-                                    sizing: .resizable(min: NSSize(width: 600, height: 200), initial: NSSize(width: 900, height: 300)))
-        windowSpec.toolbar = ToolbarSpec(name: "ChoiceToolbar", style: .unified, items: [
-            .choice(label: "toolbar_view", steps: [
-                ToolbarSpec.Step(command: .viewAsList, symbol: "list.bullet", label: "view_as_list"),
-                ToolbarSpec.Step(command: .viewAsColumns, symbol: "rectangle.split.3x1", label: "view_as_columns"),
-            ]),
-        ])
-        let host = Hosted(model: model, spec: windowSpec, localization: manager) { _ in Content() }
-        host.present(.window)
-        defer { host.dismiss() }
-        let toolbar = try XCTUnwrap(host.window?.toolbar)
-        let group = try XCTUnwrap(toolbar.items.first as? NSToolbarItemGroup)
-        XCTAssertEqual(group.selectionMode, .selectOne)
-        XCTAssertEqual(group.label, manager.t("toolbar_view"))
-        XCTAssertEqual(group.subitems.map(\.label), [manager.t("view_as_list"), manager.t("view_as_columns")])
-        toolbar.validateVisibleItems()
-        XCTAssertEqual(group.selectedIndex, 0)
-        model.on = [.viewAsColumns]
-        toolbar.validateVisibleItems()
-        XCTAssertEqual(group.selectedIndex, 1, "the choice does not follow the model")
-        func segments(_ view: NSView) -> [NSSegmentedControl] {
-            ((view as? NSSegmentedControl).map { [$0] } ?? []) + view.subviews.flatMap(segments)
-        }
-        let frame = try XCTUnwrap(host.window?.contentView?.superview)
-        let control = try XCTUnwrap(segments(frame).first, "no segmented control in the toolbar")
-        control.selectedSegment = 1
-        XCTAssertTrue(control.sendAction(control.action, to: control.target))
-        XCTAssertEqual(model.performed, [.viewAsColumns], "choosing a segment did not send its command")
-        model.allowed = [.viewAsList]
-        XCTAssertTrue(control.sendAction(control.action, to: control.target))
-        XCTAssertEqual(model.performed, [.viewAsColumns], "a refused command ran")
-        manager.current = .tr
-        XCTAssertEqual(group.label, manager.t("toolbar_view"))
-        XCTAssertEqual(group.subitems.map(\.label), [manager.t("view_as_list"), manager.t("view_as_columns")])
-    }
-
     /// VoiceOver names the button with a menu as its label says, and a test can press it, unlike SwiftUI's.
     func testTheButtonWithAMenuIsNamedForVoiceOver() throws {
         let model = Model()
@@ -320,10 +276,8 @@ private final class ToolbarTestModel: HostedModel {
     var allowed: Set<Command> = [.extractTo, .extractHere, .extractToFolder, .testArchive]
     var performed: [Command] = []
     var searched: [String] = []
-    var on: Set<Command> = []
     var handlesCommands: Bool { true }
     func canPerform(_ command: Command) -> Bool { allowed.contains(command) }
-    func isOn(_ command: Command) -> Bool { on.contains(command) }
     func perform(_ command: Command) { performed.append(command) }
     func search(_ text: String) { searched.append(text) }
 }

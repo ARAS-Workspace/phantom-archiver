@@ -23,8 +23,6 @@ extension ArchiveWindow {
         case .goBack: go { $0.goBack() }
         case .goForward: go { $0.goForward() }
         case .enclosingFolder: go { $0.goUp() }
-        case .viewAsList: show(.list)
-        case .viewAsColumns: show(.columns)
         case .showAbout, .checkForUpdates, .showSettings, .showAssociations, .installQuickActions, .openHelp, .openReleaseNotes:
             break
         }
@@ -126,11 +124,7 @@ extension ArchiveWindow {
         }
         move(model)
         list.reload()
-        columns.reload()
-        if let child = model.folder.children.first(where: { $0.path == left }) {
-            list.select(child)
-            columns.select(child)
-        }
+        if let child = model.folder.children.first(where: { $0.path == left }) { list.select(child) }
     }
 
     /// @witness ArchiveWindowTests.testAFileInsideGoesToItsApp
