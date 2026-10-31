@@ -109,7 +109,8 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
             field.searchField.sendsSearchStringImmediately = true
             item = field
         case let .navigation(_, steps):
-            let group = NSToolbarItemGroup(itemIdentifier: id)
+            let group = NSToolbarItemGroup(itemIdentifier: id, images: steps.map { _ in NSImage() }, selectionMode: .momentary,
+                                           labels: steps.map { _ in "" }, target: nil, action: nil)
             group.subitems = steps.indices.map { button(NSToolbarItem.Identifier("\(id.rawValue).\($0)"), steps[$0].command, steps[$0].symbol) }
             group.isNavigational = true
             item = group
@@ -190,6 +191,7 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
             for (button, step) in zip((item as? NSToolbarItemGroup)?.subitems ?? [], steps) {
                 button.label = loc.t(step.label)
                 button.toolTip = loc.t(step.label)
+                button.image?.accessibilityDescription = loc.t(step.label)
             }
         case .language:
             let other = loc.current.other

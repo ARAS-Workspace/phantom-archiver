@@ -219,9 +219,11 @@ final class HostWindowToolbarTests: XCTestCase {
         XCTAssertEqual(loc.current, app)
     }
 
-    /// A group of buttons, Back and Forward, stands before the title: each sends its command up the responder chain to
-    /// the window, is enabled as the model allows when AppKit validates the toolbar, and is named in the window's
-    /// language, the group too.
+    /// A group of buttons, Back and Forward, stands before the title as one capsule, Finder's: each is a segment of one
+    /// segmented control, sends its command up the responder chain to the window, is enabled as the model allows when
+    /// AppKit validates the toolbar, segment and all, and is named in the window's language, the group too, VoiceOver's
+    /// name for each segment included. A segment is pressed through accessibility, as a momentary segmented control
+    /// keeps no selected segment to send.
     func testANavigationGroupStandsBeforeTheTitleAndRunsItsCommands() throws {
         let model = Model()
         var windowSpec = WindowSpec(chrome: .appKit(title: { _ in model.name }), style: [.titled, .closable, .resizable],
@@ -243,18 +245,44 @@ final class HostWindowToolbarTests: XCTestCase {
         XCTAssertEqual(buttons.map(\.label), [manager.t("go_back"), manager.t("go_forward")])
         XCTAssertEqual(buttons.map(\.toolTip), [manager.t("go_back"), manager.t("go_forward")])
         XCTAssertEqual(buttons.map { $0.image?.accessibilityDescription }, [manager.t("go_back"), manager.t("go_forward")])
+        let capsule = try XCTUnwrap(segmentedControls(in: try XCTUnwrap(host.window)).first, "the group is not one capsule")
+        XCTAssertEqual(capsule.segmentCount, 2)
+        let segments = segments(of: capsule)
+        XCTAssertEqual(segments.map { $0.accessibilityLabel() }, [manager.t("go_back"), manager.t("go_forward")])
         model.allowed = [.goBack]
         toolbar.validateVisibleItems()
         XCTAssertEqual(buttons.map(\.isEnabled), [true, false], "the buttons are not enabled as the model allows")
+        XCTAssertEqual((0..<2).map { capsule.isEnabled(forSegment: $0) }, [true, false], "the segments are not enabled as the model allows")
         for button in buttons {
             XCTAssertEqual(button.action, .performCommand)
             XCTAssertNil(button.target, "sent to one responder")
             host.performCommand(button)
         }
         XCTAssertEqual(model.performed, [.goBack], "a refused command ran")
+        model.performed = []
+        for segment in segments { _ = segment.accessibilityPerformPress() }
+        Hosting.spin(0.05)
+        XCTAssertEqual(model.performed, [.goBack], "pressing the segments did not run Back alone")
+        XCTAssertEqual(capsule.selectedSegment, -1, "a pressed segment stays selected")
         manager.current = .tr
         XCTAssertEqual(group.label, manager.t("toolbar_back_forward"))
         XCTAssertEqual(buttons.map(\.label), [manager.t("go_back"), manager.t("go_forward")])
+        XCTAssertEqual(segments.map { $0.accessibilityLabel() }, [manager.t("go_back"), manager.t("go_forward")],
+                       "VoiceOver names the segments in another language")
+    }
+
+    private func segmentedControls(in window: NSWindow) -> [NSSegmentedControl] {
+        func flat(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(flat) }
+        return flat(window.contentView?.superview ?? NSView()).compactMap { $0 as? NSSegmentedControl }
+    }
+
+    /// The segments of `control` as VoiceOver finds them, buttons it can press.
+    private func segments(of control: NSSegmentedControl) -> [NSObject & NSAccessibilityProtocol] {
+        func flat(_ element: Any) -> [Any] {
+            [element] + ((element as? NSAccessibilityProtocol)?.accessibilityChildren() ?? []).flatMap(flat)
+        }
+        return flat(control).compactMap { $0 as? NSObject & NSAccessibilityProtocol }
+            .filter { $0.accessibilityRole() == .button }
     }
 
     /// VoiceOver names the button with a menu as its label says, and a test can press it, unlike SwiftUI's.
