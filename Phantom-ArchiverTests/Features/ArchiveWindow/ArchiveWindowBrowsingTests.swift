@@ -4,10 +4,10 @@ import XCTest
 /// What an archive window shows as the user browses it: the tree sorted by any column, folders first in name order, in
 /// either direction and all the way down; the selection and the folders opened, kept through a new order, a new
 /// listing, a search and a way back; the columns (in ArchiveWindowBrowsingTests+Columns): the header's menu, the name
-/// column first and a divider's fit; the filter's flat list of matching paths; and the status line for no archive, an
-/// archive, a filter and a selection, with the archive's flags in the app's language. The windows are never shown, and
-/// the test run keeps AppKit from saving their frames, columns and sort order (PHANTOM_ARCHIVER_DEBUG_UNSEEN); each
-/// test puts back the language it found.
+/// column first and a divider's fit; ⌘→ and ⌘← (in ArchiveWindowBrowsingTests+Keys); the filter's flat list of matching
+/// paths; and the status line for no archive, an archive, a filter and a selection, with the archive's flags in the
+/// app's language. The windows are never shown, and the test run keeps AppKit from saving their frames, columns and
+/// sort order (PHANTOM_ARCHIVER_DEBUG_UNSEEN); each test puts back the language it found.
 @MainActor
 final class ArchiveWindowBrowsingTests: XCTestCase {
     var workspace: Workspace!
@@ -116,7 +116,7 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
     }
 
     /// Selects the rows showing `paths`, opening no folder.
-    private func pick(_ paths: [String], in controller: ArchiveWindow) throws {
+    func pick(_ paths: [String], in controller: ArchiveWindow) throws {
         let outline = controller.list.outline
         let rows = try paths.map { path in
             try XCTUnwrap((0..<outline.numberOfRows).first { (outline.item(atRow: $0) as? Node)?.path == path }, path)
@@ -125,7 +125,7 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
     }
 
     /// The folders open in the list, by path.
-    private func openFolders(_ controller: ArchiveWindow) -> [String] {
+    func openFolders(_ controller: ArchiveWindow) -> [String] {
         let outline = controller.list.outline
         return (0..<outline.numberOfRows).compactMap { outline.item(atRow: $0) as? Node }.filter { outline.isItemExpanded($0) }.map(\.path)
     }

@@ -51,7 +51,7 @@ enum MenuBarTable {
     ])
 
     static let view = ExpectedMenu(titleKey: "menu_view", rows: [
-        .item("action_quick_look", " ", []), .separator,
+        .item("action_quick_look", "y"), .separator,
         // NSRightArrowFunctionKey and NSLeftArrowFunctionKey
         .item("action_expand_all", "\u{F703}", [.command, .option]),
         .item("action_collapse_all", "\u{F702}", [.command, .option]), .separator,

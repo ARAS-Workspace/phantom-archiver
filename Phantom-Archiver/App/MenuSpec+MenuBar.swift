@@ -66,7 +66,7 @@ extension MenuSpec {
 
     private static func viewMenu(_ loc: LocalizationManager) -> Menu {
         Menu(title: loc.t("menu_view"), role: nil, items: [
-            command(.quickLook, loc.t("action_quick_look"), Shortcut(" ", [])),
+            command(.quickLook, loc.t("action_quick_look"), Shortcut("y")),
             .separator,
             command(.expandAll, loc.t("action_expand_all"),
                     Shortcut(String(UnicodeScalar(NSRightArrowFunctionKey)!), [.command, .option])),

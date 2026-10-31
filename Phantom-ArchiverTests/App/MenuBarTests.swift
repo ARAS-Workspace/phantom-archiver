@@ -100,7 +100,7 @@ final class MenuBarTests: XCTestCase {
                 XCTAssertNil(item.target, item.title)
             }
         }
-        XCTAssertEqual(try XCTUnwrap(items.first { Command(sender: $0) == .quickLook }).keyEquivalentModifierMask, [])
+        XCTAssertEqual(try XCTUnwrap(items.first { Command(sender: $0) == .quickLook }).keyEquivalentModifierMask, [.command])
         XCTAssertEqual(try XCTUnwrap(items.first { Command(sender: $0) == .extractTo }).keyEquivalentModifierMask, [.command, .shift])
         XCTAssertTrue(try XCTUnwrap(items.first { $0.title == loc.t("menu_open_recent") }?.submenu).delegate === delegate)
         XCTAssertTrue(menus.windows === menus.main.items[5].submenu)
