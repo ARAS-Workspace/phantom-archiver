@@ -12,7 +12,7 @@ extension ArchiveWindow {
         case .extractSelectedHere: extractSelectedHere()
         case .extractSelectedTo: extractSelectedTo()
         case .testArchive: testArchive()
-        case .showInfo: showsInspector.toggle()
+        case .showPreview: showsPreview.toggle()
         case .openSelected: openSelected()
         case .quickLook: list.quickLook()
         case .expandAll: list.outline.expandItem(nil, expandChildren: true)
@@ -32,7 +32,7 @@ extension ArchiveWindow {
     private func closeArchive() {
         model.close()
         dropCopy()
-        showsInspector = false
+        showsPreview = false
         host?.clearSearch()
         window?.representedURL = nil
     }

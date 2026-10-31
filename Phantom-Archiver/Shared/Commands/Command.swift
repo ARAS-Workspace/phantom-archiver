@@ -6,7 +6,7 @@ enum Command: String, CaseIterable {
     case showAbout, checkForUpdates, showSettings, showAssociations, installQuickActions, openHelp, openReleaseNotes
     case openArchive, newArchive
     case extractHere, extractToFolder, extractTo, extractSelectedHere, extractSelectedTo
-    case testArchive, showInfo
+    case testArchive, showPreview
     case openSelected, quickLook, expandAll, collapseAll, refresh, revealArchive, closeArchive
     case goBack, goForward, enclosingFolder
 
@@ -20,7 +20,7 @@ enum Command: String, CaseIterable {
         case .showAbout, .checkForUpdates, .showSettings, .showAssociations, .installQuickActions, .openHelp, .openReleaseNotes:
             return .app
         case .openArchive, .newArchive, .extractHere, .extractToFolder, .extractTo, .extractSelectedHere, .extractSelectedTo,
-             .testArchive, .showInfo, .openSelected, .quickLook, .expandAll, .collapseAll, .refresh, .revealArchive,
+             .testArchive, .showPreview, .openSelected, .quickLook, .expandAll, .collapseAll, .refresh, .revealArchive,
              .closeArchive, .goBack, .goForward, .enclosingFolder:
             return .window
         }

@@ -15,9 +15,9 @@ struct ArchiveWindowView: View {
             HStack(spacing: 0) {
                 content
                     .frame(minWidth: Self.listMinimum.width, maxWidth: .infinity, minHeight: Self.listMinimum.height, maxHeight: .infinity)
-                if archive.showsInspector {
+                if archive.showsPreview {
                     Divider()
-                    ArchiveInspectorView(model: archive.model)
+                    ArchivePreviewView(model: archive.model)
                         .frame(width: Self.panelWidth)
                 }
             }

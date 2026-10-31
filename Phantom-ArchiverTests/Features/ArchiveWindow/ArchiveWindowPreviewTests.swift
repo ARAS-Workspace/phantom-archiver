@@ -4,7 +4,7 @@ import XCTest
 /// The info panel's facts, on real archives listed without a question: the archive's, each worked out here again from
 /// the disk and the listing, and the selection's, one entry or several, in the language asked for.
 @MainActor
-final class ArchiveWindowInspectorTests: XCTestCase {
+final class ArchiveWindowPreviewTests: XCTestCase {
     private var workspace: Workspace!
 
     override func setUpWithError() throws {
@@ -41,7 +41,7 @@ final class ArchiveWindowInspectorTests: XCTestCase {
         let model = opened("kept.zip", SevenZipBridge.CreateOptions(format: "zip"))
         let info = try XCTUnwrap(model.info)
         let onDisk = try XCTUnwrap(FileManager.default.attributesOfItem(atPath: workspace.path("kept.zip"))[.size] as? Int64)
-        let row = ArchiveWindowModel.InspectorRow.init
+        let row = ArchiveWindowModel.PreviewRow.init
         XCTAssertEqual(model.archiveRows(loc), [
             row(loc.t("inspector_location"), AppInfo.abbreviate(workspace.root.path)),
             row(loc.t("inspector_archive_size"), Fmt.size(onDisk)),

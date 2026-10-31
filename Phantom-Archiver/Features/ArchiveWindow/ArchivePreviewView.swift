@@ -3,7 +3,7 @@ import SwiftUI
 
 /// @witness ArchiveWindowViewTests.testInfoOpensAndClosesThePanel
 /// @witness PreviewCatalogTests.testEveryEntryDrawsInBothLanguagesAndSchemesAndFollowsASwitch
-struct ArchiveInspectorView: View {
+struct ArchivePreviewView: View {
     @Environment(LocalizationManager.self) private var loc
     let model: ArchiveWindowModel
 
@@ -31,7 +31,7 @@ struct ArchiveInspectorView: View {
         }
     }
 
-    private func rows(_ rows: [ArchiveWindowModel.InspectorRow]) -> some View {
+    private func rows(_ rows: [ArchiveWindowModel.PreviewRow]) -> some View {
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 10, verticalSpacing: 5) {
             ForEach(rows.indices, id: \.self) { index in
                 GridRow {

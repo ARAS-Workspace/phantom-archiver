@@ -281,7 +281,7 @@ final class ArchiveWindowModelTests: XCTestCase {
     func testTheCommandsAllowed() throws {
         let empty = model()
         XCTAssertTrue(empty.canPerform(.openArchive) && empty.canPerform(.newArchive))
-        XCTAssertFalse(empty.canPerform(.extractTo) || empty.canPerform(.showInfo) || empty.canPerform(.refresh))
+        XCTAssertFalse(empty.canPerform(.extractTo) || empty.canPerform(.showPreview) || empty.canPerform(.refresh))
         XCTAssertFalse(empty.canPerform(.showSettings), "the app's command was taken")
 
         let zip = opened(archive("kept.zip", "zip"))

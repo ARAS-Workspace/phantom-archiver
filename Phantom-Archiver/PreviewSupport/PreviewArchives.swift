@@ -19,7 +19,7 @@ enum PreviewArchives {
         entry("Fotoğraflar 2025/notlar.txt", 1_204, 618, crc: "5E0A9B37"),
     ], type: "zip")
 
-    static func window(selecting selected: String? = "IMG_2038.HEIC", filter: String = "", showingInfo: Bool = false,
+    static func window(selecting selected: String? = "IMG_2038.HEIC", filter: String = "", showingPreview: Bool = false,
                        inside folder: String? = nil) -> ArchiveWindow {
         let model = ArchiveWindowModel(list: { _, _ in info }, size: { _ in 22_068_219 })
         let archive = ArchiveWindow(model: model)
@@ -32,7 +32,7 @@ enum PreviewArchives {
         }
         if !filter.isEmpty { archive.search(filter) }
         archive.list.syncSelection()
-        archive.showsInspector = showingInfo
+        archive.showsPreview = showingPreview
         return archive
     }
 

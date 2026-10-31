@@ -31,7 +31,7 @@ final class ArchiveWindowCommandTests: XCTestCase {
     /// what a selection adds.
     private static let always: Set = ["openArchive", "newArchive", "search"]
     private static let archive = always.union([
-        "extractHere", "extractToFolder", "extractTo", "testArchive", "showInfo", "expandAll", "collapseAll",
+        "extractHere", "extractToFolder", "extractTo", "testArchive", "showPreview", "expandAll", "collapseAll",
         "refresh", "revealArchive", "closeArchive",
     ])
     private static let selection: Set = ["extractSelectedHere", "extractSelectedTo", "openSelected"]
@@ -51,7 +51,7 @@ final class ArchiveWindowCommandTests: XCTestCase {
     private static let surfaces: [String: Set<String>] = [
         "menu bar": archive.subtracting(["search"])
             .union(["extractSelectedHere", "extractSelectedTo", "quickLook", "openSelected", "goBack", "goForward", "enclosingFolder"]),
-        "toolbar": ["search", "extractTo", "extractHere", "extractToFolder", "testArchive", "showInfo", "closeArchive", "goBack",
+        "toolbar": ["search", "extractTo", "extractHere", "extractToFolder", "testArchive", "showPreview", "closeArchive", "goBack",
                     "goForward"],
         "context menu": selection.union(["quickLook"]),
     ]
@@ -217,11 +217,11 @@ final class ArchiveWindowCommandTests: XCTestCase {
             waitForOperations()
         }
         XCTAssertTrue(tested.hasPrefix(loc.t("test_passed_title") + ": "), tested)
-        XCTAssertFalse(controller.showsInspector, "the panel came up open")
-        controller.host?.performCommand(try menuItem(.showInfo))
-        XCTAssertTrue(controller.showsInspector)
-        controller.host?.performCommand(try menuItem(.showInfo))
-        XCTAssertFalse(controller.showsInspector)
+        XCTAssertFalse(controller.showsPreview, "the panel came up open")
+        controller.host?.performCommand(try menuItem(.showPreview))
+        XCTAssertTrue(controller.showsPreview)
+        controller.host?.performCommand(try menuItem(.showPreview))
+        XCTAssertFalse(controller.showsPreview)
     }
 
     /// The context menu's Extract Selected Here takes the selection alone.

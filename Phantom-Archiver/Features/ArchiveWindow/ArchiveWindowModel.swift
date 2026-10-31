@@ -251,7 +251,7 @@ final class ArchiveWindowModel {
         switch command {
         case .openArchive, .newArchive:
             return true
-        case .extractHere, .extractToFolder, .extractTo, .testArchive, .showInfo:
+        case .extractHere, .extractToFolder, .extractTo, .testArchive, .showPreview:
             return info != nil
         case .extractSelectedHere, .extractSelectedTo, .openSelected:
             return info != nil && !selection.isEmpty

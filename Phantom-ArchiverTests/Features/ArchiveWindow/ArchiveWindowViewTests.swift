@@ -68,7 +68,7 @@ final class ArchiveWindowViewTests: XCTestCase {
         XCTAssertEqual(window.toolbar?.items.map(\.label), labels.map { manager.t($0) } + [""],
                        "the flag comes last, beside the search field")
         XCTAssertEqual(window.toolbar?.items.last?.toolTip, manager.current.other.displayName)
-        XCTAssertFalse(archive.showsInspector, "the info panel came up open")
+        XCTAssertFalse(archive.showsPreview, "the info panel came up open")
 
         let path = workspace.path("pack.zip")
         create(path, workspace.sources, SevenZipBridge.CreateOptions(format: "zip"))
@@ -238,19 +238,19 @@ final class ArchiveWindowViewTests: XCTestCase {
         let host = try XCTUnwrap(archive.host)
         let location = manager.t("inspector_location")
         XCTAssertFalse(texts(archive).contains(location), "the panel came up open")
-        host.performCommand(try toolbarItem(.showInfo, of: archive))
+        host.performCommand(try toolbarItem(.showPreview, of: archive))
         XCTAssertTrue(reads(location, in: archive), "\(texts(archive))")
         XCTAssertTrue(reads(try XCTUnwrap(archive.model.location), in: archive), "\(texts(archive))")
         let outline = archive.list.outline
         let row = try XCTUnwrap((0..<outline.numberOfRows).first { (outline.item(atRow: $0) as? Node)?.name == "a.txt" })
         outline.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
         XCTAssertTrue(reads(manager.t("inspector_modified"), in: archive), "the selection's facts are not shown: \(texts(archive))")
-        host.performCommand(try toolbarItem(.showInfo, of: archive))
+        host.performCommand(try toolbarItem(.showPreview, of: archive))
         XCTAssertTrue(reads(location, in: archive, false), "\(texts(archive))")
-        host.performCommand(try toolbarItem(.showInfo, of: archive))
-        host.performCommand(try toolbarItem(.showInfo, of: archive))
+        host.performCommand(try toolbarItem(.showPreview, of: archive))
+        host.performCommand(try toolbarItem(.showPreview, of: archive))
         Hosting.spin(0.6)
-        XCTAssertFalse(archive.showsInspector, "the panel reopened itself")
+        XCTAssertFalse(archive.showsPreview, "the panel reopened itself")
         XCTAssertFalse(texts(archive).contains(location), "\(texts(archive))")
     }
 
@@ -264,12 +264,12 @@ final class ArchiveWindowViewTests: XCTestCase {
         XCTAssertTrue(Hosting.eventually { window.contentMinSize.width == list.width }, "\(window.contentMinSize)")
         XCTAssertGreaterThanOrEqual(window.contentMinSize.height, list.height)
         window.setContentSize(NSSize(width: list.width + 40, height: 400))
-        archive.showsInspector = true
+        archive.showsPreview = true
         let withPanel: CGFloat = 821
         XCTAssertTrue(Hosting.eventually { window.contentMinSize.width == withPanel }, "\(window.contentMinSize)")
         XCTAssertTrue(Hosting.eventually { window.contentLayoutRect.width >= withPanel }, "the window did not grow: \(window.contentLayoutRect)")
         XCTAssertGreaterThanOrEqual(archive.list.view.frame.width, list.width, "the list was squeezed")
-        archive.showsInspector = false
+        archive.showsPreview = false
         XCTAssertTrue(Hosting.eventually { window.contentMinSize.width == list.width }, "\(window.contentMinSize)")
     }
 
@@ -283,20 +283,20 @@ final class ArchiveWindowViewTests: XCTestCase {
         let field = try XCTUnwrap(window.toolbar?.items.compactMap { $0 as? NSSearchToolbarItem }.first).searchField
         field.stringValue = "a"
         XCTAssertTrue(field.sendAction(field.action, to: field.target))
-        archive.showsInspector = true
+        archive.showsPreview = true
         let close = try toolbarItem(.closeArchive, of: archive)
         XCTAssertTrue(host.validateToolbarItem(close))
         host.performCommand(close)
         XCTAssertNil(archive.model.info)
         XCTAssertNil(archive.model.archivePath)
-        XCTAssertFalse(archive.showsInspector, "the panel stayed open")
+        XCTAssertFalse(archive.showsPreview, "the panel stayed open")
         XCTAssertEqual(field.stringValue, "", "the search field kept its text")
         XCTAssertEqual(archive.model.filterText, "")
         XCTAssertNil(window.representedURL)
         XCTAssertTrue(Hosting.eventually { window.title == AppInfo.name && window.subtitle == "" }, "\(window.title) \(window.subtitle)")
         XCTAssertTrue(reads(manager.t("window_empty_hint"), in: archive), "\(texts(archive))")
         XCTAssertFalse(host.validateToolbarItem(close), "Close with no archive")
-        XCTAssertFalse(host.validateToolbarItem(try toolbarItem(.showInfo, of: archive)), "Info with no archive")
+        XCTAssertFalse(host.validateToolbarItem(try toolbarItem(.showPreview, of: archive)), "Info with no archive")
         XCTAssertTrue(window.isVisible, "the window went")
     }
 

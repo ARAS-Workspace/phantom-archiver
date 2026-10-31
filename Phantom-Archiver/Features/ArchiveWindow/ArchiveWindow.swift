@@ -10,7 +10,7 @@ final class ArchiveWindow: HostedModel {
     typealias Host = Hosted<ArchiveWindow, ArchiveWindowView>
 
     let model: ArchiveWindowModel
-    var showsInspector = false
+    var showsPreview = false
     @ObservationIgnored let localization: LocalizationManager
     @ObservationIgnored private(set) var list: ArchiveOutlineController!
     @ObservationIgnored private(set) var host: Host?
