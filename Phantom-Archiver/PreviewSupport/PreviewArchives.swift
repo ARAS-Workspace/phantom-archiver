@@ -38,7 +38,8 @@ enum PreviewArchives {
 
     static func columns() -> ArchiveWindow {
         let archive = window(selecting: nil)
-        archive.show(.columns)
+        archive.model.viewMode = .columns
+        archive.columns.reload()
         let browser = archive.columns.browser
         for (column, name) in ["Fotoğraflar 2025", "DCIM", "IMG_2038.HEIC"].enumerated() {
             let parent = column == 0 ? nil : browser.parentForItems(inColumn: column)

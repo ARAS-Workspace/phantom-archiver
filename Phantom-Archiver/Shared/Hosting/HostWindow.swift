@@ -79,7 +79,7 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
             if let title { window?.title = title(localization) }
             if let subtitle { window?.subtitle = subtitle(localization) }
         } onChange: { [weak self] in
-            Dialogs.later { self?.followChrome() }
+            MainLoop.later { self?.followChrome() }
         }
     }
 

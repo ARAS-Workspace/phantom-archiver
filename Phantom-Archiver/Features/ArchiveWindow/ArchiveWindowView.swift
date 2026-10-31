@@ -145,8 +145,8 @@ private struct ArchiveEmptyView: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 420)
             HStack(spacing: 12) {
-                Button(loc.t("action_open_archive")) { Dialogs.later { archive.perform(.openArchive) } }
-                Button(loc.t("window_empty_new_archive")) { Dialogs.later { archive.perform(.newArchive) } }
+                Button(loc.t("action_open_archive")) { MainLoop.later { archive.perform(.openArchive) } }
+                Button(loc.t("window_empty_new_archive")) { MainLoop.later { archive.perform(.newArchive) } }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

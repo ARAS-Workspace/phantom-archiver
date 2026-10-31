@@ -40,7 +40,7 @@ class ModelViewController: NSViewController {
     /// @witness ModelViewControllerTests.testAModalRunFromTheMainQueueFollowsTheModel
     private func follow() {
         withObservationTracking { render() } onChange: { [weak self] in
-            Dialogs.later { self?.follow() }
+            MainLoop.later { self?.follow() }
         }
         fit()
     }

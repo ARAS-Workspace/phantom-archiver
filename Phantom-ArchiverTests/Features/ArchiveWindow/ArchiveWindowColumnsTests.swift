@@ -173,11 +173,15 @@ final class ArchiveWindowColumnsTests: XCTestCase {
         XCTAssertEqual(choice.selectedIndex, 0)
     }
 
-    /// The view chosen is the one new windows open with, and in later launches; a test run neither reads nor writes it.
+    /// The view chosen is the one new windows open with, and in later launches; a test run neither reads nor writes it,
+    /// whatever the app's own copies have saved in the domain they share with the test host.
     func testTheViewChosenIsRememberedOutsideATestRun() throws {
         XCTAssertNil(ArchiveWindow.viewModeStore, "a test run keeps the view chosen")
+        let saved = UserDefaults.standard.object(forKey: ArchiveWindow.viewModeKey) as? String
         let archive = try shown()
-        XCTAssertNil(UserDefaults.standard.object(forKey: ArchiveWindow.viewModeKey), "a test run wrote the view chosen")
+        let now = UserDefaults.standard.object(forKey: ArchiveWindow.viewModeKey) as? String
+        XCTAssertEqual(now, saved, "a test run wrote the view chosen")
+        XCTAssertEqual(ArchiveWindow.make().model.viewMode, .list, "a test run read the view chosen")
         let suiteName = "Phantom-ArchiverTests-ArchiveWindowColumnsTests"
         let suite = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { suite.removePersistentDomain(forName: suiteName) }
@@ -209,6 +213,44 @@ final class ArchiveWindowColumnsTests: XCTestCase {
         let translated = try XCTUnwrap(archive.columns.browser(browser, previewViewControllerForLeafItem: file) as? ColumnPreview)
         XCTAssertTrue(translated.facts().contains(turkish.t("inspector_size") + ": " + Fmt.size(file.totalSize)), "\(translated.facts())")
         XCTAssertNotEqual(english.t("inspector_size"), turkish.t("inspector_size"))
+    }
+
+    /// A long name fits its column as Finder's does, shortened in the middle, and the columns are wide enough to read
+    /// one; a file's facts fit the preview column however long its name: nothing stands past the column's edge, the
+    /// name wraps across the column's width, the symbol is in sight and a long fact is shortened in the middle.
+    func testLongNamesFitTheColumnsAndThePreview() throws {
+        let long = String(repeating: "VEHCar_TownDrivingAmbience06_", count: 3) + "CarInterior.wav"
+        try Data("x".utf8).write(to: workspace.url("src/sub/\(long)"))
+        let archive = try shown()
+        let browser = archive.columns.browser
+        XCTAssertGreaterThanOrEqual(browser.defaultColumnWidth(), 260, "the columns are too narrow for a name")
+        let cell = ColumnCell()
+        let row = try XCTUnwrap(names(in: 0, of: archive).firstIndex(of: "a.txt"))
+        archive.columns.browser(browser, willDisplayCell: cell, atRow: row, column: 0)
+        XCTAssertEqual(cell.lineBreakMode, .byTruncatingMiddle, "a long name loses its end")
+        XCTAssertTrue(Hosting.eventually { browser.window === archive.window })
+        try select("sub", in: 0, of: archive)
+        try select(long, in: 1, of: archive)
+        archive.window?.setContentSize(NSSize(width: 1100, height: 600))
+        archive.window?.layoutIfNeeded()
+        browser.layoutSubtreeIfNeeded()
+        func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+        let name = try XCTUnwrap(all(browser).compactMap { $0 as? NSTextField }.first { $0.stringValue == long }, "no preview")
+        let line = NSFont.boldSystemFont(ofSize: 13).boundingRectForFont.height
+        XCTAssertGreaterThan(name.bounds.height, line * 1.5, "the name does not wrap")
+        let preview = try XCTUnwrap(name.superview)
+        // The name takes the column's width in the pass after the first, as AppKit lays a view out again before drawing
+        preview.layoutSubtreeIfNeeded()
+        let clip = try XCTUnwrap(sequence(first: preview, next: \.superview).first { $0 is NSClipView }, "the preview is not in a column")
+        for view in preview.subviews {
+            let frame = view.convert(view.bounds, to: clip)
+            XCTAssertTrue(frame.minX >= clip.bounds.minX - 0.5 && frame.maxX <= clip.bounds.maxX + 0.5,
+                          "\(type(of: view)) stands past the preview column: \(frame) in \(clip.bounds)")
+        }
+        XCTAssertGreaterThanOrEqual(name.frame.width, clip.bounds.width - 2 * 12 - 4, "the name does not use the column's width")
+        let facts = preview.subviews.compactMap { $0 as? NSTextField }.filter { $0 !== name }
+        XCTAssertFalse(facts.isEmpty)
+        XCTAssertTrue(facts.allSatisfy { $0.lineBreakMode == .byTruncatingMiddle }, "a long fact would lose its end")
     }
 
     /// The browser draws its rows in cells that show an icon (a browser left to itself draws them in plain text cells);

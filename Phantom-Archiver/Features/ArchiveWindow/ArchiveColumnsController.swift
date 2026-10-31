@@ -40,7 +40,7 @@ final class ArchiveColumnsController: NSViewController {
         browser.allowsEmptySelection = true
         browser.columnResizingType = .userColumnResizing
         browser.minColumnWidth = 180
-        browser.setDefaultColumnWidth(220)
+        browser.setDefaultColumnWidth(260)
     }
 
     /// @witness ArchiveWindowColumnsTests.testThePreviewColumnTellsAboutTheFile
@@ -134,6 +134,7 @@ extension ArchiveColumnsController: NSBrowserDelegate {
         guard let cell = cell as? ColumnCell, let node = browser.item(atRow: row, inColumn: column) as? Node else { return }
         let selected = browser.selectedRowIndexes(inColumn: column)?.contains(row) ?? false
         cell.icon = TypeIcon.cellImage(for: node, selected: selected)
+        cell.lineBreakMode = .byTruncatingMiddle
     }
 
     /// @witness ArchiveWindowColumnsTests.testThePreviewColumnTellsAboutTheFile
@@ -174,6 +175,8 @@ final class ColumnCell: NSTextFieldCell {
 final class ColumnPreview: NSViewController {
     private let node: Node
     private let localization: LocalizationManager
+    private let name = NSTextField(wrappingLabelWithString: "")
+    private static let margin: CGFloat = 12
 
     init(node: Node, localization: LocalizationManager) {
         self.node = node
@@ -184,7 +187,7 @@ final class ColumnPreview: NSViewController {
     required init?(coder: NSCoder) { fatalError("ColumnPreview is made in code") }
 
     override func loadView() {
-        let name = NSTextField(wrappingLabelWithString: node.name)
+        name.stringValue = node.name
         name.font = .boldSystemFont(ofSize: 13)
         name.alignment = .center
         let views: [NSView] = [NSImageView(image: symbol()), name] + facts().map(fact)
@@ -192,8 +195,18 @@ final class ColumnPreview: NSViewController {
         stack.orientation = .vertical
         stack.alignment = .centerX
         stack.spacing = 6
-        stack.edgeInsets = NSEdgeInsets(top: 30, left: 12, bottom: 12, right: 12)
+        stack.edgeInsets = NSEdgeInsets(top: 30, left: Self.margin, bottom: Self.margin, right: Self.margin)
+        for view in views { view.widthAnchor.constraint(lessThanOrEqualTo: stack.widthAnchor, constant: -2 * Self.margin).isActive = true }
         view = stack
+    }
+
+    /// @witness ArchiveWindowColumnsTests.testLongNamesFitTheColumnsAndThePreview
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        let column = view.enclosingScrollView?.contentView.bounds.width ?? view.bounds.width
+        let width = max(column - 2 * Self.margin, 80)
+        guard name.preferredMaxLayoutWidth != width else { return }
+        name.preferredMaxLayoutWidth = width
     }
 
     private func symbol() -> NSImage {
@@ -217,6 +230,7 @@ final class ColumnPreview: NSViewController {
         let field = NSTextField(labelWithString: text)
         field.font = .systemFont(ofSize: 11)
         field.textColor = .secondaryLabelColor
+        field.lineBreakMode = .byTruncatingMiddle
         return field
     }
 }

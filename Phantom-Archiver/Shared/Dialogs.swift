@@ -11,14 +11,6 @@ enum Dialogs {
 
     static func activate() { NSApp.activate(ignoringOtherApps: true) }
 
-    /// @witness ArchiveWindowViewTests.testTheEmptyWindowOffersOpenAndNew
-    /// @witness ArchiveWindowTests.testArchivesDroppedAloneOpenInTheirOwnWindows
-    /// @witness ArchiveWindowTests.testItemsDroppedOntoAnOpenArchiveOpenOrCreateArchives
-    /// @witness ModelViewControllerTests.testAModalRunFromTheMainQueueFollowsTheModel
-    static func later(_ action: @escaping @MainActor () -> Void) {
-        RunLoop.main.perform(inModes: [.common]) { MainActor.assumeIsolated(action) }
-    }
-
     /// @witness LaunchQuestionsTests.testASheetIsWaitedFor
     /// @witness LaunchQuestionsTests.testAModalWindowIsWaitedFor
     /// @witness LaunchQuestionsTests.testAnOperationIsWaitedFor

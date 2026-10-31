@@ -176,7 +176,7 @@ extension ArchiveWindow {
     /// @witness ArchiveWindowTests.testOpeningAVolumeSetOpensItOnce
     /// @witness ArchiveWindowTests.testAnArchiveDroppedOntoAnEmptyWindowOpensInIt
     func handleDrop(_ urls: [URL]) {
-        Dialogs.later { [weak self] in self?.openOrCreateArchives(from: urls) }
+        MainLoop.later { [weak self] in self?.openOrCreateArchives(from: urls) }
     }
 
     private func openOrCreateArchives(from urls: [URL]) {
