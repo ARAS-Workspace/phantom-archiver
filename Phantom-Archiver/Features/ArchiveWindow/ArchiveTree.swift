@@ -31,6 +31,9 @@ final class Node: NSObject {
     var folderCount: Int {
         children.reduce(0) { $0 + ($1.isDir ? 1 + $1.folderCount : 0) }
     }
+    /// @witness ArchiveWindowBrowsingTests.testAPackedSizeNotKnownIsLeftBlank
+    /// @witness ArchiveWindowPreviewTests.testAPackedSizeNotKnownIsLeftOut
+    var packedKnown: Bool { isDir || entry?.packedSizeKnown != false }
     var containsEncrypted: Bool {
         if !isDir { return entry?.encrypted ?? false }
         return children.contains { $0.containsEncrypted }
@@ -45,6 +48,7 @@ final class Node: NSObject {
     /// @witness ArchiveWindowBrowsingTests.testEqualValuesComeInTheirNamesOrder
     static func compare(_ lhs: Node, _ rhs: Node, key: String, ascending: Bool) -> Bool {
         if key == "name", lhs.isDir != rhs.isDir { return lhs.isDir }
+        if key == "packed" || key == "ratio", lhs.packedKnown != rhs.packedKnown { return lhs.packedKnown }
         var result: ComparisonResult
         func cmp<T: Comparable>(_ left: T, _ right: T) -> ComparisonResult {
             left < right ? .orderedAscending : (left == right ? .orderedSame : .orderedDescending)

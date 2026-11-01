@@ -234,7 +234,7 @@ extension ArchiveOutlineController: NSOutlineViewDataSource, NSOutlineViewDelega
         case Self.sizeCol:
             cell.textField?.stringValue = Fmt.size(node.totalSize)
         case Self.packedCol:
-            cell.textField?.stringValue = Fmt.size(node.totalPacked)
+            cell.textField?.stringValue = node.packedKnown ? Fmt.size(node.totalPacked) : ""
         case Self.ratioCol:
             cell.textField?.stringValue = entry?.ratio ?? ""
         case Self.dateCol:

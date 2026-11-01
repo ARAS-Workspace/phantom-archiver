@@ -204,4 +204,29 @@ final class ArchiveWindowPreviewTests: XCTestCase {
         XCTAssertNotEqual(dates.first, dates.last, "the entries' dates do not differ")
         XCTAssertEqual(try XCTUnwrap(model.preview(loc)).rows.last?.value, "\(dates[0]) – \(dates[1])")
     }
+
+    /// A file whose packed size 7-Zip does not know (any but the first of a solid block) shows no packed size, alone or
+    /// among a selection: it read Zero KB (0%).
+    func testAPackedSizeNotKnownIsLeftOut() throws {
+        let path = workspace.path("solid.7z")
+        create(path, workspace.sources, SevenZipBridge.CreateOptions(format: "7z", solid: 1))
+        let model = ArchiveWindowModel { path, _ in
+            guard case .ok(let info) = ArchiveReader.list(path, password: nil) else { return nil }
+            return info
+        }
+        model.open(path)
+        XCTAssertTrue(model.reload())
+        var files: [Node] = []
+        func walk(_ node: Node) { node.children.forEach { $0.isDir ? walk($0) : files.append($0) } }
+        walk(model.root)
+        let unknown = try XCTUnwrap(files.first { $0.entry?.packedSize == 0 && $0.totalSize > 0 }, "every file has a packed size")
+        let packedLabel = loc.t("inspector_packed_size")
+        model.selection = [unknown]
+        XCTAssertEqual(model.preview(loc)?.rows.contains { $0.label == packedLabel }, false, "one file")
+        model.selection = files
+        XCTAssertEqual(model.preview(loc)?.rows.contains { $0.label == packedLabel }, false, "a selection holding it")
+        let known = try XCTUnwrap(files.first { $0.entry?.packedSize ?? 0 > 0 })
+        model.selection = [known]
+        XCTAssertEqual(model.preview(loc)?.rows.contains { $0.label == packedLabel }, true, "a file of known packed size")
+    }
 }

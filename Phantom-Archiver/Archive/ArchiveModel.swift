@@ -18,6 +18,7 @@ struct ArchiveEntry {
     var compression: String = ""
 
     var displayName: String { (name as NSString).lastPathComponent }
+    var packedSizeKnown: Bool { packedSize > 0 || size == 0 }
 }
 
 struct ArchiveInfo {

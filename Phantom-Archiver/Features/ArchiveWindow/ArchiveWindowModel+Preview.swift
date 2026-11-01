@@ -57,10 +57,10 @@ extension ArchiveWindowModel {
 
     /// @witness ArchiveWindowPreviewTests.testOneEntrysFacts
     private func rows(of node: Node, _ loc: LocalizationManager) -> [PreviewRow] {
-        var rows = [
-            PreviewRow(label: loc.t("inspector_size"), value: Fmt.size(node.totalSize)),
-            PreviewRow(label: loc.t("inspector_packed_size"), value: packed(node.totalPacked, of: node.totalSize, loc)),
-        ]
+        var rows = [PreviewRow(label: loc.t("inspector_size"), value: Fmt.size(node.totalSize))]
+        if node.packedKnown {
+            rows.append(PreviewRow(label: loc.t("inspector_packed_size"), value: packed(node.totalPacked, of: node.totalSize, loc)))
+        }
         if let entry = node.entry, !node.isDir {
             if !entry.mtime.isEmpty { rows.append(PreviewRow(label: loc.t("inspector_modified"), value: entry.mtime)) }
             if !entry.crc.isEmpty { rows.append(PreviewRow(label: "CRC32", value: entry.crc)) }
@@ -74,10 +74,10 @@ extension ArchiveWindowModel {
         let outermost = Self.outermost(selection)
         let size = outermost.reduce(0) { $0 + $1.totalSize }
         let packedSize = outermost.reduce(0) { $0 + $1.totalPacked }
-        var rows = [
-            PreviewRow(label: loc.t("inspector_size"), value: Fmt.size(size)),
-            PreviewRow(label: loc.t("inspector_packed_size"), value: packed(packedSize, of: size, loc)),
-        ]
+        var rows = [PreviewRow(label: loc.t("inspector_size"), value: Fmt.size(size))]
+        if outermost.allSatisfy(\.packedKnown) {
+            rows.append(PreviewRow(label: loc.t("inspector_packed_size"), value: packed(packedSize, of: size, loc)))
+        }
         let dates = selection.compactMap { $0.entry?.mtime }.filter { !$0.isEmpty }.sorted()
         if let first = dates.first, let last = dates.last {
             rows.append(PreviewRow(label: loc.t("inspector_modified"), value: first == last ? first : "\(first) – \(last)"))

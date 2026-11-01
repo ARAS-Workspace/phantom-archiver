@@ -2,7 +2,7 @@ import XCTest
 @testable import PhantomArchiver
 
 /// The list's columns, as Finder's: the header's menu shows and hides them, the name column stays first, and a double
-/// click on a divider fits the widest text.
+/// click on a divider fits the widest text; a packed size 7-Zip does not know is left blank.
 extension ArchiveWindowBrowsingTests {
     /// The header's menu lists every column but the name, which always shows, ticked while it shows; choosing one hides
     /// or shows it, as Finder's header menu does.
@@ -64,5 +64,37 @@ extension ArchiveWindowBrowsingTests {
         let field = try XCTUnwrap((outline.view(atColumn: 0, row: row, makeIfNecessary: true) as? NSTableCellView)?.textField)
         field.superview?.layoutSubtreeIfNeeded()
         XCTAssertGreaterThanOrEqual(field.frame.width, field.intrinsicContentSize.width, "the long name is still cut")
+    }
+
+    /// In a solid 7z, 7-Zip gives a packed size for the first file of a block alone: the Packed cell of the others is left
+    /// blank (an empty file's packs to nothing, which is known), and sorting by packed size or share puts them last
+    /// either way. They read Zero KB and came first, as if they had packed to nothing.
+    func testAPackedSizeNotKnownIsLeftBlank() throws {
+        try write(Data(repeating: 1, count: 20_000), "solid/a-first.txt", year: 2020)
+        try write(Data(repeating: 2, count: 20_000), "solid/b-second.txt", year: 2020)
+        try write(Data(), "solid/c-empty.txt", year: 2020)
+        let archive = workspace.path("solid.7z")
+        create(archive, ["a-first.txt", "b-second.txt", "c-empty.txt"].map { workspace.path("solid/\($0)") },
+               SevenZipBridge.CreateOptions(format: "7z", solid: 1))
+        let controller = try opened(archive)
+        defer { controller.close() }
+        let nodes = controller.model.root.children
+        let unknown = try XCTUnwrap(nodes.first { $0.entry?.packedSize == 0 && $0.totalSize > 0 }, "7-Zip gave every file a packed size")
+        let known = try XCTUnwrap(nodes.first { $0.entry?.packedSize ?? 0 > 0 })
+        let empty = try XCTUnwrap(nodes.first { $0.name == "c-empty.txt" })
+        let outline = controller.list.outline
+        let column = try XCTUnwrap(outline.tableColumn(withIdentifier: ArchiveOutlineController.packedCol))
+        let cell = { (node: Node) in
+            (controller.list.outlineView(outline, viewFor: column, item: node) as? NSTableCellView)?.textField?.stringValue
+        }
+        XCTAssertEqual(cell(unknown), "")
+        XCTAssertEqual(cell(known), Fmt.size(known.totalPacked))
+        XCTAssertEqual(cell(empty), Fmt.size(0), "an empty file packs to nothing, which is known")
+        for key in ["packed", "ratio"] {
+            for ascending in [true, false] {
+                outline.sortDescriptors = [NSSortDescriptor(key: key, ascending: ascending)]
+                XCTAssertTrue(controller.model.root.children.last === unknown, "\(key) \(ascending)")
+            }
+        }
     }
 }
