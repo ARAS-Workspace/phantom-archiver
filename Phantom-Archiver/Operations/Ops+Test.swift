@@ -4,6 +4,7 @@ extension Ops {
     /// @witness CommandLineModeTests.testTestReportsTheResult
     /// @witness RARTests.testRar5IsListedExtractedAndTested
     /// @witness DamagedArchiveTests
+    /// @witness ExtractOperationTests.testAWarningIsToldByTestAsByExtract
     static func test(info: ArchiveInfo, password: String?, accepted: Bool = false, host: NSWindow?,
                      completion: @escaping (Bool, String?) -> Void) {
         var pw = password
@@ -26,7 +27,9 @@ extension Ops {
                 case .damaged: break
                 }
             }
-            if result.ok {
+            if result.code == 1 {
+                Dialogs.info(loc.t("test_warnings_title"), result.errorSummary)
+            } else if result.ok {
                 Dialogs.info(loc.t("test_passed_title"), loc.t("test_passed_message", name(info.path)))
             } else {
                 Dialogs.error(loc.t("test_failed_title"), result.errorSummary, details: result.output)

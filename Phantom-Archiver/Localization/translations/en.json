@@ -187,6 +187,7 @@
   "extract_warnings_title": "Extraction finished with warnings",
   "test_passed_title": "Test passed",
   "test_passed_message": "No errors were found in \"%@\".",
+  "test_warnings_title": "Test finished with warnings",
   "test_failed_title": "Test failed",
   "compress_exists_title": "\"%@\" already exists",
   "compress_exists_message": "Create the new archive beside it under another name?",

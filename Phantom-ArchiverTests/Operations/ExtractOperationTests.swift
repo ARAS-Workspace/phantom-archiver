@@ -2,7 +2,8 @@ import XCTest
 @testable import PhantomArchiver
 
 /// Extracting the way the app does (Ops.extract and Ops.listInteractive): the archive's quarantine is carried over to
-/// what it writes, existing items follow the answer to the overwrite question, and a wrong password is asked again.
+/// what it writes, existing items follow the answer to the overwrite question, a wrong password is asked again, and a
+/// warning 7-Zip ends with is told, by Test (Ops.test) as by Extract.
 /// PHANTOM_ARCHIVER_DEBUG_OVERWRITE and PHANTOM_ARCHIVER_DEBUG_PASSWORD(_RETRY) answer the questions;
 /// PHANTOM_ARCHIVER_DEBUG_CONFIRM keeps an error from waiting for a click.
 final class ExtractOperationTests: XCTestCase {
@@ -77,6 +78,25 @@ final class ExtractOperationTests: XCTestCase {
         let renamed = try FileManager.default.contentsOfDirectory(atPath: workspace.path("out/deep/er")).filter { $0 != "c.txt" }
         XCTAssertEqual(renamed.count, 1, "\(renamed)")
         XCTAssertEqual(renamed.first.flatMap { Quarantine.value(of: workspace.path("out/deep/er/\($0)")) }, quarantine, "the renamed copy")
+    }
+
+    /// An archive with bytes after its end, which 7-Zip reads and warns about, is said to have tested with warnings,
+    /// with what 7-Zip said, as an extraction of it says; it was said to have passed, and the warning was dropped.
+    func testAWarningIsToldByTestAsByExtract() throws {
+        let info = try makeArchive("tail.7z")
+        let handle = try FileHandle(forWritingTo: URL(fileURLWithPath: info.path))
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data(repeating: 0x5A, count: 64))
+        try handle.close()
+        let outcome = run(.test(archive: info.path, password: nil))
+        XCTAssertEqual(outcome.code, .warning, "7-Zip does not warn about the tail")
+        let warning = RarResult(outcome).errorSummary
+        XCTAssertFalse(warning.isEmpty)
+        let tested = printed { XCTAssertTrue(finished { Ops.test(info: info, password: nil, host: nil, completion: $0) }) }
+        XCTAssertTrue(tested.contains("\(loc.t("test_warnings_title")): \(warning)"), tested)
+        XCTAssertFalse(tested.contains(loc.t("test_passed_title")), tested)
+        let extracted = try printed { XCTAssertTrue(try extract(info, into: "out")) }
+        XCTAssertTrue(extracted.contains("\(loc.t("extract_warnings_title")): "), extracted)
     }
 
     func testExtractingOverExistingItemsFollowsTheAnswer() throws {

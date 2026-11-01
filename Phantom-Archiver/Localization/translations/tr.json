@@ -187,6 +187,7 @@
   "extract_warnings_title": "Çıkartma uyarılarla tamamlandı",
   "test_passed_title": "Test başarılı",
   "test_passed_message": "\"%@\" arşivinde hata bulunmadı.",
+  "test_warnings_title": "Test uyarılarla tamamlandı",
   "test_failed_title": "Test başarısız",
   "compress_exists_title": "\"%@\" zaten var",
   "compress_exists_message": "Yeni arşiv, yanında başka bir adla oluşturulsun mu?",
