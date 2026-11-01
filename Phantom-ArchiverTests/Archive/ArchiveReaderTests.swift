@@ -53,6 +53,20 @@ final class ArchiveReaderTests: XCTestCase {
         XCTAssertTrue(info.tarCompressed)
     }
 
+    /// A compressed tar whose tar would unpack past the space allowed for it is said not to list in the app's words, as
+    /// an extraction of one says it: the library's English text was shown when it was opened.
+    func testACompressedTarPastTheSpaceAllowedIsSaidInTheAppsWords() throws {
+        let tar = workspace.path("pack.tar")
+        create(tar, workspace.sources, SevenZipBridge.CreateOptions(format: "tar"))
+        let archive = workspace.path("pack.tgz")
+        create(archive, [tar], SevenZipBridge.CreateOptions(format: "gzip"))
+        sevenzip_set_scratch_limit(1024)
+        defer { sevenzip_set_scratch_limit(0) }
+        guard case .error(let result) = ArchiveReader.list(archive, password: nil) else { return XCTFail("it listed") }
+        XCTAssertTrue(result.errorSummary.contains(loc.t("compressed_tar_no_space")), result.errorSummary)
+        XCTAssertFalse(result.notArchive)
+    }
+
     func testEncryptedHeadersAskForThePassword() throws {
         let archive = workspace.path("secret.7z")
         var options = SevenZipBridge.CreateOptions(format: "7z", password: "pw")

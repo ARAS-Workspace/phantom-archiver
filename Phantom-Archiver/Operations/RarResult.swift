@@ -40,9 +40,15 @@ struct RarResult {
 }
 
 extension RarResult {
+    /// @witness ResultTests.testACompressedTarPastTheFreeSpaceIsSaidInTheAppsWords
+    /// @witness ArchiveReaderTests.testACompressedTarPastTheSpaceAllowedIsSaidInTheAppsWords
+    static func message(for code: SevenZipBridge.Code, _ message: String) -> String {
+        code == .noSpace ? loc.t("compressed_tar_no_space") : message
+    }
+
     init(_ outcome: SevenZipBridge.Outcome) {
         var lines = outcome.messages
-        let error = outcome.code == .noSpace ? loc.t("compressed_tar_no_space") : outcome.error
+        let error = Self.message(for: outcome.code, outcome.error)
         if !error.isEmpty, !lines.contains(where: { $0.contains(error) }) {
             lines.append("ERROR: " + error)
         }
