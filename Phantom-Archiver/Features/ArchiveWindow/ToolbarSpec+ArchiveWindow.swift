@@ -12,7 +12,7 @@ extension ToolbarSpec {
               items: [(.extractTo, "action_extract_to"), (.extractHere, "action_extract_here"),
                       (.extractToFolder, "action_extract_to_folder")]),
         .command(.testArchive, symbol: "checkmark.shield", label: "toolbar_test", tip: "toolbar_test_tooltip"),
-        .command(.showPreview, symbol: "sidebar.right", label: "toolbar_info", tip: "toolbar_info_tooltip"),
+        .command(.showPreview, symbol: "sidebar.right", label: "toolbar_preview", tip: "toolbar_preview_tooltip"),
         .command(.closeArchive, symbol: "xmark.circle", label: "action_close_archive", tip: "toolbar_close_tooltip"),
         .search(label: "search_label", placeholder: "search_placeholder"),
         .language,

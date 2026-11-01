@@ -12,6 +12,7 @@ protocol HostedModel: AnyObject, Observable {
     func didClose()
     func didBecomeMain()
     func search(_ text: String)
+    func isOn(_ command: Command) -> Bool
 }
 
 extension HostedModel {
@@ -22,6 +23,7 @@ extension HostedModel {
     func didClose() {}
     func didBecomeMain() {}
     func search(_ text: String) {}
+    func isOn(_ command: Command) -> Bool { false }
 }
 
 @MainActor

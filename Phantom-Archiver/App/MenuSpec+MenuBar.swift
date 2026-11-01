@@ -45,7 +45,6 @@ extension MenuSpec {
             command(.extractSelectedTo, loc.t("action_extract_selected_to")),
             .separator,
             command(.testArchive, loc.t("action_test_archive"), Shortcut("t")),
-            command(.showPreview, loc.t("action_archive_info"), Shortcut("i")),
             .separator,
             standard(#selector(NSWindow.performClose(_:)), loc.t("menu_close"), Shortcut("w")),
             command(.closeArchive, loc.t("action_close_archive"), Shortcut("w", [.command, .shift])),
@@ -67,6 +66,8 @@ extension MenuSpec {
     private static func viewMenu(_ loc: LocalizationManager) -> Menu {
         Menu(title: loc.t("menu_view"), role: nil, items: [
             command(.quickLook, loc.t("action_quick_look"), Shortcut("y")),
+            .separator,
+            command(.showPreview, loc.t("action_show_preview"), Shortcut("p", [.command, .shift])),
             .separator,
             command(.expandAll, loc.t("action_expand_all"),
                     Shortcut(String(UnicodeScalar(NSRightArrowFunctionKey)!), [.command, .option])),

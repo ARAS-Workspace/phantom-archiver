@@ -208,9 +208,9 @@ final class ArchiveWindowCommandTests: XCTestCase {
         XCTAssertFalse(workspace.exists("folder/a.txt"))
     }
 
-    /// The File menu's Test reports through the debug answers; its Info opens the info panel, closed when the window
-    /// comes up, and closes it again.
-    func testTheMenuTestsTheArchiveAndOpensTheInfoPanel() throws {
+    /// The File menu's Test reports through the debug answers; the View menu's Show Preview opens the preview, closed
+    /// when the window comes up, and its item, named Hide Preview while the preview shows, closes it, as Finder's.
+    func testTheMenuTestsTheArchiveAndShowsAndHidesThePreview() throws {
         let controller = try opened(try makeArchive(in: "test"))
         let tested = try printed {
             controller.host?.performCommand(try menuItem(.testArchive))
@@ -218,10 +218,18 @@ final class ArchiveWindowCommandTests: XCTestCase {
         }
         XCTAssertTrue(tested.hasPrefix(loc.t("test_passed_title") + ": "), tested)
         XCTAssertFalse(controller.showsPreview, "the panel came up open")
-        controller.host?.performCommand(try menuItem(.showPreview))
+        let host = try XCTUnwrap(controller.host)
+        let item = try menuItem(.showPreview)
+        XCTAssertTrue(host.validateMenuItem(item))
+        XCTAssertEqual(item.title, loc.t("action_show_preview"))
+        host.performCommand(item)
         XCTAssertTrue(controller.showsPreview)
-        controller.host?.performCommand(try menuItem(.showPreview))
+        XCTAssertTrue(host.validateMenuItem(item))
+        XCTAssertEqual(item.title, loc.t("action_hide_preview"))
+        host.performCommand(item)
         XCTAssertFalse(controller.showsPreview)
+        XCTAssertTrue(host.validateMenuItem(item))
+        XCTAssertEqual(item.title, loc.t("action_show_preview"))
     }
 
     /// The context menu's Extract Selected Here takes the selection alone.

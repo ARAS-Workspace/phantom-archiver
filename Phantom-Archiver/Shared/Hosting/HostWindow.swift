@@ -89,11 +89,13 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
 
     @objc func performCommand(_ sender: Any?) { performCommand(from: sender) }
 
-    func validateMenuItem(_ item: NSMenuItem) -> Bool { canPerformCommand(of: item) }
+    func validateMenuItem(_ item: NSMenuItem) -> Bool { validate(item, localization) }
 
     func validateToolbarItem(_ item: NSToolbarItem) -> Bool { canPerformCommand(of: item) }
 
     func canPerform(_ command: Command) -> Bool { target.canPerform(command) }
+
+    func isOn(_ command: Command) -> Bool { target.isOn(command) }
 
     func perform(_ command: Command) { target.perform(command) }
 

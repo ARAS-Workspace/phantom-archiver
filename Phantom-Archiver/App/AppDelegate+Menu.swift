@@ -41,7 +41,7 @@ extension AppDelegate {
 extension AppDelegate: CommandResponder, NSMenuItemValidation {
     @objc func performCommand(_ sender: Any?) { performCommand(from: sender) }
 
-    func validateMenuItem(_ item: NSMenuItem) -> Bool { canPerformCommand(of: item) }
+    func validateMenuItem(_ item: NSMenuItem) -> Bool { validate(item, loc) }
 
     func canPerform(_ command: Command) -> Bool { command.scope == .app }
 

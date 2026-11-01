@@ -26,6 +26,11 @@ enum Command: String, CaseIterable {
         }
     }
 
+    /// @witness HostWindowCommandTests.testAShowAndHideCommandReadsAsItsWindowStands
+    var toggleTitles: (off: String, on: String)? {
+        self == .showPreview ? ("action_show_preview", "action_hide_preview") : nil
+    }
+
     init?(sender: Any?) {
         guard let command = (sender as? NSMenuItem)?.representedObject as? Command ?? (sender as? CommandCarrying)?.command
         else { return nil }
@@ -43,10 +48,13 @@ protocol CommandResponder: CommandAction {
     func canPerform(_ command: Command) -> Bool
     func perform(_ command: Command)
     func command(for sender: Any?) -> Command?
+    func isOn(_ command: Command) -> Bool
 }
 
 extension CommandResponder {
     func command(for sender: Any?) -> Command? { Command(sender: sender) }
+
+    func isOn(_ command: Command) -> Bool { false }
 
     func performCommand(from sender: Any?) {
         guard let command = command(for: sender), canPerform(command) else { return }
@@ -56,6 +64,14 @@ extension CommandResponder {
     func canPerformCommand(of sender: NSValidatedUserInterfaceItem) -> Bool {
         guard let command = command(for: sender) else { return sender.action != nil }
         return canPerform(command)
+    }
+
+    /// @witness HostWindowCommandTests.testAShowAndHideCommandReadsAsItsWindowStands
+    func validate(_ item: NSMenuItem, _ loc: LocalizationManager) -> Bool {
+        if let command = command(for: item), let titles = command.toggleTitles {
+            item.title = loc.t(isOn(command) ? titles.on : titles.off)
+        }
+        return canPerformCommand(of: item)
     }
 }
 

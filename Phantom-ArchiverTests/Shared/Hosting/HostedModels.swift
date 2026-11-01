@@ -2,13 +2,14 @@ import SwiftUI
 @testable import PhantomArchiver
 
 /// A hosted window's model the HostWindow tests set as they need: its text, whether it may close, whether it takes
-/// commands and which, and what it was told.
+/// commands and which, which are on, and what it was told.
 @MainActor @Observable
 final class TestModel: HostedModel {
     var text = "short"
     var closeAllowed = true
     var takesCommands = false
     var allowed: Set<Command> = []
+    var on: Set<Command> = []
     private(set) var performed: [Command] = []
     private(set) var closed = 0
 
@@ -17,6 +18,7 @@ final class TestModel: HostedModel {
     func perform(_ command: Command) { performed.append(command) }
     func shouldClose() -> Bool { closeAllowed }
     func didClose() { closed += 1 }
+    func isOn(_ command: Command) -> Bool { on.contains(command) }
 }
 
 struct TestView: View {

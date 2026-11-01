@@ -103,6 +103,9 @@ final class ArchiveWindow: HostedModel {
 
     func canPerform(_ command: Command) -> Bool { model.canPerform(command) }
 
+    /// @witness ArchiveWindowCommandTests.testTheMenuTestsTheArchiveAndShowsAndHidesThePreview
+    func isOn(_ command: Command) -> Bool { command == .showPreview && showsPreview }
+
     func search(_ text: String) {
         list.reloadData(selecting: model.search(text.trimmingCharacters(in: .whitespaces)))
     }

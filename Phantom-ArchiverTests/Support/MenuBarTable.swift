@@ -41,7 +41,7 @@ enum MenuBarTable {
         .item("action_extract_here", "e"), .item("action_extract_to_folder", "e", [.command, .option]),
         .item("action_extract_to", "e", [.command, .shift]),
         .item("action_extract_selected_here"), .item("action_extract_selected_to"), .separator,
-        .item("action_test_archive", "t"), .item("action_archive_info", "i"), .separator,
+        .item("action_test_archive", "t"), .separator,
         .item("menu_close", "w"), .item("action_close_archive", "w", [.command, .shift]),
     ])
 
@@ -52,6 +52,7 @@ enum MenuBarTable {
 
     static let view = ExpectedMenu(titleKey: "menu_view", rows: [
         .item("action_quick_look", "y"), .separator,
+        .item("action_show_preview", "p", [.command, .shift]), .separator,
         // NSRightArrowFunctionKey and NSLeftArrowFunctionKey
         .item("action_expand_all", "\u{F703}", [.command, .option]),
         .item("action_collapse_all", "\u{F702}", [.command, .option]), .separator,
