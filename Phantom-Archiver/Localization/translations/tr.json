@@ -162,6 +162,7 @@
   "compress_trash_failed": "Şu kaynak dosyalar Çöp Sepetine taşınamadı: %@",
   "compress_trash_failed_title": "Çöp Sepetine taşınamadı",
   "compress_save_panel_title": "Arşivi Kaydet",
+  "compress_settings_title": "Arşiv bu ayarlarla oluşturulamaz",
   "compress_password_mismatch_title": "Şifreler eşleşmiyor",
   "compress_password_mismatch_message": "Her iki şifre alanına aynı şifreyi girin.",
   "compress_default_archive_name": "arşiv",

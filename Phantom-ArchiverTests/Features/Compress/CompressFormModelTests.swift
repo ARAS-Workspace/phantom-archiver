@@ -160,6 +160,34 @@ final class CompressFormModelTests: XCTestCase {
 
     /// The options keep only what the format takes: no password when it is empty, no split, solid archive or recovery
     /// record where the format has none, the path and the split size trimmed.
+    /// Create refuses what the format cannot take before the window closes, and remembers nothing then: a ZIP password
+    /// beyond printable ASCII or past 99 characters, a RAR password whose 127 scalars count past 127, and a split size
+    /// that is no size (rar reads sizes its own way, 1.5m among them). The window closed first and the choices were
+    /// lost to an error from the operation.
+    func testCreateRefusesWhatTheFormatCannotTake() {
+        let zip = model()
+        zip.password = "Şifre123"
+        zip.passwordRepeat = "Şifre123"
+        XCTAssertEqual(zip.create { true }, .refused(loc.t("zip_password_not_ascii")))
+        zip.password = String(repeating: "a", count: 100)
+        zip.passwordRepeat = zip.password
+        XCTAssertEqual(zip.create { true }, .refused(loc.t("zip_password_too_long")))
+        let rar = model("/a/x.rar", .rar5)
+        rar.password = String(repeating: "😀", count: 127)
+        rar.passwordRepeat = rar.password
+        XCTAssertEqual(rar.create { true }, .refused(loc.t("rar_password_emoji_counted_twice")))
+        let split = model("/a/x.7z", .sevenZip)
+        split.volumeSize = "100X"
+        XCTAssertEqual(split.create { true }, .refused(loc.t("compress_invalid_volume_size", "100X")))
+        XCTAssertNil(store.defaults.object(forKey: "DefaultFormat"), "remembered without creating")
+        split.volumeSize = "100M"
+        guard case .create(let chosen) = split.create(ensureRarTool: { true }) else { return XCTFail("not created") }
+        XCTAssertEqual(chosen.volumeSize, "100M")
+        let rarSplit = model("/a/x.rar", .rar5)
+        rarSplit.volumeSize = "1.5m"
+        guard case .create = rarSplit.create(ensureRarTool: { true }) else { return XCTFail("a size of rar's own was refused") }
+    }
+
     func testCreateKeepsWhatTheFormatTakes() throws {
         let zip = model()
         zip.path = " /a/y "

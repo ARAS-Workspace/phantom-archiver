@@ -162,6 +162,7 @@
   "compress_trash_failed": "These source files could not be moved to the Trash: %@",
   "compress_trash_failed_title": "Moving to the Trash failed",
   "compress_save_panel_title": "Save Archive",
+  "compress_settings_title": "The archive cannot be made with these settings",
   "compress_password_mismatch_title": "Passwords do not match",
   "compress_password_mismatch_message": "Enter the same password in both fields.",
   "compress_default_archive_name": "archive",

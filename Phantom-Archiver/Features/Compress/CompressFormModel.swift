@@ -9,6 +9,7 @@ final class CompressFormModel: ModalModel {
         case noPath
         case noRarTool
         case passwordsDiffer
+        case refused(String)
         case create(CompressOptions)
     }
 
@@ -85,12 +86,14 @@ final class CompressFormModel: ModalModel {
     /// @witness CompressWindowTests.testReturnCreatesWithTheChoicesMade
     /// @witness CompressWindowTests.testWithoutAPathCreateBeepsAndStays
     /// @witness CompressWindowTests.testPasswordsThatDifferAreQuestioned
+    /// @witness CompressWindowTests.testAChoiceTheFormatCannotTakeIsToldWithTheWindowUp
     func submit() {
         switch create(ensureRarTool: ensureRarTool) {
         case .noPath: beep()
         case .noRarTool: break
         case .passwordsDiffer:
             Dialogs.error(loc.t("compress_password_mismatch_title"), loc.t("compress_password_mismatch_message"))
+        case .refused(let problem): Dialogs.error(loc.t("compress_settings_title"), problem)
         case .create(let chosen): finish(chosen)
         }
     }
@@ -115,6 +118,7 @@ final class CompressFormModel: ModalModel {
     /// @witness CompressFormModelTests.testCreateAsksForTheRarToolOnlyForRar
     /// @witness CompressFormModelTests.testCreateWantsThePasswordsToMatch
     /// @witness CompressFormModelTests.testCreateKeepsWhatTheFormatTakes
+    /// @witness CompressFormModelTests.testCreateRefusesWhatTheFormatCannotTake
     func create(ensureRarTool: () -> Bool = RarTools.ensureAvailable) -> Submission {
         let trimmed = path.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return .noPath }
@@ -132,6 +136,8 @@ final class CompressFormModel: ModalModel {
         chosen.deleteAfter = deleteAfter
         let volume = volumeSize.trimmingCharacters(in: .whitespaces)
         chosen.volumeSize = (takesVolumes && !volume.isEmpty) ? volume : nil
+        if let problem = Ops.passwordProblem(chosen.password, format: format) { return .refused(problem) }
+        if !format.isRar, chosen.volumeBytes == nil { return .refused(loc.t("compress_invalid_volume_size", volume)) }
         remember(chosen)
         return .create(chosen)
     }

@@ -87,6 +87,25 @@ final class CompressWindowTests: XCTestCase {
         XCTAssertEqual(returned.map { $0 == nil }, true)
     }
 
+    /// A choice the format cannot take is told with the window still up, which then takes another try.
+    func testAChoiceTheFormatCannotTakeIsToldWithTheWindowUp() {
+        setDebugAnswers()
+        defer { clearDebugAnswers() }
+        let model = model()
+        model.password = "Şifre123"
+        model.passwordRepeat = "Şifre123"
+        var returned: CompressOptions??
+        let output = printed {
+            returned = run(model) { window in
+                Hosting.press(.return, in: window)
+                XCTAssertTrue(NSApp.modalWindow === window, "the window went")
+                Hosting.press(.escape, in: window)
+            }
+        }
+        XCTAssertTrue(output.contains("\(loc.t("compress_settings_title")): \(loc.t("zip_password_not_ascii"))"), output)
+        XCTAssertEqual(returned.map { $0 == nil }, true)
+    }
+
     /// RAR asks for the RAR tool on Create, and the window stays while it is missing.
     func testRarAsksForTheToolAndStaysWithoutIt() {
         setDebugAnswers()
