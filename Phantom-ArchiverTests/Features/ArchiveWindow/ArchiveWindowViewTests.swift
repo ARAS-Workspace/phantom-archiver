@@ -397,6 +397,18 @@ final class ArchiveWindowViewTests: XCTestCase {
         XCTAssertNotEqual(english.t("column_name"), turkish.t("column_name"))
     }
 
+    /// Find (⌘F, Edit ▸ Find) puts the toolbar's search field in front of the keyboard, as Finder's does, whatever the
+    /// window shows: the filter could only be reached with a click.
+    func testFindTypesIntoTheSearchField() throws {
+        let archive = try shown()
+        let window = try XCTUnwrap(archive.window)
+        let search = try XCTUnwrap(window.toolbar?.items.compactMap { $0 as? NSSearchToolbarItem }.first)
+        XCTAssertTrue(archive.canPerform(.find))
+        archive.perform(.find)
+        XCTAssertTrue(Hosting.eventually { (window.firstResponder as? NSText)?.delegate === search.searchField },
+                      "\(String(describing: window.firstResponder))")
+    }
+
     /// A window that has closed lets go of its model and its controller: the two hold each other while it is open.
     func testAClosedWindowLetsGo() throws {
         weak var closedArchive: ArchiveWindow?

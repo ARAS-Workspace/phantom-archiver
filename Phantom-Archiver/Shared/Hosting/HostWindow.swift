@@ -63,6 +63,11 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
         for case let search as NSSearchToolbarItem in window?.toolbar?.items ?? [] { search.searchField.stringValue = "" }
     }
 
+    /// @witness ArchiveWindowViewTests.testFindTypesIntoTheSearchField
+    func beginSearch() {
+        for case let search as NSSearchToolbarItem in window?.toolbar?.items ?? [] { search.beginSearchInteraction() }
+    }
+
     @objc private func languageDidChange() {
         if let title { window?.title = title(localization) }
         if let toolbar = window?.toolbar { toolbarBuilder?.relabel(toolbar) }

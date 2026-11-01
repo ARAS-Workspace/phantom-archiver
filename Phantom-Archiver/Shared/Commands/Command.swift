@@ -9,6 +9,7 @@ enum Command: String, CaseIterable {
     case testArchive, showPreview
     case openSelected, quickLook, expandAll, collapseAll, refresh, revealArchive, closeArchive
     case goBack, goForward, enclosingFolder
+    case find
 
     enum Scope {
         case app
@@ -21,7 +22,7 @@ enum Command: String, CaseIterable {
             return .app
         case .openArchive, .newArchive, .extractHere, .extractToFolder, .extractTo, .extractSelectedHere, .extractSelectedTo,
              .testArchive, .showPreview, .openSelected, .quickLook, .expandAll, .collapseAll, .refresh, .revealArchive,
-             .closeArchive, .goBack, .goForward, .enclosingFolder:
+             .closeArchive, .goBack, .goForward, .enclosingFolder, .find:
             return .window
         }
     }

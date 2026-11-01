@@ -47,7 +47,8 @@ enum MenuBarTable {
 
     static let edit = ExpectedMenu(titleKey: "menu_edit", rows: [
         .item("menu_undo", "z"), .item("menu_redo", "z", [.command, .shift]), .separator,
-        .item("menu_cut", "x"), .item("menu_copy", "c"), .item("menu_paste", "v"), .item("menu_select_all", "a"),
+        .item("menu_cut", "x"), .item("menu_copy", "c"), .item("menu_paste", "v"), .item("menu_select_all", "a"), .separator,
+        .item("menu_find", "f"),
     ])
 
     static let view = ExpectedMenu(titleKey: "menu_view", rows: [

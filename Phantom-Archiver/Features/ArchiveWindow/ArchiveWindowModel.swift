@@ -263,7 +263,7 @@ final class ArchiveWindowModel {
     /// @witness ArchiveWindowCommandTests.testEachStateEnablesTheCommandsItAllows
     func canPerform(_ command: Command) -> Bool {
         switch command {
-        case .openArchive, .newArchive:
+        case .openArchive, .newArchive, .find:
             return true
         case .extractHere, .extractToFolder, .extractTo, .testArchive, .showPreview:
             return info != nil

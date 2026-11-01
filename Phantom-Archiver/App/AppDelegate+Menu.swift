@@ -58,7 +58,7 @@ extension AppDelegate: CommandResponder, NSMenuItemValidation {
         case .newArchive: compressChosen(host: nil, reuse: nil)
         case .extractHere, .extractToFolder, .extractTo, .extractSelectedHere, .extractSelectedTo,
              .testArchive, .showPreview, .openSelected, .quickLook, .expandAll, .collapseAll, .refresh, .revealArchive,
-             .closeArchive, .goBack, .goForward, .enclosingFolder:
+             .closeArchive, .goBack, .goForward, .enclosingFolder, .find:
             break
         }
     }

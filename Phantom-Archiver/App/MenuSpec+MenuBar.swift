@@ -60,6 +60,8 @@ extension MenuSpec {
             standard(#selector(NSText.copy(_:)), loc.t("menu_copy"), Shortcut("c")),
             standard(#selector(NSText.paste(_:)), loc.t("menu_paste"), Shortcut("v")),
             standard(#selector(NSText.selectAll(_:)), loc.t("menu_select_all"), Shortcut("a")),
+            .separator,
+            command(.find, loc.t("menu_find"), Shortcut("f")),
         ])
     }
 

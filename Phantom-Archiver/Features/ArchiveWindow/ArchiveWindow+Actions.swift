@@ -23,6 +23,7 @@ extension ArchiveWindow {
         case .goBack: go { $0.goBack() }
         case .goForward: go { $0.goForward() }
         case .enclosingFolder: go { $0.goUp() }
+        case .find: host?.beginSearch()
         case .showAbout, .checkForUpdates, .showSettings, .showAssociations, .installQuickActions, .openHelp, .openReleaseNotes:
             break
         }
