@@ -1,5 +1,5 @@
-Release:     https://github.com/ARAS-Workspace/7zip-lib/releases/tag/mac-v26.05%2BPhantomArchiver.Patch.1
+Release:     https://github.com/ARAS-Workspace/7zip-lib/releases/tag/mac-v26.05%2BPhantomArchiver.Patch.2
 Branch:      main
-CI Workflow: https://github.com/ARAS-Workspace/7zip-lib/actions/runs/40982769859
+CI Workflow: https://github.com/ARAS-Workspace/7zip-lib/actions/runs/41265814475
 LICENSE:     DOC/License.txt of 7-Zip 26.05 (tag 26.05 of ip7z/7zip), as in the release archive
 LGPL text:   copying.txt is DOC/copying.txt of 7-Zip 26.05 (tag 26.05), as in the release archive

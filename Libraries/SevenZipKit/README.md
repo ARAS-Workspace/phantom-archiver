@@ -2,7 +2,7 @@
 
 Pre-built universal static library for [7-Zip](https://github.com/ARAS-Workspace/7zip-lib) (macOS arm64 + x86_64), with the C interface in `include/7zip_apple.h`.
 
-**Source**: Built from the `main` branch via the [Release macOS workflow](https://github.com/ARAS-Workspace/7zip-lib/actions/runs/40982769859), published as [mac-v26.05+PhantomArchiver.Patch.1](https://github.com/ARAS-Workspace/7zip-lib/releases/tag/mac-v26.05%2BPhantomArchiver.Patch.1). The same details are recorded in `SOURCE`; the licence and the attribution it carries are in `LICENSE` and `NOTICE`, and the full GNU LGPL 2.1 that `LICENSE` refers to is in `copying.txt`.
+**Source**: Built from the `main` branch via the [Release macOS workflow](https://github.com/ARAS-Workspace/7zip-lib/actions/runs/41265814475), published as [mac-v26.05+PhantomArchiver.Patch.2](https://github.com/ARAS-Workspace/7zip-lib/releases/tag/mac-v26.05%2BPhantomArchiver.Patch.2). The same details are recorded in `SOURCE`; the licence and the attribution it carries are in `LICENSE` and `NOTICE`, and the full GNU LGPL 2.1 that `LICENSE` refers to is in `copying.txt`.
 
 ### Verify checksum
 

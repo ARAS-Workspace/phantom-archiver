@@ -38,7 +38,7 @@ final class BundledLicencesTests: XCTestCase {
         XCTAssertTrue(head.contains("Version 2.1, February 1999"), head)
     }
 
-    /// The vendored 7-Zip's release and repository, as SOURCE records them: "mac-v26.05+PhantomArchiver.Patch.1" and
+    /// The vendored 7-Zip's release and repository, as SOURCE records them: "mac-v26.05+PhantomArchiver.Patch.2" and
     /// "https://github.com/ARAS-Workspace/7zip-lib".
     static func sevenZipRelease() throws -> (tag: String, repository: String) {
         let source = try String(contentsOf: Repository.root.appendingPathComponent("Libraries/SevenZipKit/SOURCE"), encoding: .utf8)
@@ -56,7 +56,8 @@ final class BundledLicencesTests: XCTestCase {
         let release = try Self.sevenZipRelease()
         let version = release.tag.replacingOccurrences(of: "mac-v", with: "")
         for expected in [version, release.repository, "CPP/7zip/Archive/Zip/", "ZipItem.cpp", "StringConvert.cpp",
-                         "StringConvert.h", "7zip-license.txt", "lgpl-2.1.txt", "Igor Pavlov"] {
+                         "StringConvert.h", "CPP/7zip/UI/", "ArchiveExtractCallback.cpp", "ArchiveExtractCallback.h",
+                         "Extract.cpp", "Extract.h", "7zip-license.txt", "lgpl-2.1.txt", "Igor Pavlov"] {
             XCTAssertTrue(notices.contains(expected), expected)
         }
     }
