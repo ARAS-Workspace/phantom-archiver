@@ -22,6 +22,11 @@ final class Node: NSObject {
         if !isDir { return entry?.packedSize ?? 0 }
         return children.reduce(0) { $0 + $1.totalPacked }
     }
+    /// Every folder under this node and the node itself, by the bytes of its path.
+    var folders: [[UInt8]: Node] {
+        children.filter(\.isDir).reduce(into: [Array(path.utf8): self]) { $0.merge($1.folders) { first, _ in first } }
+    }
+
     /// @witness ArchiveWindowPreviewTests.testTheFoldersAreTheListsFolders
     var folderCount: Int {
         children.reduce(0) { $0 + ($1.isDir ? 1 + $1.folderCount : 0) }
@@ -58,20 +63,21 @@ final class Node: NSObject {
         return ascending ? result == .orderedAscending : result == .orderedDescending
     }
 
+    /// @witness ArchiveTreeTests.testANameComposedAndDecomposedAreTwoFolders
     static func buildTree(_ entries: [ArchiveEntry]) -> Node {
         let root = Node(name: "", path: "", isDir: true)
-        var folders: [String: Node] = ["": root]
+        var folders: [[UInt8]: Node] = [[]: root]
         func parent(of path: String) -> String {
             let above = (path as NSString).deletingLastPathComponent
             return above == "/" ? "" : above
         }
         func ensure(_ path: String) -> Node {
-            if let existing = folders[path] { return existing }
+            if let existing = folders[Array(path.utf8)] { return existing }
             let parent = ensure(parent(of: path))
             let node = Node(name: (path as NSString).lastPathComponent, path: path, isDir: true)
             node.parent = parent
             parent.children.append(node)
-            folders[path] = node
+            folders[Array(path.utf8)] = node
             return node
         }
         for entry in entries {

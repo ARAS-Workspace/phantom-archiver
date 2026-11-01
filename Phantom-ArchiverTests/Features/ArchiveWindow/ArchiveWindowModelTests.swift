@@ -102,6 +102,27 @@ final class ArchiveWindowModelTests: XCTestCase {
         XCTAssertFalse(model.passwordAccepted, "an archive that did not open")
     }
 
+    /// Folders whose names read alike stay apart: "/dir" (a tar keeps the slash) beside "dir", and a name composed
+    /// beside the same name decomposed; each folder entered is the one shown. "/dir" and "dir" led to whichever came
+    /// first, and the two spellings were one folder.
+    func testFoldersWhoseNamesReadAlikeStayApart() throws {
+        let names = ["/dir/b.txt", "dir/c.txt", "caf\u{E9}/n.txt", "cafe\u{301}/d.txt"]
+        let model = ArchiveWindowModel { path, _ in
+            ArchiveInfo(path: path, kind: .other, details: "", entries: names.map { ArchiveEntry(name: $0, isDirectory: false) })
+        }
+        model.open("/x.tar")
+        XCTAssertTrue(model.reload())
+        for path in ["/dir", "dir", "caf\u{E9}", "cafe\u{301}"] {
+            let folder = try XCTUnwrap(model.root.children.first { $0.path.unicodeScalars.elementsEqual(path.unicodeScalars) },
+                                       "no folder \(path.unicodeScalars.map { String($0.value, radix: 16) })")
+            model.enter(folder)
+            XCTAssertTrue(model.folder === folder, path)
+            XCTAssertEqual(model.folder.children.count, 1, path)
+        }
+        model.close()
+        XCTAssertTrue(model.folder === model.root, "the closed archive's folder is still shown")
+    }
+
     /// Into a folder, back, forward and up: the folder the window shows and its history, which a file, the folder
     /// itself and the top's enclosing folder leave as they were. Listing again keeps the folder; opening an archive, or
     /// closing it, starts again at the top with no history.

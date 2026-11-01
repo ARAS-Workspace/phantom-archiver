@@ -24,4 +24,12 @@ final class ArchiveTreeTests: XCTestCase {
             XCTAssertEqual(ArchiveWindowModel.extracted(Node(name: "", path: name, isDir: false), in: "/t"), expected, name)
         }
     }
+
+    /// A folder name composed and the same name decomposed are two folders, as they are two names in the archive and on
+    /// the disk 7-Zip writes them to: they were one folder holding both files.
+    func testANameComposedAndDecomposedAreTwoFolders() {
+        let root = Node.buildTree([entry("caf\u{E9}/a.txt"), entry("cafe\u{301}/b.txt")])
+        XCTAssertEqual(root.children.count, 2)
+        XCTAssertEqual(root.children.map(\.children.count), [1, 1])
+    }
 }

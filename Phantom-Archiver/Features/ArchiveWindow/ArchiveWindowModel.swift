@@ -25,6 +25,7 @@ final class ArchiveWindowModel {
     private(set) var forward: [String] = []
     private(set) var origin: Origin?
     @ObservationIgnored private var selectionBeforeSearch: [String] = []
+    @ObservationIgnored private var folders: [[UInt8]: Node] = [:]
     @ObservationIgnored private let list: (String, inout String?) -> ArchiveInfo?
     @ObservationIgnored let size: (String) -> Int64?
 
@@ -65,6 +66,7 @@ final class ArchiveWindowModel {
         self.info = info
         passwordAccepted = info.headersEncrypted && password != nil
         root = Node.buildTree(info.entries)
+        folders = root.folders
         root.sortRecursively(key: sortKey, ascending: sortAscending)
         applyFilter()
         return true
@@ -89,6 +91,7 @@ final class ArchiveWindowModel {
         password = nil
         passwordAccepted = false
         root = Node(name: "", path: "", isDir: true)
+        folders = [:]
         filterText = ""
         filtered = nil
         selection = []
@@ -104,18 +107,14 @@ final class ArchiveWindowModel {
     var folder: Node { node(at: folderPath) ?? root }
 
     /// @witness ArchiveWindowModelTests.testGoingIntoFoldersAndBack
+    /// @witness ArchiveWindowModelTests.testFoldersWhoseNamesReadAlikeStayApart
     func node(at path: String) -> Node? {
-        var node = root
-        for name in path.split(separator: "/").map(String.init) {
-            guard let child = node.children.first(where: { $0.isDir && $0.name == name }) else { return nil }
-            node = child
-        }
-        return node
+        folders[Array(path.utf8)]
     }
 
     /// @witness ArchiveWindowModelTests.testGoingIntoFoldersAndBack
     func enter(_ node: Node) {
-        guard node.isDir, node.path != folder.path else { return }
+        guard node.isDir, !node.path.utf8.elementsEqual(folder.path.utf8) else { return }
         back.append(folder.path)
         forward = []
         folderPath = node.path

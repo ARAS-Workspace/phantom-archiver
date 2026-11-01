@@ -117,7 +117,11 @@ extension ArchiveWindow {
         }
         move(model)
         list.reload()
-        if let child = model.folder.children.first(where: { $0.path == left }) { list.select(child) } else { list.showTop() }
+        if let child = model.folder.children.first(where: { $0.path.utf8.elementsEqual(left.utf8) }) {
+            list.select(child)
+        } else {
+            list.showTop()
+        }
     }
 
     /// @witness ArchiveWindowTests.testAFileInsideGoesToItsApp

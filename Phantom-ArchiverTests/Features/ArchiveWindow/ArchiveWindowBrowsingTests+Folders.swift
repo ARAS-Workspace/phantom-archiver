@@ -1,7 +1,8 @@
 import XCTest
 @testable import PhantomArchiver
 
-/// Going into folders and back: a folder entered, or reached again with Forward, opens at its top.
+/// Going into folders and back: a folder entered, or reached again with Forward, opens at its top, and Back selects
+/// the folder left whatever its spelling.
 extension ArchiveWindowBrowsingTests {
     /// A folder entered, or reached again with Forward, opens at its top, whatever the folder left was scrolled to; Back
     /// comes out with the folder left selected in view. The new folder kept the old one's scroll offset, its first rows
@@ -34,5 +35,22 @@ extension ArchiveWindowBrowsingTests {
         outline.scrollRowToVisible(outline.numberOfRows - 1)
         controller.perform(.goForward)
         XCTAssertTrue(firstRowShows(), "the folder reached with Forward did not open at its top")
+    }
+
+    /// Back selects the folder left, also beside a folder whose name reads alike (the same name composed): it selected
+    /// whichever of the two came first.
+    func testBackSelectsTheFolderLeftWhateverItsSpelling() throws {
+        let archive = workspace.path("alike.zip")
+        try HostileArchive.zip([.file("caf\u{E9}/a.txt"), .file("cafe\u{301}/b.txt")]).write(to: URL(fileURLWithPath: archive))
+        let controller = try opened(archive)
+        defer { controller.close() }
+        let folders = controller.model.root.children
+        XCTAssertEqual(folders.count, 2)
+        // The second of the two, which a lookup by name as read would not reach
+        let second = try XCTUnwrap(folders.last)
+        controller.list.select(second)
+        controller.perform(.openSelected)
+        controller.perform(.goBack)
+        XCTAssertTrue(controller.model.selection.first === second, "\(controller.model.selection.map(\.path.unicodeScalars.count))")
     }
 }
