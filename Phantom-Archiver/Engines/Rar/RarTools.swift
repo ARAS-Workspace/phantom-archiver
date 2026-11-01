@@ -22,6 +22,23 @@ enum RarTools {
         return module
     }
 
+    enum Tool: Equatable {
+        case missing
+        case own(version: String)
+        case system(version: String, path: String)
+    }
+
+    static var tool: Tool {
+        classify(rarURL, version: version, own: [(installDir as NSString).appendingPathComponent("rar")]
+                    + [UserDefaults.standard.string(forKey: "RarPath")].compactMap { $0 })
+    }
+
+    /// @witness RarInstallTests.testAToolIsMissingOwnOrTheSystems
+    static func classify(_ url: URL?, version: String?, own: [String]) -> Tool {
+        guard let url, let version else { return .missing }
+        return own.contains(url.path) ? .own(version: version) : .system(version: version, path: url.path)
+    }
+
     static var version: String? {
         guard let url = rarURL else { return nil }
         let process = Process()

@@ -79,7 +79,7 @@ enum PreviewFixtures {
     }
 
     static func settings(rarVersion: String?) -> SettingsModel {
-        let tool = RarToolService(isInstalled: { rarVersion != nil }, version: { rarVersion }, install: {}, remove: {})
+        let tool = RarToolService(state: { rarVersion.map { .own(version: $0) } ?? .missing }, install: {}, remove: {})
         return SettingsModel(store: PrefsStore(defaults: PreviewEnvironment.defaults) { rarVersion != nil }, tool: tool,
                              showAssociations: {})
     }

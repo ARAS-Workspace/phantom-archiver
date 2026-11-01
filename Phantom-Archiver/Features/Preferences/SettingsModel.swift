@@ -4,13 +4,12 @@ import Observation
 /// @witness SettingsModelTests.testTheRarToolsRow
 /// @witness SettingsWindowTests.testTheRarToolsButton
 struct RarToolService {
-    var isInstalled: () -> Bool
-    var version: () -> String?
+    var state: () -> RarTools.Tool
     var install: () -> Void
     var remove: () -> Void
 
-    static let installed = RarToolService(isInstalled: { RarTools.available }, version: { RarTools.version },
-                                          install: { _ = RarTools.ensureAvailable() }, remove: { RarTools.uninstall() })
+    static let installed = RarToolService(state: { RarTools.tool }, install: { _ = RarTools.ensureAvailable() },
+                                          remove: { RarTools.uninstall() })
 }
 
 /// @witness SettingsModelTests
@@ -24,8 +23,7 @@ final class SettingsModel: HostedModel {
     var revealAfterExtract: Bool { didSet { save { $0.revealAfterExtract = revealAfterExtract } } }
     var revealAfterCompress: Bool { didSet { save { $0.revealAfterCompress = revealAfterCompress } } }
     var checkUpdates: Bool { didSet { save { $0.checkUpdates = checkUpdates } } }
-    private(set) var rarVersion: String?
-    private(set) var rarInstalled: Bool
+    private(set) var rarTool: RarTools.Tool
     @ObservationIgnored private let store: PrefsStore
     @ObservationIgnored private let tool: RarToolService
     @ObservationIgnored private let showAssociations: () -> Void
@@ -43,8 +41,7 @@ final class SettingsModel: HostedModel {
         revealAfterExtract = store.revealAfterExtract
         revealAfterCompress = store.revealAfterCompress
         checkUpdates = store.checkUpdates
-        rarVersion = tool.version()
-        rarInstalled = tool.isInstalled()
+        rarTool = tool.state()
     }
 
     /// @witness SettingsModelTests.testReloadReadsWithoutSaving
@@ -65,22 +62,37 @@ final class SettingsModel: HostedModel {
     // MARK: Texts
 
     func title(of format: ArchiveFormat, _ loc: LocalizationManager) -> String {
-        format.title(loc, rarAvailable: rarInstalled)
+        format.title(loc, rarAvailable: rarTool != .missing)
     }
 
     /// @witness SettingsModelTests.testTheRarToolsRow
+    /// @witness SettingsModelTests.testASystemToolIsNamedAndLeftWhereItIs
     func toolStatus(_ loc: LocalizationManager) -> String {
-        rarVersion.map { loc.t("prefs_rar_installed", $0) } ?? loc.t("prefs_rar_not_installed")
+        switch rarTool {
+        case .missing: return loc.t("prefs_rar_not_installed")
+        case .own(let version): return loc.t("prefs_rar_installed", version)
+        case let .system(version, path): return loc.t("prefs_rar_system", version, path)
+        }
     }
 
     func toolButtonTitle(_ loc: LocalizationManager) -> String {
-        rarVersion == nil ? loc.t("prefs_rar_install") : loc.t("prefs_rar_remove")
+        rarTool == .missing ? loc.t("prefs_rar_install") : loc.t("prefs_rar_remove")
+    }
+
+    /// @witness SettingsWindowTests.testASystemToolHasNoButton
+    var showsToolButton: Bool {
+        if case .system = rarTool { return false }
+        return true
     }
 
     // MARK: Actions
 
     func toolAction() {
-        if rarInstalled { tool.remove() } else { tool.install() }
+        switch rarTool {
+        case .missing: tool.install()
+        case .own: tool.remove()
+        case .system: break
+        }
         refreshTool()
     }
 
@@ -93,7 +105,6 @@ final class SettingsModel: HostedModel {
     }
 
     private func refreshTool() {
-        rarVersion = tool.version()
-        rarInstalled = tool.isInstalled()
+        rarTool = tool.state()
     }
 }

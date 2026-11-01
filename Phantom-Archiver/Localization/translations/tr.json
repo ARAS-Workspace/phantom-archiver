@@ -224,6 +224,7 @@
   "prefs_check_updates": "Günde bir kez GitHub'dan güncelleme denetle",
   "prefs_label_rar_tool": "RAR aracı:",
   "prefs_rar_installed": "Kurulu: %@",
+  "prefs_rar_system": "Kurulu: %@ (%@)",
   "prefs_rar_not_installed": "Kurulu değil (RAR oluşturmak için gerekir)",
   "prefs_rar_install": "RAR Aracını Kur…",
   "prefs_rar_remove": "RAR Aracını Kaldır",

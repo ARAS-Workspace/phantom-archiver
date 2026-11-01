@@ -88,6 +88,7 @@ final class SettingsController: ModelViewController {
         show(checkUpdates, loc.t("prefs_check_updates"), model.checkUpdates)
         toolStatus.stringValue = model.toolStatus(loc)
         tool.title = model.toolButtonTitle(loc)
+        tool.isHidden = !model.showsToolButton
         associations.title = loc.t("action_file_associations")
     }
 

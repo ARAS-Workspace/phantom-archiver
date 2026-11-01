@@ -5,15 +5,18 @@ import XCTest
 /// saved, the RAR tool's row and the file associations, all on a store and a RAR tool of the class's own.
 @MainActor
 final class SettingsModelTests: XCTestCase {
-    /// A RAR tool that is only a flag and a version.
+    /// A RAR tool that is only a version, the app's own unless it sits at `systemPath`.
     private final class Tool {
         var version: String?
+        var systemPath: String?
         var installs = 0
         var removals = 0
         var service: RarToolService {
-            RarToolService(isInstalled: { [unowned self] in version != nil }, version: { [unowned self] in version },
-                           install: { [unowned self] in installs += 1; version = "7.23" },
-                           remove: { [unowned self] in removals += 1; version = nil })
+            RarToolService(state: { [unowned self] in
+                guard let version else { return .missing }
+                return systemPath.map { .system(version: version, path: $0) } ?? .own(version: version)
+            }, install: { [unowned self] in installs += 1; version = "7.23" },
+               remove: { [unowned self] in removals += 1; version = nil })
         }
     }
 
@@ -82,7 +85,7 @@ final class SettingsModelTests: XCTestCase {
         store.solid = true
         model.reload()
         XCTAssertEqual(model.defaultFormat, .rar5)
-        XCTAssertEqual(model.rarVersion, "7.23", "the tool was not read again")
+        XCTAssertEqual(model.rarTool, .own(version: "7.23"), "the tool was not read again")
         XCTAssertTrue(model.solid)
         XCTAssertNil(defaults.object(forKey: "DefaultFormat"), "the worked-out format was saved")
         tool.version = nil
@@ -97,13 +100,26 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertEqual(model.toolButtonTitle(loc), loc.t("prefs_rar_install"))
         model.toolAction()
         XCTAssertEqual(tool.installs, 1)
-        XCTAssertEqual(model.rarVersion, "7.23")
+        XCTAssertEqual(model.rarTool, .own(version: "7.23"))
         XCTAssertEqual(model.toolStatus(loc), loc.t("prefs_rar_installed", "7.23"))
         XCTAssertEqual(model.toolButtonTitle(loc), loc.t("prefs_rar_remove"))
         model.toolAction()
         XCTAssertEqual(tool.removals, 1)
-        XCTAssertNil(model.rarVersion)
+        XCTAssertEqual(model.rarTool, .missing)
         XCTAssertEqual(tool.installs, 1)
+    }
+
+    /// A tool the system has (in /usr/local/bin or Homebrew's) is named with its version and place, and the row offers
+    /// no button: the app cannot remove it. Its Remove deleted only the app's own folder, and the tool stayed.
+    func testASystemToolIsNamedAndLeftWhereItIs() {
+        tool.version = "7.23"
+        tool.systemPath = "/usr/local/bin/rar"
+        let model = model()
+        XCTAssertEqual(model.toolStatus(loc), loc.t("prefs_rar_system", "7.23", "/usr/local/bin/rar"))
+        XCTAssertFalse(model.showsToolButton)
+        model.toolAction()
+        XCTAssertEqual(tool.installs + tool.removals, 0)
+        XCTAssertEqual(model.title(of: .rar5, loc), ArchiveFormat.rar5.title(loc, rarAvailable: true))
     }
 
     /// RAR's name says when it needs the tool, in the language asked for, and follows the tool coming and going.

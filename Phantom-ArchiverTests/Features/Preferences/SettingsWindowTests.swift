@@ -13,6 +13,7 @@ final class SettingsWindowTests: XCTestCase {
     private var store: PrefsStore!
     private var manager: LocalizationManager!
     private var version: String?
+    private var systemPath: String?
     private var installs = 0
     private var associations = 0
 
@@ -22,6 +23,7 @@ final class SettingsWindowTests: XCTestCase {
         store = PrefsStore(defaults: defaults) { [unowned self] in version != nil }
         manager = LocalizationManager.preview(.en, defaults: defaults)
         version = nil
+        systemPath = nil
         installs = 0
         associations = 0
     }
@@ -34,9 +36,10 @@ final class SettingsWindowTests: XCTestCase {
     }
 
     private func model() -> SettingsModel {
-        let tool = RarToolService(isInstalled: { [unowned self] in version != nil }, version: { [unowned self] in version },
-                                  install: { [unowned self] in installs += 1; version = "7.23" },
-                                  remove: { [unowned self] in version = nil })
+        let tool = RarToolService(state: { [unowned self] in
+            guard let version else { return .missing }
+            return systemPath.map { .system(version: version, path: $0) } ?? .own(version: version)
+        }, install: { [unowned self] in installs += 1; version = "7.23" }, remove: { [unowned self] in version = nil })
         return SettingsModel(store: store, tool: tool, showAssociations: { [unowned self] in associations += 1 })
     }
 
@@ -88,6 +91,17 @@ final class SettingsWindowTests: XCTestCase {
         XCTAssertNotNil(Hosting.control(manager.t("prefs_rar_installed", "7.23"), in: window))
         XCTAssertTrue(Hosting.press(t("prefs_rar_remove"), in: window))
         XCTAssertNil(version)
+    }
+
+    /// A tool the system has is named with its place, and the row shows no button.
+    func testASystemToolHasNoButton() throws {
+        version = "7.23"
+        systemPath = "/opt/homebrew/bin/rar"
+        let (host, window) = try shown(model())
+        defer { host.dismiss() }
+        XCTAssertNotNil(Hosting.control(manager.t("prefs_rar_system", "7.23", "/opt/homebrew/bin/rar"), in: window))
+        XCTAssertNil(Hosting.control(t("prefs_rar_remove"), in: window), "a button to remove the system's tool")
+        XCTAssertNil(Hosting.control(t("prefs_rar_install"), in: window))
     }
 
     /// The form draws in the language of the manager it is given, whatever the app's: no text, nor RAR's name, is read

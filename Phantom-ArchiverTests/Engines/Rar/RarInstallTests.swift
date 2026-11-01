@@ -183,4 +183,28 @@ final class RarInstallTests: XCTestCase {
     func testAFolderWithoutRarIsRefused() throws {
         assertRefused(URL(fileURLWithPath: try workspace.makeDirectory("empty")), "rar_tool_err_not_found")
     }
+
+    /// The tool in use is the app's own when it is the copy in the app's folder or the one RarPath names, the system's
+    /// anywhere else, and missing when there is none or it does not run (it prints no version). A tool that did not run
+    /// read as missing while Settings' button tried to remove it.
+    func testAToolIsMissingOwnOrTheSystems() {
+        let own = ["/app/rar/rar", "/chosen/rar"]
+        XCTAssertEqual(RarTools.classify(nil, version: nil, own: own), .missing)
+        XCTAssertEqual(RarTools.classify(URL(fileURLWithPath: "/usr/local/bin/rar"), version: nil, own: own), .missing)
+        XCTAssertEqual(RarTools.classify(URL(fileURLWithPath: "/app/rar/rar"), version: "RAR 7.23", own: own), .own(version: "RAR 7.23"))
+        XCTAssertEqual(RarTools.classify(URL(fileURLWithPath: "/chosen/rar"), version: "RAR 7.23", own: own), .own(version: "RAR 7.23"))
+        XCTAssertEqual(RarTools.classify(URL(fileURLWithPath: "/opt/homebrew/bin/rar"), version: "RAR 7.23", own: own),
+                       .system(version: "RAR 7.23", path: "/opt/homebrew/bin/rar"))
+    }
+
+    /// The tool RarPath names (here the fetched one, in the argument domain and never saved) is the app's own, with the
+    /// version it reports.
+    func testTheToolRarPathNamesIsTheAppsOwn() throws {
+        let defaults = UserDefaults.standard
+        let saved = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        defaults.setVolatileDomain(saved.merging(["RarPath": rar.url.path]) { $1 }, forName: UserDefaults.argumentDomain)
+        defer { defaults.setVolatileDomain(saved, forName: UserDefaults.argumentDomain) }
+        let version = try XCTUnwrap(RarTools.version)
+        XCTAssertEqual(RarTools.tool, .own(version: version))
+    }
 }
