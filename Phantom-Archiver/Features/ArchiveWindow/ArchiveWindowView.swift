@@ -9,6 +9,7 @@ struct ArchiveWindowView: View {
 
     static let listMinimum = CGSize(width: 560, height: 300)
     static let panelWidth: CGFloat = 260
+    static let previewWidths: ClosedRange<CGFloat> = 200...600
 
     var body: some View {
         VStack(spacing: 0) {
@@ -18,7 +19,8 @@ struct ArchiveWindowView: View {
                 if archive.showsPreview {
                     Divider()
                     ArchivePreviewView(archive: archive)
-                        .frame(width: Self.panelWidth)
+                        .frame(width: archive.previewWidth)
+                        .overlay(alignment: .leading) { PreviewHandle(archive: archive) }
                 }
             }
             Divider()
@@ -39,6 +41,28 @@ struct ArchiveWindowView: View {
                     }
                 }
         }
+    }
+}
+
+private struct PreviewHandle: View {
+    let archive: ArchiveWindow
+    @State private var start: CGFloat?
+
+    var body: some View {
+        Color.clear
+            .frame(width: 6)
+            .contentShape(Rectangle())
+            .pointerStyle(.columnResize)
+            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                .onChanged { drag in
+                    let from = start ?? archive.previewWidth
+                    start = from
+                    archive.resizePreview(to: from - drag.translation.width)
+                }
+                .onEnded { _ in
+                    start = nil
+                    archive.keepPreviewWidth()
+                })
     }
 }
 

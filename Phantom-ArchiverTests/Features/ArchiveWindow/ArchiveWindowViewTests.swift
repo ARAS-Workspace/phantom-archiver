@@ -306,6 +306,54 @@ final class ArchiveWindowViewTests: XCTestCase {
         XCTAssertTrue(Hosting.eventually { window.contentMinSize.width == list.width }, "\(window.contentMinSize)")
     }
 
+    /// The preview takes the width it is dragged to, between 200 and 600 pt and no wider than leaves the list its least
+    /// width, as Finder's preview pane is dragged; the window keeps room for both.
+    func testThePreviewTakesTheWidthItIsDraggedTo() throws {
+        let archive = try shown()
+        let window = try XCTUnwrap(archive.window)
+        window.setContentSize(NSSize(width: 1000, height: 400))
+        archive.showsPreview = true
+        XCTAssertEqual(archive.previewWidth, 260)
+        archive.resizePreview(to: 300)
+        XCTAssertEqual(archive.previewWidth, 300)
+        XCTAssertTrue(Hosting.eventually { window.contentMinSize.width == 560 + 1 + 300 }, "\(window.contentMinSize)")
+        XCTAssertTrue(Hosting.eventually { abs(archive.list.view.frame.width - (window.contentLayoutRect.width - 1 - 300)) < 1 },
+                      "the panel is not 300 pt wide: \(archive.list.view.frame.width) of \(window.contentLayoutRect.width)")
+        archive.resizePreview(to: 100)
+        XCTAssertEqual(archive.previewWidth, 200, "narrower than the least width")
+        archive.resizePreview(to: 900)
+        XCTAssertEqual(archive.previewWidth, 1000 - 561, "wider than leaves the list its room")
+        window.setContentSize(NSSize(width: 1400, height: 400))
+        archive.resizePreview(to: 900)
+        XCTAssertEqual(archive.previewWidth, 600, "wider than the greatest width")
+    }
+
+    /// The width dragged to is kept for the windows opened after it, but not by a test run, which leaves the user's
+    /// settings as they were.
+    func testThePreviewsWidthIsRememberedOutsideATestRun() throws {
+        XCTAssertNil(ArchiveWindow.previewWidthStore, "a test run keeps the width")
+        let before = UserDefaults.standard.object(forKey: ArchiveWindow.previewWidthKey) as? Double
+        let archive = try shown()
+        try XCTUnwrap(archive.window).setContentSize(NSSize(width: 1200, height: 400))
+        archive.showsPreview = true
+        archive.resizePreview(to: 320)
+        archive.keepPreviewWidth()
+        XCTAssertEqual(UserDefaults.standard.object(forKey: ArchiveWindow.previewWidthKey) as? Double, before, "a test run wrote the width")
+        let suiteName = "Phantom-ArchiverTests-ArchiveWindowViewTests-PreviewWidth"
+        let suite = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer {
+            suite.removePersistentDomain(forName: suiteName)
+            ArchiveWindow.previewWidthStore = nil
+        }
+        ArchiveWindow.previewWidthStore = suite
+        archive.resizePreview(to: 340)
+        archive.keepPreviewWidth()
+        XCTAssertEqual(suite.double(forKey: ArchiveWindow.previewWidthKey), 340)
+        let next = ArchiveWindow.make(localization: manager)
+        defer { next.close() }
+        XCTAssertEqual(next.previewWidth, 340, "a new window did not open with the width kept")
+    }
+
     /// Close on the toolbar lets go of the archive and brings the window back as it came up: no title or subtitle of
     /// the archive's, no proxy icon, the hint, an empty search field, the panel closed and Info refused. The window
     /// stays.

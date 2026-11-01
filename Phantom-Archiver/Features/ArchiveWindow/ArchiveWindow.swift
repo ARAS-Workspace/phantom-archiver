@@ -11,6 +11,7 @@ final class ArchiveWindow: HostedModel {
 
     let model: ArchiveWindowModel
     var showsPreview = false
+    private(set) var previewWidth = ArchiveWindowView.panelWidth
     @ObservationIgnored let localization: LocalizationManager
     @ObservationIgnored private(set) var list: ArchiveOutlineController!
     @ObservationIgnored private(set) var host: Host?
@@ -19,10 +20,25 @@ final class ArchiveWindow: HostedModel {
     var window: NSWindow? { host?.window }
 
     static let frameName = "ArchiveWindow"
+    static let previewWidthKey = "ArchiveWindowPreviewWidth"
+    static var previewWidthStore: UserDefaults? = UnseenWindows.isOn ? nil : .standard
+
+    /// @witness ArchiveWindowViewTests.testThePreviewTakesTheWidthItIsDraggedTo
+    func resizePreview(to width: CGFloat) {
+        let room = (window?.contentLayoutRect.width ?? .infinity) - ArchiveWindowView.listMinimum.width - 1
+        let widths = ArchiveWindowView.previewWidths
+        previewWidth = max(widths.lowerBound, min(width, widths.upperBound, room))
+    }
+
+    /// @witness ArchiveWindowViewTests.testThePreviewsWidthIsRememberedOutsideATestRun
+    func keepPreviewWidth() {
+        Self.previewWidthStore?.set(Double(previewWidth), forKey: Self.previewWidthKey)
+    }
 
     init(model: ArchiveWindowModel? = nil, localization: LocalizationManager = loc) {
         self.model = model ?? ArchiveWindowModel()
         self.localization = localization
+        if let saved = Self.previewWidthStore?.object(forKey: Self.previewWidthKey) as? Double { previewWidth = saved }
         list = ArchiveOutlineController(archive: self)
         list.applyLanguage(localization)
     }
