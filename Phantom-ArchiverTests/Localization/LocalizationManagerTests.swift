@@ -45,13 +45,13 @@ final class LocalizationManagerTests: XCTestCase {
 
     func testPhantomArchiverLangOverridesTheSavedChoice() {
         defaults.set("tr", forKey: LocalizationManager.defaultsKey)
-        XCTAssertEqual(LocalizationManager(defaults: defaults, environment: [DebugVariable.language.rawValue: "en"]).current, .en)
+        XCTAssertEqual(LocalizationManager(defaults: defaults, environment: [DebugVariable.language.name: "en"]).current, .en)
     }
 
     /// The menus, the AppKit windows and the Quick Actions apply the language on didChange: it comes once, before
     /// the setter returns, and finds the new strings and the saved choice in place.
     func testChoosingALanguageAppliesSavesAndAnnouncesItOnce() throws {
-        let manager = LocalizationManager(defaults: defaults, environment: [DebugVariable.language.rawValue: "en"])
+        let manager = LocalizationManager(defaults: defaults, environment: [DebugVariable.language.name: "en"])
         var announced: [String] = []
         let observer = NotificationCenter.default.addObserver(forName: LocalizationManager.didChange, object: manager,
                                                               queue: nil) { _ in
@@ -65,7 +65,7 @@ final class LocalizationManagerTests: XCTestCase {
 
     /// The same language again is no change: no notification, no Observation, nothing saved.
     func testChoosingTheCurrentLanguageChangesNothing() {
-        let manager = LocalizationManager(defaults: defaults, environment: [DebugVariable.language.rawValue: "en"])
+        let manager = LocalizationManager(defaults: defaults, environment: [DebugVariable.language.name: "en"])
         let announced = expectation(forNotification: LocalizationManager.didChange, object: manager)
         announced.isInverted = true
         let observed = expectation(description: "a view showing a text is drawn again")
@@ -79,7 +79,7 @@ final class LocalizationManagerTests: XCTestCase {
     /// SwiftUI views follow the language through Observation: a body that shows a text, or the language itself, is
     /// drawn again when the language changes, without a notification or an .id of its own.
     func testViewsThatShowATextOrTheLanguageAreDrawnAgain() {
-        let manager = LocalizationManager(defaults: defaults, environment: [DebugVariable.language.rawValue: "en"])
+        let manager = LocalizationManager(defaults: defaults, environment: [DebugVariable.language.name: "en"])
         let text = expectation(description: "a view showing a text is drawn again")
         let language = expectation(description: "a view showing the language is drawn again")
         withObservationTracking { _ = manager.t("menu_file") } onChange: { text.fulfill() }
@@ -90,7 +90,7 @@ final class LocalizationManagerTests: XCTestCase {
 
     /// Operations read their texts on their own threads, while the main thread may be changing the language.
     func testTextsCanBeReadOffTheMainThreadWhileTheLanguageChanges() throws {
-        let manager = LocalizationManager(defaults: defaults, environment: [DebugVariable.language.rawValue: "en"])
+        let manager = LocalizationManager(defaults: defaults, environment: [DebugVariable.language.name: "en"])
         let texts = Set(try LocalizationManager.Language.allCases.map { try text("menu_file", in: $0) })
         let readers = 4
         let read = expectation(description: "every text read off the main thread is one of the two")

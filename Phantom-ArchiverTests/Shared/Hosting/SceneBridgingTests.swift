@@ -46,7 +46,7 @@ final class SceneBridgingTests: XCTestCase {
 
     /// An unseen window hosting Bridged with `options`, in English, and the manager to switch.
     private func show(_ options: NSHostingSceneBridgingOptions) -> (NSWindow, LocalizationManager) {
-        let english = LocalizationManager(defaults: defaults, environment: [DebugVariable.language.rawValue: "en"])
+        let english = LocalizationManager(defaults: defaults, environment: [DebugVariable.language.name: "en"])
         let content = NSHostingController(rootView: Bridged().environment(english))
         content.sceneBridgingOptions = options
         let window = Hosting.unseenWindow(content)

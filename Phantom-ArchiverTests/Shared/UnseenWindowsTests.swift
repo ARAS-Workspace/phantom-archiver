@@ -37,7 +37,7 @@ final class UnseenWindowsTests: XCTestCase {
     }
 
     func testTheTestRunKeepsEveryWindowOfTheAppUnseen() throws {
-        XCTAssertTrue(UnseenWindows.isOn, "the scheme's test action does not set \(DebugVariable.unseen.rawValue)")
+        XCTAssertTrue(UnseenWindows.isOn, "the scheme's test action does not set \(DebugVariable.unseen.name)")
         let launched = try XCTUnwrap(AppDelegate.shared).windows
         XCTAssertFalse(launched.isEmpty)
         for controller in launched {

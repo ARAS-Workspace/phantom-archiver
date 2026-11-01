@@ -29,7 +29,7 @@ final class LicencesTests: XCTestCase {
     ]
 
     private func manager(_ language: LocalizationManager.Language) -> LocalizationManager {
-        LocalizationManager(defaults: defaults, environment: [DebugVariable.language.rawValue: language.rawValue])
+        LocalizationManager(defaults: defaults, environment: [DebugVariable.language.name: language.rawValue])
     }
 
     func testLicencesShowsEveryTextTheAppCarries() throws {

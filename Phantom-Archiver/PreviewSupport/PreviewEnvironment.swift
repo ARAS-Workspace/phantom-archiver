@@ -9,7 +9,7 @@ extension View {
 
 extension LocalizationManager {
     static func preview(_ language: Language, defaults: UserDefaults = PreviewEnvironment.defaults) -> LocalizationManager {
-        LocalizationManager(defaults: defaults, environment: [DebugVariable.language.rawValue: language.rawValue])
+        LocalizationManager(defaults: defaults, environment: [DebugVariable.language.name: language.rawValue])
     }
 }
 

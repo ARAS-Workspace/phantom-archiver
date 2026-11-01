@@ -16,8 +16,8 @@ extension XCTestCase {
 
     /// Runs `body` with these variables set in the test host, then puts back what they were.
     func withEnvironment(_ variables: [DebugVariable: String], _ body: () throws -> Void) rethrows {
-        let earlier = variables.keys.map { ($0.rawValue, getenv($0.rawValue).map { String(cString: $0) }) }
-        for (variable, value) in variables { setenv(variable.rawValue, value, 1) }
+        let earlier = variables.keys.map { ($0.name, getenv($0.name).map { String(cString: $0) }) }
+        for (variable, value) in variables { setenv(variable.name, value, 1) }
         defer {
             for (name, value) in earlier {
                 if let value { setenv(name, value, 1) } else { unsetenv(name) }
@@ -28,8 +28,8 @@ extension XCTestCase {
 
     /// Runs `body` with these variables removed from the test host, then puts back what they were.
     func withoutEnvironment(_ variables: [DebugVariable], _ body: () throws -> Void) rethrows {
-        let earlier = variables.map { ($0.rawValue, getenv($0.rawValue).map { String(cString: $0) }) }
-        for variable in variables { unsetenv(variable.rawValue) }
+        let earlier = variables.map { ($0.name, getenv($0.name).map { String(cString: $0) }) }
+        for variable in variables { unsetenv(variable.name) }
         defer {
             for (name, value) in earlier {
                 if let value { setenv(name, value, 1) } else { unsetenv(name) }
@@ -71,14 +71,14 @@ extension XCTestCase {
     private static var screen: UnseenScreen?
 
     func setDebugAnswers() {
-        for (variable, value) in Self.debugAnswers { setenv(variable.rawValue, value, 1) }
+        for (variable, value) in Self.debugAnswers { setenv(variable.name, value, 1) }
         let screen = UnseenScreen()
         Self.screen = screen
         Dialogs.prompter = DebugPrompter(base: screen)
     }
 
     func clearDebugAnswers() {
-        for variable in Self.debugAnswers.keys { unsetenv(variable.rawValue) }
+        for variable in Self.debugAnswers.keys { unsetenv(variable.name) }
         XCTAssertEqual(Self.screen?.reached ?? [], [], "a question no debug variable answers came up")
         Self.screen = nil
         Dialogs.prompter = Dialogs.defaultPrompter
@@ -110,5 +110,5 @@ extension XCTestCase {
 
 extension Dictionary where Key == DebugVariable, Value == String {
     /// The variables under their names, as an environment holds them.
-    var byName: [String: String] { [String: String](uniqueKeysWithValues: map { ($0.key.rawValue, $0.value) }) }
+    var byName: [String: String] { [String: String](uniqueKeysWithValues: map { ($0.key.name, $0.value) }) }
 }

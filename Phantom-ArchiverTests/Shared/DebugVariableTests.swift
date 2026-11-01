@@ -9,6 +9,14 @@ final class DebugVariableTests: XCTestCase {
         let names = NSRegularExpression(literal: "PHANTOM_ARCHIVER_[A-Z_]+")
             .matches(in: project, range: NSRange(project.startIndex..., in: project))
             .compactMap { Range($0.range, in: project).map { String(project[$0]) } }
-        XCTAssertEqual(Set(names), [DebugVariable.noUpdateCheck.rawValue, DebugVariable.unseen.rawValue])
+        XCTAssertEqual(Set(names), [DebugVariable.noUpdateCheck.name, DebugVariable.unseen.name])
+    }
+
+    /// Each variable has a name of its own, and every name starts as the Release check looks for: the names are no
+    /// longer raw values, which the compiler kept apart, and only a Debug build carries them.
+    func testEachVariableHasANameOfItsOwn() {
+        let names = DebugVariable.allCases.map(\.name)
+        XCTAssertEqual(Set(names).count, names.count, "\(names)")
+        for name in names { XCTAssertTrue(name.hasPrefix("PHANTOM_ARCHIVER_"), name) }
     }
 }
