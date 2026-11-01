@@ -214,9 +214,10 @@ final class CompressOperationTests: XCTestCase {
 
     /// A name already taken is never written into, in any format: the question offers Create New Archive, which writes
     /// beside it under a free name, and Cancel, which writes nothing. ZIP, 7z and tar also offered to add the items to
-    /// the archive there.
+    /// the archive there. A compressed tar keeps its two extensions in the free name, and its tar is named after it:
+    /// "taken.tar.gz" became "taken.tar 2.gz", holding "taken.tar 2.gz.tar".
     func testATakenNameOffersANewNameOrCancel() throws {
-        for format in [ArchiveFormat.zip, .sevenZip, .tar] {
+        for format in [ArchiveFormat.zip, .sevenZip, .tar, .tgz, .txz, .tbz2] {
             let name = "taken.\(format.ext)"
             XCTAssertTrue(compress([workspace.path("src/a.txt")], options(format, name)).ok, format.ext)
             let before = try Data(contentsOf: workspace.url(name))
@@ -234,6 +235,7 @@ final class CompressOperationTests: XCTestCase {
             XCTAssertTrue(made.ok, format.ext)
             XCTAssertEqual(made.path, workspace.path("taken 2.\(format.ext)"))
             XCTAssertEqual(try Data(contentsOf: workspace.url(name)), before, "\(format.ext): the archive there changed")
+            if format == .tgz { XCTAssertEqual(try gzipName(made.path), "taken 2.tar", "the tar inside is named after the archive") }
         }
     }
 
