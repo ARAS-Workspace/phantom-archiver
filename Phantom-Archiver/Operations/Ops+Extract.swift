@@ -2,10 +2,13 @@ import AppKit
 
 extension Ops {
     static func needsPassword(info: ArchiveInfo, names: [String]?) -> Bool {
-        if info.headersEncrypted { return true }
-        guard let names else { return info.hasEncryptedFiles }
-        return info.entries.contains { entry in
-            entry.encrypted && names.contains { selected in entry.name == selected || entry.name.hasPrefix(selected + "/") }
+        info.headersEncrypted || entries(of: info, in: names).contains { $0.encrypted }
+    }
+
+    static func entries(of info: ArchiveInfo, in names: [String]?) -> [ArchiveEntry] {
+        guard let names else { return info.entries }
+        return info.entries.filter { entry in
+            names.contains { selected in entry.name == selected || entry.name.hasPrefix(selected + "/") }
         }
     }
 
@@ -40,6 +43,7 @@ extension Ops {
                         completion: @escaping (Bool, String?) -> Void) {
         let info = extraction.info
         var pw = password
+        let alreadyAccepted = accepted && password != nil
         let encrypted = needsPassword(info: info, names: extraction.names)
         if encrypted, pw == nil {
             guard let entered = Dialogs.askPassword(archiveName: name(info.path)) else { completion(false, nil); return }
@@ -48,8 +52,8 @@ extension Ops {
         let write = { (password: String?, accepted: Bool) in
             extract(checked: extraction.with(password: password, accepted: accepted), host: host, quiet: quiet, completion: completion)
         }
-        guard let typed = pw, encrypted, !info.headersEncrypted else { write(pw, accepted && password != nil); return }
-        findPassword(typed, of: info, host: host) { found in
+        guard let typed = pw, encrypted, !info.headersEncrypted, !alreadyAccepted else { write(pw, alreadyAccepted); return }
+        findPassword(typed, of: info, names: extraction.names, host: host) { found in
             guard let found else { completion(false, pw); return }
             write(found, true)
         }

@@ -5,6 +5,8 @@ import XCTest
 /// has accepted is not asked for again, nor one the user has just typed twice, and the damage is told in 7-Zip's own
 /// lines. A password counts as accepted once the archive, its names locked, has listed with it, or once the check on
 /// one of its files has gone through. The same password was asked for again and again, and cancelling said nothing.
+/// The check on one file, which Extract runs on a password not yet accepted, takes a file being extracted, and a
+/// damaged file shows which one it took.
 @MainActor
 final class DamagedArchiveTests: XCTestCase {
     private var workspace: Workspace!
@@ -65,21 +67,76 @@ final class DamagedArchiveTests: XCTestCase {
         return ok
     }
 
-    private func extract(_ info: ArchiveInfo, accepted: Bool, answering answers: Answers) throws -> Bool {
-        let destination = try workspace.makeDirectory("out-\(UUID().uuidString)")
+    private func extract(_ info: ArchiveInfo, names: [String]? = nil, accepted: Bool, answering answers: Answers) throws -> Bool {
+        let extraction = Ops.Extraction(info: info, names: names, dest: try workspace.makeDirectory("out-\(UUID().uuidString)"))
         var ok = true
         withPrompter(answers) {
-            ok = finished {
-                Ops.extract(.init(info: info, names: nil, dest: destination), password: "pw", accepted: accepted, host: nil, completion: $0)
-            }
+            ok = finished { Ops.extract(extraction, password: "pw", accepted: accepted, host: nil, completion: $0) }
         }
         return ok
     }
 
-    private func assertToldOnce(_ answers: Answers, _ title: String, asked: Int, _ context: String) {
+    private func assertToldOnce(_ answers: Answers, _ title: String, asked: Int, file: String = "big.bin", _ context: String) {
         XCTAssertEqual(answers.asked, asked, "\(context): the password questions")
         XCTAssertEqual(answers.reports.map(\.title), [loc.t(title)], context)
-        XCTAssertTrue(answers.reports.first?.detail.contains("big.bin") == true, "\(context): \(answers.reports)")
+        XCTAssertTrue(answers.reports.first?.detail.contains(file) == true, "\(context): \(answers.reports)")
+    }
+
+    private func random(_ count: Int) -> Data {
+        var data = Data(count: count)
+        XCTAssertEqual(data.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, $0.count, $0.baseAddress!) }, errSecSuccess)
+        return data
+    }
+
+    /// `files` (name, contents) locked with "pw" in `format`, then `damage` applied to its bytes; `checking` names a file
+    /// that fails and one that comes out, which the archive is checked for.
+    private func locked(_ name: String, format: String, solid: Int32 = -1, files: [(String, Data)],
+                        checking: (damaged: String, intact: String), damage: (inout Data) -> Void) throws -> ArchiveInfo {
+        let folder = try workspace.makeDirectory("src-\(name)")
+        for (file, contents) in files { try contents.write(to: URL(fileURLWithPath: "\(folder)/\(file)")) }
+        let archive = workspace.path(name)
+        create(archive, files.map { "\(folder)/\($0.0)" }, SevenZipBridge.CreateOptions(format: format, solid: solid, password: "pw"))
+        var bytes = try Data(contentsOf: URL(fileURLWithPath: archive))
+        damage(&bytes)
+        try bytes.write(to: URL(fileURLWithPath: archive))
+        for (file, code) in [(checking.damaged, SevenZipBridge.Code.wrongPassword), (checking.intact, .ok)] {
+            let out = try workspace.makeDirectory("probe-\(UUID().uuidString)")
+            let outcome = run(.extract(archive: archive, destination: out, items: [file], overwrite: .overwrite, password: "pw"))
+            XCTAssertEqual(outcome.code, code, "\(name): \(file)")
+        }
+        guard case .ok(let info) = ArchiveReader.list(archive, password: "pw") else { throw XCTSkip("\(name) did not list") }
+        return info
+    }
+
+    /// A ZIP of small.txt (the smaller, first) and big.bin, with a byte of small.txt's encrypted data changed.
+    private func zipDamagingTheSmallFile() throws -> ArchiveInfo {
+        try locked("small-damaged.zip", format: "zip", files: [("small.txt", random(4096)), ("big.bin", random(64 * 1024))],
+                   checking: ("small.txt", "big.bin")) { bytes in
+            let header = Data("PK\u{3}\u{4}".utf8)
+            var at = bytes.startIndex
+            while let found = bytes.range(of: header, in: at..<bytes.endIndex) {
+                let start = found.lowerBound
+                let nameLength = Int(bytes[start + 26]) | Int(bytes[start + 27]) << 8
+                let extraLength = Int(bytes[start + 28]) | Int(bytes[start + 29]) << 8
+                if bytes[(start + 30)..<(start + 30 + nameLength)] == Data("small.txt".utf8) {
+                    bytes[start + 30 + nameLength + extraLength + 100] ^= 0xFF
+                    return
+                }
+                at = found.upperBound
+            }
+            XCTFail("small.txt's header was not found")
+        }
+    }
+
+    /// A solid 7z of a-first.bin and z-small.bin, the smaller, last in the block, with a byte of the block changed a
+    /// thousand bytes before the header (which 7-Zip packs right behind the block): the first file still comes out, the
+    /// last fails.
+    private func solidDamagingTheLastFile() throws -> ArchiveInfo {
+        let files = [("a-first.bin", random(64 * 1024)), ("z-small.bin", random(2048))]
+        return try locked("solid.7z", format: "7z", solid: 1, files: files, checking: ("z-small.bin", "a-first.bin")) { bytes in
+            let next = (0..<8).reduce(0) { $0 | Int(bytes[bytes.startIndex + 12 + $1]) << (8 * $1) }
+            bytes[bytes.startIndex + 32 + next - 1000] ^= 0xFF
+        }
     }
 
     /// A password the archive has accepted is not asked for when an item then fails: the window's, whose archive listed
@@ -135,6 +192,36 @@ final class DamagedArchiveTests: XCTestCase {
             })
         }
         assertToldOnce(answers, "extract_failed_title", asked: 2, "Extract, the password it asked for")
+    }
+
+    /// A password already accepted goes straight to the extraction, without the check on one of its files: here the
+    /// file the check takes is damaged, so a check would have refused the password and asked again.
+    func testAnAcceptedPasswordIsNotCheckedAgain() throws {
+        let zip = try zipDamagingTheSmallFile()
+        let answers = Answers(nil)
+        XCTAssertFalse(try extract(zip, accepted: true, answering: answers))
+        assertToldOnce(answers, "extract_failed_title", asked: 0, file: "small.txt", "an accepted password")
+    }
+
+    /// The check takes one of the files being extracted: the selection's own, whatever the archive's smallest is, and in
+    /// a solid archive the first of them, which 7-Zip reaches without decoding the rest, also once a wrong password has
+    /// been refused. It took the archive's smallest file, here damaged, and asked again for the right password.
+    func testTheCheckTakesAFileBeingExtracted() throws {
+        let zip = try zipDamagingTheSmallFile()
+        var answers = Answers(nil)
+        XCTAssertTrue(try extract(zip, names: ["big.bin"], accepted: false, answering: answers), "the selection")
+        XCTAssertEqual(answers.asked, 0, "the selection")
+        XCTAssertEqual(answers.reports, [], "the selection")
+        answers = Answers("pw")
+        let afterWrong = Ops.Extraction(info: zip, names: ["big.bin"], dest: try workspace.makeDirectory("after-wrong"))
+        withPrompter(answers) { XCTAssertTrue(finished { Ops.extract(afterWrong, password: "nope", host: nil, completion: $0) }) }
+        XCTAssertEqual(answers.asked, 1, "the selection, after a wrong password")
+
+        let solid = try solidDamagingTheLastFile()
+        XCTAssertTrue(solid.solid)
+        answers = Answers(nil)
+        XCTAssertFalse(try extract(solid, accepted: false, answering: answers))
+        assertToldOnce(answers, "extract_failed_title", asked: 0, file: "z-small.bin", "a solid archive")
     }
 
     /// The window hands on what its password has done: once its archive, names locked, has listed with it, Test says

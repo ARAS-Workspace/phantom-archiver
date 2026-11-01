@@ -45,10 +45,11 @@ extension Ops {
 
     /// @witness PasswordTests.testARefusedPasswordLeavesNothingBehind
     /// @witness PasswordTests.testARefusedPasswordKeepsTheFileItWouldReplace
-    static func findPassword(_ password: String, of info: ArchiveInfo, host: NSWindow?, completion: @escaping (String?) -> Void) {
-        guard let sample = info.entries.filter({ $0.encrypted && !$0.isDirectory }).min(by: { $0.size < $1.size }) else {
-            completion(password); return
-        }
+    /// @witness DamagedArchiveTests.testTheCheckTakesAFileBeingExtracted
+    static func findPassword(_ password: String, of info: ArchiveInfo, names: [String]?, host: NSWindow?,
+                             completion: @escaping (String?) -> Void) {
+        let files = entries(of: info, in: names).filter { $0.encrypted && !$0.isDirectory }
+        guard let sample = info.solid ? files.first : files.min(by: { $0.size < $1.size }) else { completion(password); return }
         let scratch = TempDirs.make("password")
         let operation = SevenZipBridge.Operation.extract(archive: info.path, destination: scratch, items: [sample.name],
                                                          overwrite: .overwrite, password: password)
@@ -57,7 +58,7 @@ extension Ops {
             if result.cancelled { completion(nil); return }
             guard result.wrongPassword else { completion(password); return }
             switch retry(after: password, archive: info.path) {
-            case .again(let next): findPassword(next, of: info, host: host, completion: completion)
+            case .again(let next): findPassword(next, of: info, names: names, host: host, completion: completion)
             case .damaged:
                 Dialogs.error(loc.t("extract_failed_title"), result.errorSummary, details: result.output)
                 completion(nil)

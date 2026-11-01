@@ -28,6 +28,7 @@ struct ArchiveInfo {
     var headersEncrypted: Bool = false
     var type: String = ""
     var tarCompressed: Bool = false
+    var solid = false
 
     var hasEncryptedFiles: Bool { headersEncrypted || entries.contains { $0.encrypted } }
     var fileCount: Int { entries.filter { !$0.isDirectory }.count }
