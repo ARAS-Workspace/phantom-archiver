@@ -22,6 +22,10 @@ final class Node: NSObject {
         if !isDir { return entry?.packedSize ?? 0 }
         return children.reduce(0) { $0 + $1.totalPacked }
     }
+    /// @witness ArchiveWindowPreviewTests.testTheFoldersAreTheListsFolders
+    var folderCount: Int {
+        children.reduce(0) { $0 + ($1.isDir ? 1 + $1.folderCount : 0) }
+    }
     var containsEncrypted: Bool {
         if !isDir { return entry?.encrypted ?? false }
         return children.contains { $0.containsEncrypted }

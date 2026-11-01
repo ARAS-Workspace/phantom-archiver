@@ -43,13 +43,12 @@ extension ArchiveWindowModel {
     func archiveRows(_ loc: LocalizationManager) -> [PreviewRow] {
         guard let info, let archivePath else { return [] }
         let onDisk = size(archivePath) ?? 0
-        let folders = info.entries.count - info.fileCount
         return [
             PreviewRow(label: loc.t("inspector_location"), value: location ?? ""),
             PreviewRow(label: loc.t("inspector_archive_size"), value: Fmt.size(onDisk)),
             PreviewRow(label: loc.t("inspector_format"), value: format(info, loc)),
             PreviewRow(label: loc.t("inspector_files"), value: String(info.fileCount)),
-            PreviewRow(label: loc.t("inspector_folders"), value: String(folders)),
+            PreviewRow(label: loc.t("inspector_folders"), value: String(root.folderCount)),
             PreviewRow(label: loc.t("inspector_total_size"), value: Fmt.size(info.totalSize)),
             PreviewRow(label: loc.t("inspector_packed_size"), value: packed(info.totalPacked, of: info.totalSize, loc)),
             PreviewRow(label: loc.t("inspector_encrypted"), value: info.hasEncryptedFiles ? loc.t("yes") : loc.t("no")),

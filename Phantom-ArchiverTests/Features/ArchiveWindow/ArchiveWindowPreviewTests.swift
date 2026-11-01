@@ -72,11 +72,26 @@ final class ArchiveWindowPreviewTests: XCTestCase {
             row(loc.t("inspector_archive_size"), Fmt.size(onDisk)),
             row(loc.t("inspector_format"), model.format(info, loc)),
             row(loc.t("inspector_files"), "3"),
-            row(loc.t("inspector_folders"), String(info.entries.filter(\.isDirectory).count)),
+            row(loc.t("inspector_folders"), "1"),
             row(loc.t("inspector_total_size"), Fmt.size(info.totalSize)),
             row(loc.t("inspector_packed_size"), "\(Fmt.size(info.totalPacked)) (\(percent(info.totalPacked, info.totalSize, loc)))"),
             row(loc.t("inspector_encrypted"), loc.t("no")),
         ])
+    }
+
+    /// The folders are those the list shows, the ones an archive names only in its files' paths among them: a ZIP of
+    /// a/b/c.txt, a/d.txt and e.txt has two, a and a/b. It said none, counting the folder entries alone.
+    func testTheFoldersAreTheListsFolders() throws {
+        let path = workspace.path("nofolders.zip")
+        try HostileArchive.zip([.file("a/b/c.txt"), .file("a/d.txt"), .file("e.txt")]).write(to: URL(fileURLWithPath: path))
+        let model = ArchiveWindowModel { path, _ in
+            guard case .ok(let info) = ArchiveReader.list(path, password: nil) else { return nil }
+            return info
+        }
+        model.open(path)
+        XCTAssertTrue(model.reload())
+        let folders = model.archiveRows(loc).first { $0.label == loc.t("inspector_folders") }
+        XCTAssertEqual(folders?.value, "2")
     }
 
     /// The facts follow the language asked for, the percentage as the language writes one: "(%68)" in Turkish.
