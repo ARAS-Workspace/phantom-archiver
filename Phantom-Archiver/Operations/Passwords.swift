@@ -50,7 +50,7 @@ extension Ops {
                              completion: @escaping (String?) -> Void) {
         let files = entries(of: info, in: names).filter { $0.encrypted && !$0.isDirectory }
         guard let sample = info.solid ? files.first : files.min(by: { $0.size < $1.size }) else { completion(password); return }
-        let scratch = TempDirs.make("password")
+        let scratch = TempDirs.make(.password)
         let operation = SevenZipBridge.Operation.extract(archive: info.path, destination: scratch, items: [sample.name],
                                                          overwrite: .overwrite, password: password)
         runJob(OperationProgress(action: "progress_checking_password", archive: info.path), operation: operation, host: host) { result in

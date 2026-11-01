@@ -18,7 +18,7 @@ extension ArchiveOutlineController {
             show([], from: nil)
             return completion()
         }
-        let tmp = TempDirs.make("ql")
+        let tmp = TempDirs.make(.quickLook)
         Ops.extract(
             .init(info: info, names: files.map { $0.path }, dest: tmp), password: model.password, accepted: model.passwordAccepted,
             host: view.window, quiet: true

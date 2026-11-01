@@ -103,7 +103,7 @@ enum RarTools {
         var sourceDir: String?
         let lower = url.lastPathComponent.lowercased()
         if lower.hasSuffix(".tar.gz") || lower.hasSuffix(".tgz") {
-            let tempDir = TempDirs.make("rar-install")
+            let tempDir = TempDirs.make(.rarInstall)
             defer { try? fm.removeItem(atPath: tempDir) }
             try fm.createDirectory(atPath: tempDir, withIntermediateDirectories: true)
             let process = Process()

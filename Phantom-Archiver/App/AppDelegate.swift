@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NotificationCenter.default.addObserver(
             self, selector: #selector(languageDidChange), name: LocalizationManager.didChange, object: loc)
         launched = true
+        sweepTemporaryCopies()
         scheduleDebugSnapshot()
         if let cmd = pendingCommand {
             NSApp.activate(ignoringOtherApps: true)
@@ -43,6 +44,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         NSApp.activate(ignoringOtherApps: true)
         settleWindowedLaunch()
+    }
+
+    /// @witness TempDirsTests.testALaunchSweepsTheFolderItIsGiven
+    private func sweepTemporaryCopies() {
+        guard let folder = UnseenWindows.isOn ? DebugVariable.sweep.value() : NSTemporaryDirectory() else { return }
+        DispatchQueue.global(qos: .utility).async { TempDirs.sweep(in: folder) }
     }
 
     private func settleWindowedLaunch() {

@@ -19,6 +19,7 @@ enum DebugVariable: String, CaseIterable {
     case noUpdateCheck = "PHANTOM_ARCHIVER_NO_UPDATE_CHECK"
     case snapshot = "PHANTOM_ARCHIVER_SNAPSHOT"
     case snapshotDelay = "PHANTOM_ARCHIVER_SNAPSHOT_DELAY"
+    case sweep = "PHANTOM_ARCHIVER_DEBUG_SWEEP"
 
     func value(in environment: [String: String] = ProcessInfo.processInfo.environment) -> String? {
         environment[rawValue]

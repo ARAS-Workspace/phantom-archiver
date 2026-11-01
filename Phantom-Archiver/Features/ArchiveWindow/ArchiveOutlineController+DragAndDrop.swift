@@ -126,7 +126,7 @@ extension ArchiveOutlineController: NSFilePromiseProviderDelegate {
                 return
             }
 
-            let tmp = TempDirs.make("drag")
+            let tmp = TempDirs.make(.drag)
             dragTempDir = tmp
             dragExtracted = true
             let extraction = Ops.Extraction(info: info, names: ArchiveWindowModel.paths(for: nodes), dest: tmp)

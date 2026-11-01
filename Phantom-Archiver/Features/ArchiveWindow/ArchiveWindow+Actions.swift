@@ -143,7 +143,7 @@ extension ArchiveWindow {
 
     private func extractCopy(of nodes: [Node], then use: @escaping (String?) -> Void) {
         guard let info = model.info else { return use(nil) }
-        let copy = TempDirs.make("open")
+        let copy = TempDirs.make(.open)
         Ops.extract(Ops.Extraction(info: info, names: nodes.map(\.path), dest: copy), password: model.password,
                     accepted: model.passwordAccepted, host: window, quiet: true) { [weak self] ok, pw in
             self?.model.keep(pw, accepted: ok)
