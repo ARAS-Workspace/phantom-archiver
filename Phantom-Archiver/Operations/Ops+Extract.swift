@@ -14,11 +14,20 @@ extension Ops {
         let names: [String]?
         let dest: String
         fileprivate(set) var overwrite: SevenZipBridge.Overwrite = .overwrite
+        fileprivate(set) var password: String?
+        fileprivate(set) var accepted = false
 
         init(info: ArchiveInfo, names: [String]?, dest: String) {
             self.info = info
             self.names = names
             self.dest = dest
+        }
+
+        fileprivate func with(password: String?, accepted: Bool) -> Extraction {
+            var extraction = self
+            extraction.password = password
+            extraction.accepted = accepted
+            return extraction
         }
     }
 
@@ -26,7 +35,8 @@ extension Ops {
     /// @witness HostileArchiveTests
     /// @witness LiteralNameTests.testExtractingANameWithAWildcardExtractsItAlone
     /// @witness LiteralNameTests.testADestinationWithAStarIsTheFolderWrittenInto
-    static func extract(_ extraction: Extraction, password: String?, host: NSWindow?, quiet: Bool = false,
+    /// @witness DamagedArchiveTests
+    static func extract(_ extraction: Extraction, password: String?, accepted: Bool = false, host: NSWindow?, quiet: Bool = false,
                         completion: @escaping (Bool, String?) -> Void) {
         let info = extraction.info
         var pw = password
@@ -35,17 +45,17 @@ extension Ops {
             guard let entered = Dialogs.askPassword(archiveName: name(info.path)) else { completion(false, nil); return }
             pw = entered
         }
-        let write = { (password: String?) in
-            extract(extraction, checkedPassword: password, host: host, quiet: quiet, completion: completion)
+        let write = { (password: String?, accepted: Bool) in
+            extract(checked: extraction.with(password: password, accepted: accepted), host: host, quiet: quiet, completion: completion)
         }
-        guard let typed = pw, encrypted, !info.headersEncrypted else { write(pw); return }
+        guard let typed = pw, encrypted, !info.headersEncrypted else { write(pw, accepted && password != nil); return }
         findPassword(typed, of: info, host: host) { found in
             guard let found else { completion(false, pw); return }
-            write(found)
+            write(found, true)
         }
     }
 
-    private static func extract(_ extraction: Extraction, checkedPassword pw: String?, host: NSWindow?, quiet: Bool,
+    private static func extract(checked extraction: Extraction, host: NSWindow?, quiet: Bool,
                                 completion: @escaping (Bool, String?) -> Void) {
         var extraction = extraction
         let tops = topLevelNames(info: extraction.info, names: extraction.names)
@@ -55,23 +65,26 @@ extension Ops {
             case .overwrite: extraction.overwrite = .overwrite
             case .rename: extraction.overwrite = .rename
             case .skip: extraction.overwrite = .skip
-            case .cancel: completion(false, pw); return
+            case .cancel: completion(false, extraction.password); return
             }
         }
-        runExtract(extraction, password: pw, host: host, quiet: quiet, completion: completion)
+        runExtract(extraction, host: host, quiet: quiet, completion: completion)
     }
 
-    private static func runExtract(_ extraction: Extraction, password: String?, host: NSWindow?, quiet: Bool,
-                                   completion: @escaping (Bool, String?) -> Void) {
+    private static func runExtract(_ extraction: Extraction, host: NSWindow?, quiet: Bool, completion: @escaping (Bool, String?) -> Void) {
         let info = extraction.info
+        let password = extraction.password
         let operation = SevenZipBridge.Operation.extract(archive: info.path, destination: extraction.dest, items: extraction.names,
                                                          overwrite: extraction.overwrite, password: password)
         func finish(_ result: RarResult) {
             if result.cancelled { completion(false, password); return }
-            if result.wrongPassword {
-                guard let pw = Ops.password(after: password, archive: info.path) else { completion(false, password); return }
-                runExtract(extraction, password: pw, host: host, quiet: quiet, completion: completion)
-                return
+            if result.wrongPassword, !extraction.accepted {
+                switch retry(after: password, archive: info.path) {
+                case .again(let pw):
+                    return runExtract(extraction.with(password: pw, accepted: false), host: host, quiet: quiet, completion: completion)
+                case .cancelled: return completion(false, password)
+                case .damaged: break
+                }
             }
             if !result.ok {
                 Dialogs.error(loc.t("extract_failed_title"), result.errorSummary, details: result.output)

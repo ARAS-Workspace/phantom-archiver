@@ -9,6 +9,7 @@ final class ArchiveWindowModel {
     private(set) var archivePath: String?
     private(set) var info: ArchiveInfo?
     var password: String?
+    private(set) var passwordAccepted = false
     private(set) var root = Node(name: "", path: "", isDir: true)
     private(set) var filtered: [Node]?
     /// @witness ArchiveWindowModelTests.testTheFilterAndTheOrder
@@ -47,6 +48,7 @@ final class ArchiveWindowModel {
         archivePath = path
         self.origin = origin
         password = nil
+        passwordAccepted = false
         folderPath = ""
         back = []
         forward = []
@@ -61,10 +63,22 @@ final class ArchiveWindowModel {
             return false
         }
         self.info = info
+        passwordAccepted = info.headersEncrypted && password != nil
         root = Node.buildTree(info.entries)
         root.sortRecursively(key: sortKey, ascending: sortAscending)
         applyFilter()
         return true
+    }
+
+    /// @witness ArchiveWindowModelTests.testThePasswordCountsAsAcceptedOnceItHasWorked
+    func keep(_ password: String?, accepted: Bool) {
+        guard let password else { return }
+        if let kept = self.password, kept.unicodeScalars.elementsEqual(password.unicodeScalars) {
+            passwordAccepted = passwordAccepted || accepted
+        } else {
+            self.password = password
+            passwordAccepted = accepted
+        }
     }
 
     /// @witness ArchiveWindowModelTests.testClosingLetsGoOfTheArchive
@@ -73,6 +87,7 @@ final class ArchiveWindowModel {
         origin = nil
         info = nil
         password = nil
+        passwordAccepted = false
         root = Node(name: "", path: "", isDir: true)
         filterText = ""
         filtered = nil

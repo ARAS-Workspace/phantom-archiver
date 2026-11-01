@@ -13,10 +13,11 @@ extension ArchiveOutlineController {
         guard !files.isEmpty else { return }
         let tmp = TempDirs.make("ql")
         Ops.extract(
-            .init(info: info, names: files.map { $0.path }, dest: tmp), password: model.password, host: view.window, quiet: true
+            .init(info: info, names: files.map { $0.path }, dest: tmp), password: model.password, accepted: model.passwordAccepted,
+            host: view.window, quiet: true
         ) { [weak self] ok, pw in
             guard let self else { return }
-            self.archive?.keep(pw)
+            self.model.keep(pw, accepted: ok)
             guard ok else { return }
             self.previewURLs = files.map { URL(fileURLWithPath: ArchiveWindowModel.extracted($0, in: tmp)) }
             completion()

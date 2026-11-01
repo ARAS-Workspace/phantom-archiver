@@ -7,11 +7,18 @@ extension Ops {
         return decomposed.unicodeScalars.elementsEqual(password.unicodeScalars) ? nil : decomposed
     }
 
+    enum Retry {
+        case again(String), damaged, cancelled
+    }
+
     /// @witness PasswordTests.testArchivesLockedTheEarlierWayOpenWithThePasswordAsTyped
     /// @witness RARTests.testAnArchiveLockedTheEarlierWayOpensWithThePasswordAsTyped
     /// @witness ExtractOperationTests.testAWrongPasswordIsAskedAgain
-    static func password(after password: String?, archive: String) -> String? {
-        decomposedForm(of: password) ?? Dialogs.askPassword(archiveName: (archive as NSString).lastPathComponent, wrong: true)
+    /// @witness DamagedArchiveTests.testThePasswordTypedTwiceIsTakenAsDamage
+    static func retry(after password: String?, archive: String) -> Retry {
+        if let decomposed = decomposedForm(of: password) { return .again(decomposed) }
+        guard let typed = Dialogs.askPassword(archiveName: (archive as NSString).lastPathComponent, wrong: true) else { return .cancelled }
+        return typed == password ? .damaged : .again(typed)
     }
 
     static func zipTakes(password: String?) -> Bool {
@@ -49,8 +56,13 @@ extension Ops {
             try? FileManager.default.removeItem(atPath: scratch)
             if result.cancelled { completion(nil); return }
             guard result.wrongPassword else { completion(password); return }
-            guard let next = Ops.password(after: password, archive: info.path) else { completion(nil); return }
-            findPassword(next, of: info, host: host, completion: completion)
+            switch retry(after: password, archive: info.path) {
+            case .again(let next): findPassword(next, of: info, host: host, completion: completion)
+            case .damaged:
+                Dialogs.error(loc.t("extract_failed_title"), result.errorSummary, details: result.output)
+                completion(nil)
+            case .cancelled: completion(nil)
+            }
         }
     }
 }

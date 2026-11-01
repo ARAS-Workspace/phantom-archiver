@@ -74,16 +74,17 @@ extension ArchiveWindow {
 
     private func extract(names: [String]?, dest: String) {
         guard let info = model.info else { return }
-        Ops.extract(.init(info: info, names: names, dest: dest), password: model.password, host: window) { [weak self] ok, pw in
-            self?.keep(pw)
+        Ops.extract(.init(info: info, names: names, dest: dest), password: model.password, accepted: model.passwordAccepted,
+                    host: window) { [weak self] ok, pw in
+            self?.model.keep(pw, accepted: ok)
             if ok { Ops.revealExtracted(info: info, names: names, dest: dest) }
         }
     }
 
     private func testArchive() {
         guard let info = model.info else { return }
-        Ops.test(info: info, password: model.password, host: window) { [weak self] _, pw in
-            self?.keep(pw)
+        Ops.test(info: info, password: model.password, accepted: model.passwordAccepted, host: window) { [weak self] ok, pw in
+            self?.model.keep(pw, accepted: ok)
         }
     }
 
@@ -142,15 +143,11 @@ extension ArchiveWindow {
     private func extractCopy(of nodes: [Node], then use: @escaping (String?) -> Void) {
         guard let info = model.info else { return use(nil) }
         let copy = TempDirs.make("open")
-        Ops.extract(Ops.Extraction(info: info, names: nodes.map(\.path), dest: copy), password: model.password, host: window,
-                    quiet: true) { [weak self] ok, pw in
-            self?.keep(pw)
+        Ops.extract(Ops.Extraction(info: info, names: nodes.map(\.path), dest: copy), password: model.password,
+                    accepted: model.passwordAccepted, host: window, quiet: true) { [weak self] ok, pw in
+            self?.model.keep(pw, accepted: ok)
             use(ok ? copy : nil)
         }
-    }
-
-    func keep(_ password: String?) {
-        model.password = password ?? model.password
     }
 
     private func selectedPaths() -> [String] { ArchiveWindowModel.paths(for: model.selection) }

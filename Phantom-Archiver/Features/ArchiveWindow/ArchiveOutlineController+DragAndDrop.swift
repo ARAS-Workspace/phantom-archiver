@@ -130,8 +130,8 @@ extension ArchiveOutlineController: NSFilePromiseProviderDelegate {
             dragTempDir = tmp
             dragExtracted = true
             let extraction = Ops.Extraction(info: info, names: ArchiveWindowModel.paths(for: nodes), dest: tmp)
-            Ops.extract(extraction, password: model.password, host: view.window, quiet: true) { ok, pw in
-                self.archive?.keep(pw)
+            Ops.extract(extraction, password: model.password, accepted: model.passwordAccepted, host: view.window, quiet: true) { ok, pw in
+                self.model.keep(pw, accepted: ok)
                 self.dragExtractOK = ok
                 if ok { moveIntoPlace() } else { error = CocoaError(.userCancelled); sem.signal() }
             }

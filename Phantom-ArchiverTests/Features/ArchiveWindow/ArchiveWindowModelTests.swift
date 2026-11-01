@@ -56,6 +56,52 @@ final class ArchiveWindowModelTests: XCTestCase {
         XCTAssertEqual(model.location, AppInfo.abbreviate(workspace.root.path))
     }
 
+    /// The password counts as accepted once the archive, its names locked, has listed with it, or once an operation has
+    /// gone through with it; another password (a decomposed form is another), a new archive or closing it make it one to
+    /// check again, and an operation that hands back no password leaves it as it was.
+    func testThePasswordCountsAsAcceptedOnceItHasWorked() {
+        var options = SevenZipBridge.CreateOptions(format: "7z", password: "pw")
+        options.encryptHeaders = true
+        let locked = workspace.path("locked.7z")
+        create(locked, workspace.sources, options)
+        let model = ArchiveWindowModel { path, password in
+            password = password ?? "pw"
+            guard case .ok(let info) = ArchiveReader.list(path, password: password) else { return nil }
+            return info
+        }
+        model.open(locked)
+        XCTAssertTrue(model.reload())
+        XCTAssertTrue(model.passwordAccepted, "the names listed with it")
+
+        model.open(archive("plain.zip", "zip"))
+        XCTAssertTrue(model.reload())
+        XCTAssertFalse(model.passwordAccepted, "a new archive")
+        model.keep("typed", accepted: false)
+        XCTAssertEqual(model.password, "typed")
+        XCTAssertFalse(model.passwordAccepted)
+        model.keep("typed", accepted: true)
+        XCTAssertTrue(model.passwordAccepted, "an operation went through with it")
+        model.keep("typed", accepted: false)
+        XCTAssertTrue(model.passwordAccepted, "a later operation that did not go through")
+        model.keep(nil, accepted: false)
+        XCTAssertEqual(model.password, "typed")
+        XCTAssertTrue(model.passwordAccepted, "no password handed back")
+        model.keep("şifre", accepted: true)
+        model.keep("şifre".decomposedStringWithCanonicalMapping, accepted: false)
+        XCTAssertTrue(model.password?.unicodeScalars.elementsEqual("şifre".decomposedStringWithCanonicalMapping.unicodeScalars) == true)
+        XCTAssertFalse(model.passwordAccepted, "a decomposed form is another password")
+        model.keep("closing", accepted: true)
+        model.close()
+        XCTAssertNil(model.password)
+        XCTAssertFalse(model.passwordAccepted, "the archive closed")
+
+        model.open(locked)
+        XCTAssertTrue(model.reload())
+        model.open(workspace.path("missing.7z"))
+        XCTAssertFalse(model.reload())
+        XCTAssertFalse(model.passwordAccepted, "an archive that did not open")
+    }
+
     /// Into a folder, back, forward and up: the folder the window shows and its history, which a file, the folder
     /// itself and the top's enclosing folder leave as they were. Listing again keeps the folder; opening an archive, or
     /// closing it, starts again at the top with no history.
