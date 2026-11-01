@@ -130,6 +130,7 @@ final class ArchiveWindow: HostedModel {
     func didClose() {
         AppDelegate.shared.windowClosed(self)
         dropCopy()
+        list.clearPreview()
         let closed = host
         host = nil
         MainLoop.later { withExtendedLifetime(closed) {} }

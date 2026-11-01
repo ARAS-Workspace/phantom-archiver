@@ -10,6 +10,8 @@ final class ArchiveOutlineController: NSViewController {
     let model: ArchiveWindowModel
     private var language: LocalizationManager.Language?
     var previewURLs: [URL] = []
+    var previewFolder: String?
+    var previewGeneration = 0
     let promiseQueue: OperationQueue = {
         let queue = OperationQueue(); queue.maxConcurrentOperationCount = 1; return queue
     }()
@@ -194,7 +196,11 @@ final class ArchiveOutlineController: NSViewController {
 
     override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool { true }
     override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) { panel.dataSource = self; panel.delegate = self }
-    override func endPreviewPanelControl(_ panel: QLPreviewPanel!) { panel.dataSource = nil; panel.delegate = nil }
+    override func endPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        panel.dataSource = nil
+        panel.delegate = nil
+        clearPreview()
+    }
 }
 
 extension ArchiveOutlineController: NSOutlineViewDataSource, NSOutlineViewDelegate {

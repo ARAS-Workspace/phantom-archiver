@@ -12,7 +12,7 @@ final class ArchiveWindowViewTests: XCTestCase {
     private let suiteName = "Phantom-ArchiverTests-ArchiveWindowViewTests"
     private var defaults: UserDefaults!
     private var manager: LocalizationManager!
-    private var workspace: Workspace!
+    var workspace: Workspace!
 
     override func setUpWithError() throws {
         defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
@@ -31,7 +31,7 @@ final class ArchiveWindowViewTests: XCTestCase {
     }
 
     /// A window up, unseen, in the class's language manager, with a ZIP of the sources open in it unless `empty`.
-    private func shown(empty: Bool = false) throws -> ArchiveWindow {
+    func shown(empty: Bool = false) throws -> ArchiveWindow {
         let archive = ArchiveWindow.make(localization: manager)
         addTeardownBlock { archive.close() }
         archive.show()
@@ -395,21 +395,6 @@ final class ArchiveWindowViewTests: XCTestCase {
         XCTAssertEqual(outline.menu?.items.first?.title, turkish.t("open"))
         XCTAssertEqual(outline.headerView?.menu?.items.first?.title, turkish.t("column_encrypted"))
         XCTAssertNotEqual(english.t("column_name"), turkish.t("column_name"))
-    }
-
-    /// Quick Look asks the responder chain for its controller from the list up: the list's controller is in it and
-    /// takes the panel. The panel itself is never opened.
-    func testQuickLookFindsTheListsControllerInTheResponderChain() throws {
-        let archive = try shown()
-        var chain: [NSResponder] = []
-        var responder: NSResponder? = archive.list.outline
-        while let current = responder {
-            chain.append(current)
-            responder = current.nextResponder
-        }
-        XCTAssertTrue(chain.contains { $0 === archive.list }, "\(chain.map { type(of: $0) })")
-        XCTAssertTrue(chain.contains { $0 === archive.window }, "the list is not in the window")
-        XCTAssertTrue(archive.list.acceptsPreviewPanelControl(nil))
     }
 
     /// A window that has closed lets go of its model and its controller: the two hold each other while it is open.

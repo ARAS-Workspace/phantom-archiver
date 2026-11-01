@@ -32,6 +32,7 @@ extension ArchiveWindow {
     private func closeArchive() {
         model.close()
         dropCopy()
+        list.clearPreview()
         showsPreview = false
         host?.clearSearch()
         window?.representedURL = nil
