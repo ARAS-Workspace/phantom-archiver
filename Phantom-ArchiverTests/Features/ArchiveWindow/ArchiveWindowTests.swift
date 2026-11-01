@@ -382,7 +382,8 @@ final class ArchiveWindowTests: XCTestCase {
         XCTAssertFalse(AppDelegate.isArchive(try workspace.makeDirectory("kit.aar")), "a folder named as an archive")
     }
 
-    /// An archive dropped onto an empty window opens in that window, not in another empty one the app has.
+    /// An archive dropped onto an empty window, or chosen in its Open panel, opens in that window, not in another empty
+    /// one the app has.
     func testAnArchiveDroppedOntoAnEmptyWindowOpensInIt() throws {
         let first = try XCTUnwrap(app.windows.first)
         let second = app.showEmptyWindow()
@@ -390,6 +391,49 @@ final class ArchiveWindowTests: XCTestCase {
         drop([URL(fileURLWithPath: archive)], onto: second)
         XCTAssertEqual(second.model.archivePath.map(AppDelegate.resolved), AppDelegate.resolved(archive))
         XCTAssertNil(first.model.info, "the archive opened in the other empty window")
+
+        settle()
+        let empty = try XCTUnwrap(app.windows.first)
+        let other = app.showEmptyWindow()
+        let chosen = try makeArchive("chosen.zip")
+        withEnvironment([.choose: chosen]) { _ = printed { other.perform(.openArchive) } }
+        XCTAssertEqual(other.model.archivePath.map(AppDelegate.resolved), AppDelegate.resolved(chosen))
+        XCTAssertNil(empty.model.info, "the chosen archive opened in the other empty window")
+    }
+
+    // MARK: No archive window
+
+    /// With no archive window in front (Settings, About or Licences alone), the app runs Open Archive… and New
+    /// Archive… itself: the archive chosen in the panel opens in the empty window and Create Archive comes up for the
+    /// items chosen, and a click on the Dock icon brings an empty window when no archive window is left. Both commands
+    /// were disabled, and the Dock click opened nothing while Settings was up.
+    func testWithNoArchiveWindowTheAppOpensAndCreatesArchives() throws {
+        let archive = try makeArchive("chosen.zip")
+        withEnvironment([.choose: archive]) { _ = printed { app.perform(.openArchive) } }
+        XCTAssertEqual(shown, ["chosen.zip"])
+        settle()
+
+        var asked: String?
+        Hosting.whileModal({ window in
+            asked = HostWindow.registered.compactMap { $0 as? HostedAppKit<CompressFormModel> }.first?.model.path
+            Hosting.press(.escape, in: window)
+        }, run: { withEnvironment([.choose: workspace.path("src/a.txt")]) { _ = printed { app.perform(.newArchive) } } })
+        XCTAssertEqual(asked.map { ($0 as NSString).lastPathComponent.hasPrefix("a.") }, true, asked ?? "no Create Archive")
+
+        // The Dock click: an empty window while no window shows, as before, and now while no archive window is left
+        let count = app.windows.count
+        XCTAssertTrue(app.applicationShouldHandleReopen(NSApp, hasVisibleWindows: false))
+        XCTAssertEqual(app.windows.count, count + 1)
+        app.windows.last?.close()
+        let kept = app.windows
+        app.windows = []
+        defer {
+            for extra in app.windows { extra.close() }
+            app.windows = kept
+        }
+        XCTAssertTrue(app.applicationShouldHandleReopen(NSApp, hasVisibleWindows: true))
+        XCTAssertEqual(app.windows.count, 1, "the Dock click brought no window")
+        XCTAssertNil(app.windows.first?.model.info)
     }
 
     // MARK: Failed opens

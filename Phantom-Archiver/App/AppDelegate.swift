@@ -115,8 +115,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func showSettings(_ sender: Any?) { MainActor.assumeIsolated { SettingsWindow.show() } }
 
+    /// @witness ArchiveWindowTests.testWithNoArchiveWindowTheAppOpensAndCreatesArchives
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag, !headless { showEmptyWindow() }
+        if !flag || windows.isEmpty, !headless { showEmptyWindow() }
         return true
     }
 
@@ -183,6 +184,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             archive.window?.makeKeyAndOrderFront(nil)
             archive.open(path)
             if archive.model.info == nil, created, windows.count > 1 { archive.close() }
+        }
+    }
+
+    /// @witness ArchiveWindowTests.testOpeningAVolumeSetOpensItOnce
+    /// @witness ArchiveWindowTests.testWithNoArchiveWindowTheAppOpensAndCreatesArchives
+    func openChosen(reuse: ArchiveWindow?) {
+        let files = Dialogs.chooseFiles(title: loc.t("panel_open_archive_title"), prompt: loc.t("open"), archivesOnly: true)
+        for f in VolumeSets.firstVolumes(files) { openArchive(f, reuse: reuse) }
+    }
+
+    /// @witness ArchiveWindowTests.testWithNoArchiveWindowTheAppOpensAndCreatesArchives
+    func compressChosen(host: NSWindow?, reuse: ArchiveWindow?) {
+        let items = Dialogs.chooseFiles(title: loc.t("panel_compress_message"), prompt: loc.t("choose"), archivesOnly: false)
+        guard !items.isEmpty else { return }
+        compressWithDialog(items: items, host: host) { [weak self, weak reuse] path in
+            if let path { self?.openArchive(path, reuse: reuse) }
         }
     }
 

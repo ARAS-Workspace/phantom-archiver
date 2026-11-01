@@ -4,8 +4,8 @@ extension ArchiveWindow {
     /// @witness ArchiveWindowCommandTests
     func perform(_ command: Command) {
         switch command {
-        case .openArchive: openArchive()
-        case .newArchive: newArchive()
+        case .openArchive: AppDelegate.shared.openChosen(reuse: self)
+        case .newArchive: AppDelegate.shared.compressChosen(host: window, reuse: self)
         case .extractHere: extractHere()
         case .extractToFolder: extractToFolder()
         case .extractTo: extractTo()
@@ -35,21 +35,6 @@ extension ArchiveWindow {
         showsPreview = false
         host?.clearSearch()
         window?.representedURL = nil
-    }
-
-    /// @witness ArchiveWindowTests.testOpeningAVolumeSetOpensItOnce
-    private func openArchive() {
-        let files = Dialogs.chooseFiles(title: loc.t("panel_open_archive_title"), prompt: loc.t("open"), archivesOnly: true)
-        for f in VolumeSets.firstVolumes(files) { AppDelegate.shared.openArchive(f, reuse: self) }
-    }
-
-    private func newArchive() {
-        let items = Dialogs.chooseFiles(title: loc.t("panel_compress_message"), prompt: loc.t("choose"), archivesOnly: false)
-        guard !items.isEmpty else { return }
-        AppDelegate.shared.compressWithDialog(items: items, host: window) { [weak self] path in
-            guard let self, let path else { return }
-            AppDelegate.shared.openArchive(path, reuse: self.model.info == nil ? self : nil)
-        }
     }
 
     /// @witness ArchiveWindowTests.testANestedWindowExtractsBesideTheOuterArchive

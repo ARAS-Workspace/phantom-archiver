@@ -43,7 +43,7 @@ extension AppDelegate: CommandResponder, NSMenuItemValidation {
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool { validate(item, loc) }
 
-    func canPerform(_ command: Command) -> Bool { command.scope == .app }
+    func canPerform(_ command: Command) -> Bool { command.scope == .app || command == .openArchive || command == .newArchive }
 
     func perform(_ command: Command) {
         switch command {
@@ -54,7 +54,9 @@ extension AppDelegate: CommandResponder, NSMenuItemValidation {
         case .installQuickActions: installQuickActions()
         case .openHelp: openHelp(nil)
         case .openReleaseNotes: openReleaseNotes(nil)
-        case .openArchive, .newArchive, .extractHere, .extractToFolder, .extractTo, .extractSelectedHere, .extractSelectedTo,
+        case .openArchive: openChosen(reuse: nil)
+        case .newArchive: compressChosen(host: nil, reuse: nil)
+        case .extractHere, .extractToFolder, .extractTo, .extractSelectedHere, .extractSelectedTo,
              .testArchive, .showPreview, .openSelected, .quickLook, .expandAll, .collapseAll, .refresh, .revealArchive,
              .closeArchive, .goBack, .goForward, .enclosingFolder:
             break

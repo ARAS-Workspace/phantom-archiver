@@ -2,8 +2,9 @@ import XCTest
 @testable import PhantomArchiver
 
 /// Every command item sends performCommand(_:) with its Command: the app's to the app delegate, the window's up the
-/// responder chain to the archive window in front. The app delegate runs the app's commands and refuses the window's,
-/// and a command runs only when its responder allows it. The questions the commands ask get the debug answers.
+/// responder chain to the archive window in front. The app delegate runs the app's commands, and Open Archive… and New
+/// Archive… when no archive window is in front, and refuses the window's other commands; a command runs only when its
+/// responder allows it. The questions the commands ask get the debug answers.
 @MainActor
 final class CommandRoutingTests: XCTestCase {
     override func setUp() {
@@ -44,12 +45,14 @@ final class CommandRoutingTests: XCTestCase {
         XCTAssertEqual(context.compactMap { Command(sender: $0) }.filter { $0 == .openSelected }.count, 1)
     }
 
-    /// With no archive window in front, a window's command reaches the app delegate, which refuses it; an item that is
-    /// not a command keeps AppKit's answer, enabled when it has an action.
+    /// With no archive window in front, a window's command reaches the app delegate, which takes Open Archive… and New
+    /// Archive… and refuses the others; an item that is not a command keeps AppKit's answer, enabled when it has an
+    /// action.
     func testTheAppDelegateAnswersOnlyTheAppsCommands() throws {
         let delegate = try XCTUnwrap(AppDelegate.shared)
         for command in Command.allCases {
-            XCTAssertEqual(delegate.canPerform(command), command.scope == .app, command.rawValue)
+            XCTAssertEqual(delegate.canPerform(command), command.scope == .app || [.openArchive, .newArchive].contains(command),
+                           command.rawValue)
         }
         let recent = NSMenuItem(title: "a.zip", action: #selector(AppDelegate.openRecent(_:)), keyEquivalent: "")
         XCTAssertTrue(delegate.validateMenuItem(recent))
