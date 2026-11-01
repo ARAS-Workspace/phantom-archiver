@@ -9,7 +9,7 @@ enum Ops {
     static func runJob(_ progress: OperationProgress, operation: SevenZipBridge.Operation, host: NSWindow?,
                        completion: @escaping (RarResult) -> Void) {
         MainActor.assumeIsolated {
-            let end = OperationCenter.begin()
+            let end = OperationCenter.begin(progress)
             let window = ProgressWindow.present(progress, on: host)
             DockProgress.track(progress)
             let job = SevenZipBridge.Job()
@@ -29,7 +29,7 @@ enum Ops {
     static func runRar(_ progress: OperationProgress, args: [String], password: String? = nil, cwd: String? = nil, host: NSWindow?,
                        completion: @escaping (RarResult) -> Void) {
         MainActor.assumeIsolated {
-            let end = OperationCenter.begin()
+            let end = OperationCenter.begin(progress)
             let window = ProgressWindow.present(progress, on: host)
             DockProgress.track(progress)
             let job = RarJob()

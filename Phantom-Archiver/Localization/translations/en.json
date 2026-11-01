@@ -1,6 +1,9 @@
 {
   "ok": "OK",
   "cancel": "Cancel",
+  "quit_running_title": "Stop the running operations and quit?",
+  "quit_running_message": "%d operation(s) still running will be stopped; what they have written so far stays.",
+  "quit_stop_and_quit": "Stop and Quit",
   "yes": "Yes",
   "no": "No",
   "open": "Open",

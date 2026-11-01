@@ -1,6 +1,9 @@
 {
   "ok": "Tamam",
   "cancel": "İptal",
+  "quit_running_title": "Süren işlemler durdurulup çıkılsın mı?",
+  "quit_running_message": "Hâlâ süren %d işlem durdurulacak; o ana kadar yazdıkları kalır.",
+  "quit_stop_and_quit": "Durdur ve Çık",
   "yes": "Evet",
   "no": "Hayır",
   "open": "Aç",

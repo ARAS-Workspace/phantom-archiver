@@ -76,8 +76,9 @@ extension AppDelegate {
         }
     }
 
+    /// @witness CommandLineModeTests
     private func finishCommand() {
-        NSApp.terminate(nil)
+        OperationCenter.afterAll { NSApp.terminate(nil) }
     }
 
     func setDefaultHandler(completion: @escaping (Error?) -> Void) {

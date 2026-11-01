@@ -92,6 +92,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { !headless }
 
+    var replyToTermination: (Bool) -> Void = { NSApp.reply(toApplicationShouldTerminate: $0) }
+
+    /// @witness QuitTests
+    /// @witness LargeFileTests.testQuittingStopsACompressionFirst
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard OperationCenter.running > 0 else { return .terminateNow }
+        guard Dialogs.confirm(loc.t("quit_running_title"), loc.t("quit_running_message", OperationCenter.running),
+                              okTitle: loc.t("quit_stop_and_quit")) else { return .terminateCancel }
+        OperationCenter.cancelAll()
+        OperationCenter.afterAll { [weak self] in self?.replyToTermination(true) }
+        return .terminateLater
+    }
+
     func applicationWillTerminate(_ notification: Notification) { TempDirs.cleanupAll() }
 
     @objc func showSettings(_ sender: Any?) { MainActor.assumeIsolated { SettingsWindow.show() } }

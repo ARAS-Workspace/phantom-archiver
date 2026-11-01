@@ -17,12 +17,14 @@ final class DebugAnswersTests: XCTestCase {
         clearDebugAnswers()
     }
 
+    /// A confirmation is answered yes unprinted, and no when the answers say so.
     func testAConfirmationIsAnsweredYesUnprinted() {
         let output = printed {
             XCTAssertTrue(Dialogs.confirm("Extract 2 items?", "a.txt, b.txt", okTitle: loc.t("extract")))
             XCTAssertTrue(Dialogs.confirm("Extract?", "to Desktop"))
         }
         XCTAssertEqual(output, "")
+        withEnvironment([.confirm: "no"]) { XCTAssertFalse(Dialogs.confirm("Quit?", "1 running")) }
     }
 
     /// An error prints its title and detail as given, without the tool's output it carries for the alert to copy, and

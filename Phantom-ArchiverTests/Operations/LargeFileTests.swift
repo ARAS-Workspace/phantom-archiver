@@ -283,6 +283,31 @@ final class LargeFileTests: XCTestCase {
         }
     }
 
+    /// Quitting while a compression runs cancels it, as Esc does, and answers AppKit only once it has ended: no
+    /// partial archive, no tool left running.
+    func testQuittingStopsACompressionFirst() throws {
+        let reply = AppDelegate.shared.replyToTermination
+        var replies: [Bool] = []
+        AppDelegate.shared.replyToTermination = { replies.append($0) }
+        defer { AppDelegate.shared.replyToTermination = reply }
+        let archive = workspace.path("quit.7z")
+        var answer: NSApplication.TerminateReply?
+        var options = CompressOptions(archivePath: archive)
+        options.format = .sevenZip
+        let quitAtFivePercent: (Run) -> Bool = { run in
+            if answer == nil, (run.percents.last ?? 0) >= 5 { answer = AppDelegate.shared.applicationShouldTerminate(NSApp) }
+            return false
+        }
+        let run = watch(cancelWhen: quitAtFivePercent) { done in
+            Ops.compress(items: files, options: options, host: nil) { ok, _ in done(ok) }
+        }
+        XCTAssertEqual(answer, .terminateLater)
+        XCTAssertFalse(run.ok, "the compression ran to its end")
+        XCTAssertTrue(Hosting.eventually { replies == [true] }, "AppKit was not answered once it had ended: \(replies)")
+        XCTAssertFalse(stillRunning(writing: archive))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: archive), "a partial archive was left")
+    }
+
     // MARK: Finder
 
     /// The Quick Action from Finder, in a second copy of the app: the archive is written next to the files, named after

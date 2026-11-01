@@ -11,7 +11,7 @@ struct DebugPrompter: Prompter {
         guard DebugVariable.confirm.value(in: variables) != nil else { return base.ask(question) }
         switch question.topic {
         case .confirmation:
-            return Answer(button: 0)
+            return Answer(button: DebugVariable.confirm.value(in: variables) == "no" ? 1 : 0)
         case .question:
             print("\(question.title): \(question.message)")
             return Answer(button: 0)
