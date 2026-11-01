@@ -15,6 +15,7 @@ final class RarJob {
     /// @witness PasswordTests.testRarGetsThePasswordByteForByteAndNeverInItsArguments
     /// @witness PasswordTests.testJobsRunningTogetherKeepTheirOwnPasswords
     /// @witness LargeFileTests.testCancellingStopsAtOnceAndLeavesNothingBehind
+    /// @witness RarJobTests
     func start(_ args: [String], cwd: String? = nil, password: String? = nil, completion: @escaping (RarResult) -> Void) {
         let process = RarRunner.makeProcess(args, cwd: cwd)
         if let password {
@@ -27,24 +28,29 @@ final class RarJob {
         process.standardOutput = pipe
         process.standardError = pipe
         let handle = pipe.fileHandleForReading
+        let ended = DispatchGroup()
+        ended.enter()
+        ended.enter()
         handle.readabilityHandler = { [weak self] h in
             let data = h.availableData
-            guard !data.isEmpty, let self else { return }
+            guard !data.isEmpty else {
+                h.readabilityHandler = nil
+                ended.leave()
+                return
+            }
+            guard let self else { return }
             self.queue.async { self.consume(data) }
         }
-        process.terminationHandler = { [weak self] proc in
-            handle.readabilityHandler = nil
-            let rest = handle.readDataToEndOfFile()
+        process.terminationHandler = { _ in ended.leave() }
+        ended.notify(queue: queue) { [weak self] in
             guard let self else { return }
-            self.queue.async {
-                self.consume(rest)
-                self.reader.finish()
-                let result = RarResult(code: proc.terminationStatus, output: self.reader.log, cancelled: self.cancelled)
-                MainLoop.later { completion(result) }
-            }
+            self.reader.finish()
+            let result = RarResult(code: process.terminationStatus, output: self.reader.log, cancelled: self.cancelled)
+            MainLoop.later { completion(result) }
         }
         self.process = process
         do { try process.run() } catch {
+            handle.readabilityHandler = nil
             MainLoop.later {
                 completion(RarResult(code: -1, output: loc.t("could_not_run", error.localizedDescription)))
             }
