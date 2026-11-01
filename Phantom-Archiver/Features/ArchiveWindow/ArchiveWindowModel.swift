@@ -191,7 +191,7 @@ final class ArchiveWindowModel {
 
     // MARK: Nesting
 
-    struct Origin: Equatable {
+    struct Origin: Hashable {
         let outer: String
         let inner: [String]
 

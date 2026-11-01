@@ -130,30 +130,36 @@ extension ArchiveWindow {
     /// @witness ArchiveWindowTests.testAFileInsideGoesToItsApp
     /// @witness ArchiveWindowTests.testAnArchiveInsideOpensInAWindowOfItsOwn
     /// @witness ArchiveWindowTests.testAVolumeSetInsideOpensWhole
+    /// @witness ArchiveWindowTests.testAnArchiveInsideAskedForTwiceOpensOnce
     func openItem(_ node: Node) {
         let files = node.parent?.children.filter { !$0.isDir } ?? [node]
         let set = VolumeSets.members(of: node.name, in: files.map(\.name)).compactMap { name in files.first { $0.name == name } }
         let first = set.first ?? node
         guard Formats.isArchive(first.name) else {
-            return extractCopy(of: [node]) { Dialogs.open(URL(fileURLWithPath: ArchiveWindowModel.extracted(node, in: $0))) }
+            return extractCopy(of: [node]) { copy in
+                if let copy { Dialogs.open(URL(fileURLWithPath: ArchiveWindowModel.extracted(node, in: copy))) }
+            }
         }
-        guard let origin = model.origin(of: first) else { return }
+        guard let origin = model.origin(of: first), !opening.contains(origin) else { return }
         if let shown = AppDelegate.shared.windows.first(where: { $0.model.origin == origin }) {
             shown.window?.makeKeyAndOrderFront(nil)
             return
         }
-        extractCopy(of: set.isEmpty ? [node] : set) { copy in
+        opening.insert(origin)
+        extractCopy(of: set.isEmpty ? [node] : set) { [weak self] copy in
+            self?.opening.remove(origin)
+            guard let copy else { return }
             AppDelegate.shared.openNested(ArchiveWindowModel.extracted(first, in: copy), from: origin, copy: copy)
         }
     }
 
-    private func extractCopy(of nodes: [Node], then use: @escaping (String) -> Void) {
-        guard let info = model.info else { return }
+    private func extractCopy(of nodes: [Node], then use: @escaping (String?) -> Void) {
+        guard let info = model.info else { return use(nil) }
         let copy = TempDirs.make("open")
         Ops.extract(Ops.Extraction(info: info, names: nodes.map(\.path), dest: copy), password: model.password, host: window,
                     quiet: true) { [weak self] ok, pw in
             self?.keep(pw)
-            if ok { use(copy) }
+            use(ok ? copy : nil)
         }
     }
 

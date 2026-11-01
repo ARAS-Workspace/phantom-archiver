@@ -16,6 +16,7 @@ final class ArchiveWindow: HostedModel {
     @ObservationIgnored private(set) var list: ArchiveOutlineController!
     @ObservationIgnored private(set) var host: Host?
     @ObservationIgnored var copy: String?
+    @ObservationIgnored var opening: Set<ArchiveWindowModel.Origin> = []
 
     var window: NSWindow? { host?.window }
 

@@ -253,6 +253,55 @@ final class ArchiveWindowTests: XCTestCase {
         XCTAssertEqual(names(window), names(in: volumes + ".001"))
     }
 
+    /// An archive inside opens once however often it is asked for before its copy is ready: the volumes of a set
+    /// selected and opened together, or the same item opened twice in a row, as a second double-click before the
+    /// progress shows does. Each asked for an extraction of its own and opened a window of its own.
+    func testAnArchiveInsideAskedForTwiceOpensOnce() throws {
+        _ = try workspace.makeDirectory("pack/set")
+        create(workspace.path("pack/set/x.7z"), workspace.sources, SevenZipBridge.CreateOptions(format: "7z", volumeSize: 300_000))
+        _ = try workspace.makeDirectory("outer")
+        let volumes = workspace.path("outer/volumes.zip")
+        create(volumes, [workspace.path("pack/set")], SevenZipBridge.CreateOptions(format: "zip"))
+        let (outer, _) = try nestedArchive()
+        let temporary = FileManager.default.temporaryDirectory.path
+        let copies = { Set((try? FileManager.default.contentsOfDirectory(atPath: temporary)) ?? []).filter { $0.hasPrefix("open-") } }
+
+        let set = try window(showing: volumes)
+        var before = copies()
+        set.model.selection = [try node("set/x.7z.001", in: set), try node("set/x.7z.002", in: set)]
+        set.openSelected()
+        let whole = ArchiveWindowModel.Origin(outer: volumes, inner: ["set/x.7z.001"])
+        _ = try nested(whole)
+        XCTAssertTrue(eventually(timeout: 30) { OperationCenter.running == 0 })
+        XCTAssertEqual(app.windows.filter { $0.model.origin == whole }.count, 1, "the set opened in two windows")
+        XCTAssertEqual(copies().subtracting(before).count, 1, "the set was extracted twice")
+
+        let target = try window(showing: outer)
+        before = copies()
+        let item = try node("docs/inner.zip", in: target)
+        target.openItem(item)
+        target.openItem(item)
+        let inner = ArchiveWindowModel.Origin(outer: outer, inner: ["docs/inner.zip"])
+        _ = try nested(inner)
+        XCTAssertTrue(eventually(timeout: 30) { OperationCenter.running == 0 })
+        XCTAssertEqual(app.windows.filter { $0.model.origin == inner }.count, 1, "the archive opened in two windows")
+        XCTAssertEqual(copies().subtracting(before).count, 1, "the archive was extracted twice")
+
+        // Once its window has closed, or its copy could not be made, the item opens again
+        app.windows.first { $0.model.origin == inner }?.close()
+        let away = workspace.path("outer/outer.zip.away")
+        try FileManager.default.moveItem(atPath: outer, toPath: away)
+        let told = printed {
+            target.openItem(item)
+            XCTAssertTrue(eventually(timeout: 30) { OperationCenter.running == 0 })
+        }
+        XCTAssertTrue(told.contains(loc.t("extract_failed_title")), told)
+        XCTAssertFalse(told.contains(loc.t("open_failed_title")), "a copy that was not made was opened: \(told)")
+        try FileManager.default.moveItem(atPath: away, toPath: outer)
+        target.openItem(item)
+        _ = try nested(inner)
+    }
+
     // MARK: Volume sets
 
     /// A split archive rar writes (vol.part1.rar …) and the same volumes copied under old-style names (old.rar, old.r00
