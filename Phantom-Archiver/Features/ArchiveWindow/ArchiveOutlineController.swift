@@ -18,6 +18,7 @@ final class ArchiveOutlineController: NSViewController {
     var dragNodes: [Node] = []
     var dragDecision: Bool?
     var dragOverwrite: Dialogs.OverwriteMode?
+    var dragReplaceable: Set<String> = []
     var dragTempDir: String?
     var dragExtracted = false
     var dragExtractOK = false

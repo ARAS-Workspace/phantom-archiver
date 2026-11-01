@@ -277,4 +277,94 @@ final class ArchiveWindowDragTests: XCTestCase {
         let trashed = (FileManager.default.subpaths(atPath: Ops.testTrash) ?? []).sorted()
         XCTAssertTrue(trashed.contains("a.txt") && trashed.contains("dir/old.txt"), "\(trashed)")
     }
+
+    /// An archive holding a/readme.txt ("first") and b/readme.txt ("second"), open in a window no one sees.
+    private func twoOfOneName() throws -> ArchiveWindow {
+        let archive = workspace.path("same.zip")
+        try HostileArchive.zip([.file("a/readme.txt", "first"), .file("b/readme.txt", "second")]).write(to: URL(fileURLWithPath: archive))
+        let controller = ArchiveWindow.make()
+        addTeardownBlock { controller.close() }
+        controller.open(archive)
+        return controller
+    }
+
+    /// The files in `folder` by name, each with its text.
+    private func texts(_ folder: URL) -> [String: String] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return Dictionary(uniqueKeysWithValues: names.map { name in
+            (name, (try? String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)) ?? "")
+        })
+    }
+
+    /// Two items of one name, from two folders, dragged together where neither is: both arrive, one beside the other
+    /// under the name Keep Both gives, and nothing goes to the Trash. The second promise found the first one's file in
+    /// its place and replaced it, Replace being the answer when nothing was there to ask about.
+    func testItemsOfOneNameAllArrive() throws {
+        let controller = try twoOfOneName()
+        let destination = try folder()
+        let prompter = Answering()
+        let results = try drag(["a/readme.txt", "b/readme.txt"], from: controller, to: destination, answering: prompter)
+        XCTAssertEqual(results, ["a/readme.txt": "ok", "b/readme.txt": "ok"])
+        XCTAssertEqual(prompter.asked, [loc.t("drag_extract_confirm_multiple", 2, destination.lastPathComponent)])
+        let arrived = texts(destination)
+        XCTAssertEqual(arrived.keys.sorted(), ["readme 2.txt", "readme.txt"])
+        XCTAssertEqual(Set(arrived.values), ["first", "second"])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: Ops.testTrash), "something went to the Trash")
+    }
+
+    /// The answer about an item already there is for that item alone: Replace puts one of the two in its place and the
+    /// other beside it, Skip leaves it alone, Keep Both puts both beside it, and only what was there goes to the Trash.
+    /// The second promise of a Replace took the first one's file for the item asked about and sent it to the Trash.
+    func testTheAnswerIsForWhatWasThere() throws {
+        struct Expected {
+            let answer: Dialogs.OverwriteMode
+            let names: [String]
+            let values: Set<String>
+        }
+        let controller = try twoOfOneName()
+        let expected = [
+            Expected(answer: .overwrite, names: ["readme 2.txt", "readme.txt"], values: ["first", "second"]),
+            Expected(answer: .skip, names: ["readme.txt"], values: ["old"]),
+            Expected(answer: .rename, names: ["readme 2.txt", "readme 3.txt", "readme.txt"], values: ["old", "first", "second"]),
+        ]
+        for item in expected {
+            let answer = item.answer
+            try? FileManager.default.removeItem(atPath: Ops.testTrash)
+            let destination = try folder()
+            try Data("old".utf8).write(to: destination.appendingPathComponent("readme.txt"))
+            let prompter = Answering(overwrite: answer)
+            let results = try drag(["a/readme.txt", "b/readme.txt"], from: controller, to: destination, answering: prompter)
+            XCTAssertEqual(results, ["a/readme.txt": "ok", "b/readme.txt": "ok"], "\(answer)")
+            XCTAssertEqual(prompter.asked.last, "overwrite [\"readme.txt\"]", "\(answer)")
+            let arrived = texts(destination)
+            XCTAssertEqual(arrived.keys.sorted(), item.names, "\(answer)")
+            XCTAssertEqual(Set(arrived.values), item.values, "\(answer)")
+            let trashed = texts(URL(fileURLWithPath: Ops.testTrash))
+            XCTAssertEqual(trashed, answer == .overwrite ? ["readme.txt": "old"] : [:], "\(answer)")
+        }
+    }
+
+    /// A folder named "..", which an entry climbing out ("dir/../../x.txt") puts in the list, reaches the destination
+    /// under the name 7-Zip writes it as, "dir", so the folder above the destination is never taken for it; ".." at the
+    /// top, which stands for the archive's top, is not dragged at all. The promise was named "..", which is always
+    /// there: the drag asked whether to replace "..", and with Replace failed to write anything.
+    func testAFolderThatClimbsIsGivenTheNameItIsWrittenAs() throws {
+        let archive = workspace.path("climbing.zip")
+        try HostileArchive.zip([.file("dir/../../x.txt", "archived"), .file("../top.txt", "top")]).write(to: URL(fileURLWithPath: archive))
+        let controller = ArchiveWindow.make()
+        addTeardownBlock { controller.close() }
+        controller.open(archive)
+        let destination = try folder()
+        let prompter = Answering(overwrite: .overwrite)
+        let results = try drag(["dir/.."], from: controller, to: destination, answering: prompter)
+        XCTAssertEqual(results, ["dir/..": "ok"])
+        XCTAssertEqual(prompter.asked.filter { $0.hasPrefix("overwrite") }, [])
+        XCTAssertEqual(contents(destination), ["dir/", "dir/x.txt 8"])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: archive), "the folder above the destination went")
+
+        let list = try XCTUnwrap(controller.list)
+        let shown = (0..<list.outline.numberOfRows).compactMap { list.outline.item(atRow: $0) as? Node }
+        let top = try XCTUnwrap(shown.first { $0.path == ".." })
+        XCTAssertNil(list.outlineView(list.outline, pasteboardWriterForItem: top))
+    }
 }

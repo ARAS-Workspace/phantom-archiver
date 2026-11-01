@@ -29,7 +29,7 @@ extension ArchiveOutlineController {
     }
 
     func outlineView(_ outlineView: NSOutlineView, pasteboardWriterForItem item: Any) -> NSPasteboardWriting? {
-        guard let node = item as? Node else { return nil }
+        guard let node = item as? Node, !Self.promisedName(node).isEmpty else { return nil }
         let type: String
         if node.isDir {
             type = UTType.folder.identifier
@@ -48,6 +48,11 @@ extension ArchiveOutlineController {
 /// @witness ArchiveWindowDragTests.testANameThatClimbsOutBringsTheArchivesItem
 extension ArchiveOutlineController: NSFilePromiseProviderDelegate {
     static func holds(_ folder: Node, _ item: Node) -> Bool { folder.isDir && item.path.hasPrefix(folder.path + "/") }
+
+    /// @witness ArchiveWindowDragTests.testAFolderThatClimbsIsGivenTheNameItIsWrittenAs
+    static func promisedName(_ node: Node) -> String {
+        (ArchiveWindowModel.extracted(node, in: "") as NSString).lastPathComponent
+    }
 
     /// @witness ArchiveWindowDragTests.testReplaceKeepBothAndSkip
     /// @witness ArchiveWindowDragTests.testAFolderAndAFileInItBothArrive
@@ -72,6 +77,7 @@ extension ArchiveOutlineController: NSFilePromiseProviderDelegate {
     /// @witness ArchiveWindowDragTests.testEachDragAsksAgain
     /// @witness ArchiveWindowDragTests.testItemsAlreadyThereAreAskedAboutOnce
     /// @witness ArchiveWindowDragTests.testACancelledDragWritesNothing
+    /// @witness ArchiveWindowDragTests.testTheAnswerIsForWhatWasThere
     private func askAboutDrag(_ nodes: [Node], to destination: URL, from info: ArchiveInfo) -> Bool {
         if dragDecision == nil {
             let list = nodes.prefix(6).map { $0.name }.joined(separator: ", ") + (nodes.count > 6 ? " …" : "")
@@ -85,9 +91,10 @@ extension ArchiveOutlineController: NSFilePromiseProviderDelegate {
                 okTitle: loc.t("extract"))
             if dragDecision == true {
                 var seen = Set<String>()
-                let there = nodes.map(\.name).filter {
+                let there = nodes.map(Self.promisedName).filter {
                     seen.insert($0).inserted && FileManager.default.fileExists(atPath: destination.appendingPathComponent($0).path)
                 }
+                dragReplaceable = Set(there.map { destination.appendingPathComponent($0).path })
                 dragOverwrite = there.isEmpty ? .overwrite : Dialogs.askOverwrite(existing: there, dest: destination.path)
             }
         }
@@ -95,7 +102,7 @@ extension ArchiveOutlineController: NSFilePromiseProviderDelegate {
     }
 
     func filePromiseProvider(_ filePromiseProvider: NSFilePromiseProvider, fileNameForType fileType: String) -> String {
-        (filePromiseProvider.userInfo as? Node)?.name ?? "file"
+        (filePromiseProvider.userInfo as? Node).map(Self.promisedName) ?? "file"
     }
     func operationQueue(for filePromiseProvider: NSFilePromiseProvider) -> OperationQueue { promiseQueue }
 
@@ -115,8 +122,10 @@ extension ArchiveOutlineController: NSFilePromiseProviderDelegate {
 
             func moveIntoPlace() {
                 guard let tmp = dragTempDir else { error = CocoaError(.fileNoSuchFile); sem.signal(); return }
+                let answer = dragReplaceable.contains(url.path) ? dragOverwrite ?? .overwrite : .rename
                 do {
-                    try Self.putInPlace(node, of: nodes, from: tmp, at: url, answer: dragOverwrite ?? .overwrite)
+                    try Self.putInPlace(node, of: nodes, from: tmp, at: url, answer: answer)
+                    if answer == .overwrite { dragReplaceable.remove(url.path) }
                 } catch let failure { error = failure }
                 sem.signal()
             }
