@@ -1,8 +1,10 @@
 import XCTest
 @testable import PhantomArchiver
 
-/// The info panel's facts, on real archives listed without a question: the archive's, each worked out here again from
-/// the disk and the listing, and the selection's, one entry or several, in the language asked for.
+/// The preview panel's subject and facts, on real archives listed without a question, as Finder's preview shows one
+/// subject: the selection, one entry or several; with nothing selected the folder shown, or at the top the archive,
+/// whose facts are each worked out here again from the disk and the listing; in the language asked for, with the
+/// commands its buttons extract by.
 @MainActor
 final class ArchiveWindowPreviewTests: XCTestCase {
     private var workspace: Workspace!
@@ -34,7 +36,30 @@ final class ArchiveWindowPreviewTests: XCTestCase {
     func testNothingWithoutAnArchive() {
         let model = ArchiveWindowModel { _, _ in nil }
         XCTAssertEqual(model.archiveRows(loc), [])
-        XCTAssertNil(model.selectionFacts(loc))
+        XCTAssertNil(model.preview(loc))
+    }
+
+    /// With nothing selected at the top the archive is the subject, as Finder's preview shows the folder a window is in:
+    /// its icon, name and facts, and the buttons that extract it.
+    func testWithNothingSelectedTheArchiveIsShown() throws {
+        let model = opened("kept.zip", SevenZipBridge.CreateOptions(format: "zip"))
+        let preview = try XCTUnwrap(model.preview(loc))
+        XCTAssertEqual(preview.icon, .archive("kept.zip"))
+        XCTAssertEqual(preview.title, "kept.zip")
+        XCTAssertEqual(preview.rows, model.archiveRows(loc))
+        XCTAssertEqual(preview.extracts, [.extractHere, .extractTo])
+    }
+
+    /// With nothing selected inside a folder the folder shown is the subject, with no button: no command extracts a
+    /// folder of the archive as a whole.
+    func testWithNothingSelectedTheFolderShownIsShown() throws {
+        let model = opened("kept.zip", SevenZipBridge.CreateOptions(format: "zip"))
+        model.enter(try XCTUnwrap(model.root.children.first { $0.name == "sub" }))
+        let preview = try XCTUnwrap(model.preview(loc))
+        XCTAssertEqual(preview.icon, .folder)
+        XCTAssertEqual(preview.title, "sub")
+        XCTAssertEqual(preview.rows.map(\.label), [loc.t("inspector_size"), loc.t("inspector_packed_size"), loc.t("inspector_encrypted")])
+        XCTAssertEqual(preview.extracts, [])
     }
 
     func testTheArchivesFacts() throws {
@@ -110,14 +135,16 @@ final class ArchiveWindowPreviewTests: XCTestCase {
         XCTAssertEqual(model.archiveRows(loc).last?.value, loc.t("yes"))
     }
 
-    /// One file: its name, size, packed size, date and CRC; one folder: its name, the size of what it holds, no date or
-    /// CRC of its own.
+    /// One file: its type's icon, its name, size, packed size, date and CRC; one folder: the folder icon, its name, the
+    /// size of what it holds, no date or CRC of its own. Both extract by the selection's commands.
     func testOneEntrysFacts() throws {
         let model = opened("kept.zip", SevenZipBridge.CreateOptions(format: "zip"))
         let file = try XCTUnwrap(model.root.children.first { $0.name == "a.txt" })
         let entry = try XCTUnwrap(file.entry)
         model.selection = [file]
-        let facts = try XCTUnwrap(model.selectionFacts(loc))
+        let facts = try XCTUnwrap(model.preview(loc))
+        XCTAssertEqual(facts.icon, .file("a.txt"))
+        XCTAssertEqual(facts.extracts, [.extractSelectedHere, .extractSelectedTo])
         XCTAssertEqual(facts.title, "a.txt")
         XCTAssertEqual(facts.rows.map(\.label), [loc.t("inspector_size"), loc.t("inspector_packed_size"), loc.t("inspector_modified"),
                                                  "CRC32", loc.t("inspector_encrypted")])
@@ -128,20 +155,38 @@ final class ArchiveWindowPreviewTests: XCTestCase {
 
         let sub = try XCTUnwrap(model.root.children.first { $0.name == "sub" })
         model.selection = [sub]
-        let folder = try XCTUnwrap(model.selectionFacts(loc))
+        let folder = try XCTUnwrap(model.preview(loc))
+        XCTAssertEqual(folder.icon, .folder)
         XCTAssertEqual(folder.title, "sub")
         XCTAssertEqual(folder.rows.map(\.label), [loc.t("inspector_size"), loc.t("inspector_packed_size"), loc.t("inspector_encrypted")])
         XCTAssertEqual(folder.rows[0].value, Fmt.size(sub.children.reduce(0) { $0 + ($1.entry?.size ?? 0) }))
     }
 
-    /// Several entries: their number, and the size of what they hold, a file inside a selected folder counted once.
+    /// Several entries: the icon of several documents, their number, the size of what they hold, a file inside a
+    /// selected folder counted once, and the span of their dates, from the earliest to the latest, one date when they
+    /// share it, as Finder's preview shows for several items.
     func testSeveralEntriesFacts() throws {
+        let gregorian = Calendar(identifier: .gregorian)
+        for (source, year) in zip(workspace.sources, [2020, 2022]) {
+            let date = try XCTUnwrap(DateComponents(calendar: gregorian, year: year, month: 6, day: 1).date)
+            let inside = (try? FileManager.default.subpathsOfDirectory(atPath: source)) ?? []
+            for path in [source] + inside.map({ "\(source)/\($0)" }) {
+                try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: path)
+            }
+        }
         let model = opened("kept.zip", SevenZipBridge.CreateOptions(format: "zip"))
         let sub = try XCTUnwrap(model.root.children.first { $0.name == "sub" })
         model.selection = [sub] + sub.children
-        let facts = try XCTUnwrap(model.selectionFacts(loc))
+        let facts = try XCTUnwrap(model.preview(loc))
+        XCTAssertEqual(facts.icon, .several)
+        XCTAssertEqual(facts.extracts, [.extractSelectedHere, .extractSelectedTo])
         XCTAssertEqual(facts.title, loc.t("inspector_selected_count", 3))
-        XCTAssertEqual(facts.rows.map(\.value).first, Fmt.size(sub.totalSize))
-        XCTAssertEqual(facts.rows.count, 2)
+        XCTAssertEqual(facts.rows.map(\.label), [loc.t("inspector_size"), loc.t("inspector_packed_size"), loc.t("inspector_modified")])
+        XCTAssertEqual(facts.rows.first?.value, Fmt.size(sub.totalSize))
+        XCTAssertEqual(facts.rows.last?.value, try XCTUnwrap(sub.entry?.mtime), "one date shared is shown once")
+        model.selection = [try XCTUnwrap(model.root.children.first { $0.name == "a.txt" }), sub]
+        let dates = model.selection.compactMap { $0.entry?.mtime }.sorted()
+        XCTAssertNotEqual(dates.first, dates.last, "the entries' dates do not differ")
+        XCTAssertEqual(try XCTUnwrap(model.preview(loc)).rows.last?.value, "\(dates[0]) – \(dates[1])")
     }
 }

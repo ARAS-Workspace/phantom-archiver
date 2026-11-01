@@ -230,9 +230,9 @@ final class ArchiveWindowViewTests: XCTestCase {
         XCTAssertTrue(Hosting.eventually { archive.model.folder.path == "sub" }, "the selected folder was not gone into")
     }
 
-    /// Info on the toolbar opens the panel with the archive's facts, the selection's below them as it changes, and
-    /// closes it, at once after opening too: SwiftUI's inspector, used first, reopened itself when it was closed within
-    /// 0.3 s of opening.
+    /// Info on the toolbar opens the panel with the archive's facts, the selection's in their place as it changes, as
+    /// Finder's preview shows one subject, and closes it, at once after opening too: SwiftUI's inspector, used first,
+    /// reopened itself when it was closed within 0.3 s of opening.
     func testInfoOpensAndClosesThePanel() throws {
         let archive = try shown()
         let host = try XCTUnwrap(archive.host)
@@ -243,8 +243,19 @@ final class ArchiveWindowViewTests: XCTestCase {
         XCTAssertTrue(reads(try XCTUnwrap(archive.model.location), in: archive), "\(texts(archive))")
         let outline = archive.list.outline
         let row = try XCTUnwrap((0..<outline.numberOfRows).first { (outline.item(atRow: $0) as? Node)?.name == "a.txt" })
+        let window = try XCTUnwrap(archive.window)
+        func icon() -> NSImage? {
+            func flat(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(flat) }
+            let views = flat(window.contentView ?? NSView()).compactMap { $0 as? NSImageView }
+            return views.first { $0.frame.size == CGSize(width: 64, height: 64) }?.image
+        }
+        let archiveIcon = try XCTUnwrap(icon(), "the panel shows no icon")
         outline.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
         XCTAssertTrue(reads(manager.t("inspector_modified"), in: archive), "the selection's facts are not shown: \(texts(archive))")
+        XCTAssertTrue(reads(location, in: archive, false), "the archive's facts stayed beside the selection's: \(texts(archive))")
+        XCTAssertTrue(Hosting.eventually { icon().map { $0 !== archiveIcon } ?? false }, "the icon stayed the archive's")
+        outline.deselectAll(nil)
+        XCTAssertTrue(reads(location, in: archive), "the archive's facts did not come back: \(texts(archive))")
         host.performCommand(try toolbarItem(.showPreview, of: archive))
         XCTAssertTrue(reads(location, in: archive, false), "\(texts(archive))")
         host.performCommand(try toolbarItem(.showPreview, of: archive))
@@ -252,6 +263,28 @@ final class ArchiveWindowViewTests: XCTestCase {
         Hosting.spin(0.6)
         XCTAssertFalse(archive.showsPreview, "the panel reopened itself")
         XCTAssertFalse(texts(archive).contains(location), "\(texts(archive))")
+    }
+
+    /// The panel's buttons extract its subject, as the Quick Actions under Finder's preview act on its: the archive with
+    /// nothing selected, the selection once there is one; each asks where only once its press has returned, as a modal
+    /// window run inside SwiftUI's press takes no clicks.
+    func testThePanelsButtonsExtractItsSubject() throws {
+        let archive = try shown()
+        let window = try XCTUnwrap(archive.window)
+        archive.showsPreview = true
+        XCTAssertTrue(reads(manager.t("inspector_location"), in: archive), "\(texts(archive))")
+        func press(_ button: String, asking panel: String) {
+            let pressed = printed { XCTAssertTrue(Hosting.press(manager.t(button), in: window, settling: false), button) }
+            XCTAssertFalse(pressed.contains("choose"), "\(button) asked before its press returned: \(pressed)")
+            let asked = printed { XCTAssertTrue(Hosting.drainLater(), button) }
+            XCTAssertTrue(asked.contains("choose \(loc.t(panel))"), "\(button): \(asked)")
+        }
+        press("action_extract_to", asking: "panel_extract_destination")
+        let outline = archive.list.outline
+        let row = try XCTUnwrap((0..<outline.numberOfRows).first { (outline.item(atRow: $0) as? Node)?.name == "a.txt" })
+        outline.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+        XCTAssertTrue(reads(manager.t("inspector_modified"), in: archive), "\(texts(archive))")
+        press("action_extract_selected_to", asking: "panel_extract_selected_destination")
     }
 
     /// The window keeps room for the list, and for the info panel beside it while it is open: AppKit is given the least

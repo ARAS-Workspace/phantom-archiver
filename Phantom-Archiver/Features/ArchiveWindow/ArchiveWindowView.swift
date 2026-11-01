@@ -17,7 +17,7 @@ struct ArchiveWindowView: View {
                     .frame(minWidth: Self.listMinimum.width, maxWidth: .infinity, minHeight: Self.listMinimum.height, maxHeight: .infinity)
                 if archive.showsPreview {
                     Divider()
-                    ArchivePreviewView(model: archive.model)
+                    ArchivePreviewView(archive: archive)
                         .frame(width: Self.panelWidth)
                 }
             }
@@ -178,9 +178,12 @@ private struct ArchiveList: NSViewControllerRepresentable {
 #Preview("Archive window no matches — Light") { PreviewCatalog.preview("Archive window no matches", .light) }
 #Preview("Archive window no matches — Dark") { PreviewCatalog.preview("Archive window no matches", .dark) }
 #Preview("Archive window no matches — Turkish") { PreviewCatalog.preview("Archive window no matches", .turkish) }
-#Preview("Archive window info panel — Light") { PreviewCatalog.preview("Archive window info panel", .light) }
-#Preview("Archive window info panel — Dark") { PreviewCatalog.preview("Archive window info panel", .dark) }
-#Preview("Archive window info panel — Turkish") { PreviewCatalog.preview("Archive window info panel", .turkish) }
+#Preview("Archive window preview — Light") { PreviewCatalog.preview("Archive window preview", .light) }
+#Preview("Archive window preview — Dark") { PreviewCatalog.preview("Archive window preview", .dark) }
+#Preview("Archive window preview — Turkish") { PreviewCatalog.preview("Archive window preview", .turkish) }
+#Preview("Archive window preview of the archive — Light") { PreviewCatalog.preview("Archive window preview of the archive", .light) }
+#Preview("Archive window preview of the archive — Dark") { PreviewCatalog.preview("Archive window preview of the archive", .dark) }
+#Preview("Archive window preview of the archive — Turkish") { PreviewCatalog.preview("Archive window preview of the archive", .turkish) }
 #Preview("Archive window inside a folder — Light") { PreviewCatalog.preview("Archive window inside a folder", .light) }
 #Preview("Archive window inside a folder — Dark") { PreviewCatalog.preview("Archive window inside a folder", .dark) }
 #Preview("Archive window inside a folder — Turkish") { PreviewCatalog.preview("Archive window inside a folder", .turkish) }

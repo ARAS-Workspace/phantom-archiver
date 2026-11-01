@@ -1,33 +1,53 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// @witness ArchiveWindowViewTests.testInfoOpensAndClosesThePanel
+/// @witness ArchiveWindowViewTests.testThePanelsButtonsExtractItsSubject
 /// @witness PreviewCatalogTests.testEveryEntryDrawsInBothLanguagesAndSchemesAndFollowsASwitch
 struct ArchivePreviewView: View {
     @Environment(LocalizationManager.self) private var loc
-    let model: ArchiveWindowModel
+    let archive: ArchiveWindow
+
+    private static let titles: [Command: String] = [
+        .extractHere: "action_extract_here", .extractTo: "action_extract_to",
+        .extractSelectedHere: "action_extract_selected_here", .extractSelectedTo: "action_extract_selected_to",
+    ]
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Image(nsImage: ProgressWindow.icon(ofType: ((model.title ?? "") as NSString).pathExtension))
-                    .resizable()
-                    .frame(width: 64, height: 64)
-                    .accessibilityHidden(true)
-                Text(model.title ?? "")
-                    .font(.headline)
-                    .lineLimit(3)
-                rows(model.archiveRows(loc))
-                if let facts = model.selectionFacts(loc) {
+        if let preview = archive.model.preview(loc) {
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        IconView(image: Self.image(preview.icon))
+                            .accessibilityHidden(true)
+                        Text(preview.title)
+                            .font(.headline)
+                            .lineLimit(3)
+                        rows(preview.rows)
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if !preview.extracts.isEmpty {
                     Divider()
-                    Text(facts.title)
-                        .font(.headline)
-                        .lineLimit(3)
-                    rows(facts.rows)
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(preview.extracts, id: \.self) { command in
+                            Button(loc.t(Self.titles[command] ?? "")) { MainLoop.later { archive.perform(command) } }
+                        }
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private static func image(_ icon: ArchiveWindowModel.PreviewIcon) -> NSImage {
+        switch icon {
+        case let .archive(name), let .file(name): ProgressWindow.icon(ofType: (name as NSString).pathExtension)
+        case .folder: NSWorkspace.shared.icon(for: .folder)
+        case .several: NSImage(named: NSImage.multipleDocumentsName) ?? NSImage()
         }
     }
 
@@ -43,5 +63,23 @@ struct ArchivePreviewView: View {
             }
         }
         .font(.callout)
+    }
+}
+
+private struct IconView: NSViewRepresentable {
+    let image: NSImage
+
+    func makeNSView(context: Context) -> NSImageView {
+        let view = NSImageView(image: image)
+        view.imageScaling = .scaleProportionallyUpOrDown
+        return view
+    }
+
+    func updateNSView(_ view: NSImageView, context: Context) {
+        view.image = image
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSImageView, context: Context) -> CGSize? {
+        CGSize(width: 64, height: 64)
     }
 }

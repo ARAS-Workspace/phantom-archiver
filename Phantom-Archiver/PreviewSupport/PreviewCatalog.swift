@@ -117,8 +117,11 @@ extension PreviewCatalog {
         PreviewEntry("Archive window no matches", size: CGSize(width: 900, height: 520)) {
             ArchiveWindowView(archive: PreviewArchives.window(selecting: nil, filter: "xyz"))
         },
-        PreviewEntry("Archive window info panel", size: CGSize(width: 900, height: 520)) {
+        PreviewEntry("Archive window preview", size: CGSize(width: 900, height: 520)) {
             ArchiveWindowView(archive: PreviewArchives.window(showingPreview: true))
+        },
+        PreviewEntry("Archive window preview of the archive", size: CGSize(width: 900, height: 520)) {
+            ArchiveWindowView(archive: PreviewArchives.window(selecting: nil, showingPreview: true))
         },
         PreviewEntry("Archive window inside a folder", size: CGSize(width: 900, height: 520)) {
             ArchiveWindowView(archive: PreviewArchives.window(selecting: "IMG_2040.MOV", inside: "Fotoğraflar 2025/DCIM"))
