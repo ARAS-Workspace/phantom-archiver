@@ -103,6 +103,7 @@ extension ArchiveWindow {
 
     /// @witness ArchiveWindowBrowsingTests.testOpenGoesIntoAFolderAndBackComesOut
     /// @witness ArchiveWindowBrowsingTests.testASearchEndsWhenAFolderIsEntered
+    /// @witness ArchiveWindowBrowsingTests.testAFolderEnteredOpensAtItsTop
     private func go(_ move: (ArchiveWindowModel) -> Void) {
         let left = model.folder.path
         if !model.filterText.isEmpty {
@@ -112,7 +113,7 @@ extension ArchiveWindow {
         }
         move(model)
         list.reload()
-        if let child = model.folder.children.first(where: { $0.path == left }) { list.select(child) }
+        if let child = model.folder.children.first(where: { $0.path == left }) { list.select(child) } else { list.showTop() }
     }
 
     /// @witness ArchiveWindowTests.testAFileInsideGoesToItsApp

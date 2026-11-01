@@ -5,9 +5,10 @@ import XCTest
 /// either direction and all the way down; the selection and the folders opened, kept through a new order, a new
 /// listing, a search and a way back; the columns (in ArchiveWindowBrowsingTests+Columns): the header's menu, the name
 /// column first and a divider's fit; ⌘→ and ⌘← (in ArchiveWindowBrowsingTests+Keys); the filter's flat list of matching
-/// paths; and the status line for no archive, an archive, a filter and a selection, with the archive's flags in the
-/// app's language. The windows are never shown, and the test run keeps AppKit from saving their frames, columns and
-/// sort order (PHANTOM_ARCHIVER_DEBUG_UNSEEN); each test puts back the language it found.
+/// paths; a folder entered opening at its top (in ArchiveWindowBrowsingTests+Folders); and the status line for no
+/// archive, an archive, a filter and a selection, with the archive's flags in the app's language. The windows are
+/// never shown, and the test run keeps AppKit from saving their frames, columns and sort order
+/// (PHANTOM_ARCHIVER_DEBUG_UNSEEN); each test puts back the language it found.
 @MainActor
 final class ArchiveWindowBrowsingTests: XCTestCase {
     var workspace: Workspace!

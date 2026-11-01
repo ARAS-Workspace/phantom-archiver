@@ -173,6 +173,11 @@ final class ArchiveOutlineController: NSViewController {
         outline.scrollRowToVisible(row)
     }
 
+    func showTop() {
+        guard outline.numberOfRows > 0 else { return }
+        outline.scrollRowToVisible(0)
+    }
+
     func selectedNodes() -> [Node] {
         outline.selectedRowIndexes.compactMap { outline.item(atRow: $0) as? Node }
     }
