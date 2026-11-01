@@ -75,8 +75,10 @@ extension ArchiveWindow {
 
     private func extract(names: [String]?, dest: String) {
         guard let info = model.info else { return }
+        operations += 1
         Ops.extract(.init(info: info, names: names, dest: dest), password: model.password, accepted: model.passwordAccepted,
                     host: window) { [weak self] ok, pw in
+            self?.operations -= 1
             self?.model.keep(pw, accepted: ok)
             if ok { Ops.revealExtracted(info: info, names: names, dest: dest) }
         }
@@ -84,7 +86,9 @@ extension ArchiveWindow {
 
     private func testArchive() {
         guard let info = model.info else { return }
+        operations += 1
         Ops.test(info: info, password: model.password, accepted: model.passwordAccepted, host: window) { [weak self] ok, pw in
+            self?.operations -= 1
             self?.model.keep(pw, accepted: ok)
         }
     }

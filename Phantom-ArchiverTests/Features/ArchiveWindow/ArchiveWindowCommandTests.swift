@@ -45,6 +45,9 @@ final class ArchiveWindowCommandTests: XCTestCase {
         "a compressed tar with a file selected": archive.union(selection).union(["quickLook"]),
         "inside a folder": archive.union(["goBack", "enclosingFolder"]),
         "back out of a folder": archive.union(selection).union(["goForward"]),
+        "an operation under way with a file selected": archive.union(selection).union(["quickLook"]).subtracting([
+            "extractHere", "extractToFolder", "extractTo", "extractSelectedHere", "extractSelectedTo", "testArchive", "closeArchive",
+        ]),
     ]
 
     /// The commands each surface offers.
@@ -180,6 +183,29 @@ final class ArchiveWindowCommandTests: XCTestCase {
 
     /// The View menu's Expand All and Collapse All, and Refresh, which reads the archive again once another has taken
     /// its place.
+    /// While an extraction or a test the window started is under way, its extract commands, Test and Close Archive are
+    /// off on every surface, and a second one sent as AppKit sends it does not run; they come back once it has ended,
+    /// and opening, Quick Look and the rest stay on. Extract Here pressed twice before the progress showed started two
+    /// jobs writing the same files.
+    func testAnOperationUnderWayHoldsBackTheArchivesCommands() throws {
+        let zip = workspace.path("pack.zip")
+        create(zip, workspace.sources, SevenZipBridge.CreateOptions(format: "zip"))
+        let archive = try opened(zip)
+        try select("a.txt", in: archive)
+        let host = try XCTUnwrap(archive.host)
+        let items = try XCTUnwrap(NSApp.mainMenu?.items).flatMap { $0.submenu?.items ?? [] }
+        for command in [Command.extractHere, .testArchive] {
+            let item = try XCTUnwrap(items.first { Command(sender: $0) == command }, command.rawValue)
+            host.performCommand(item)
+            host.performCommand(item)
+            XCTAssertEqual(OperationCenter.running, 1, "\(command): a second one started")
+            try check(archive, "an operation under way with a file selected")
+            XCTAssertTrue(Hosting.eventually(within: 30) { OperationCenter.running == 0 })
+            _ = Hosting.drainLater()
+            try check(archive, "a file selected")
+        }
+    }
+
     func testTheMenuRunsTheViewCommands() throws {
         let archive = try makeArchive(in: "view")
         let controller = try opened(archive)

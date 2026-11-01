@@ -17,6 +17,7 @@ final class ArchiveWindow: HostedModel {
     @ObservationIgnored private(set) var host: Host?
     @ObservationIgnored var copy: String?
     @ObservationIgnored var opening: Set<ArchiveWindowModel.Origin> = []
+    @ObservationIgnored var operations = 0
 
     var window: NSWindow? { host?.window }
 
@@ -118,7 +119,15 @@ final class ArchiveWindow: HostedModel {
 
     var handlesCommands: Bool { true }
 
-    func canPerform(_ command: Command) -> Bool { model.canPerform(command) }
+    /// @witness ArchiveWindowCommandTests.testAnOperationUnderWayHoldsBackTheArchivesCommands
+    func canPerform(_ command: Command) -> Bool {
+        if operations > 0, Self.waitingForOperations.contains(command) { return false }
+        return model.canPerform(command)
+    }
+
+    static let waitingForOperations: Set<Command> = [
+        .extractHere, .extractToFolder, .extractTo, .extractSelectedHere, .extractSelectedTo, .testArchive, .closeArchive,
+    ]
 
     /// @witness ArchiveWindowCommandTests.testTheMenuTestsTheArchiveAndShowsAndHidesThePreview
     func isOn(_ command: Command) -> Bool { command == .showPreview && showsPreview }
