@@ -323,4 +323,24 @@ final class CompressWindowTests: XCTestCase {
         }
         XCTAssertEqual(model.path, "/b/çıktı.zip")
     }
+
+    /// The name chosen in the panel sets the format when its extension names one, takes the format's extension when it
+    /// has none, and a file that is there gives way to the next free name, as an archive is never written over. A name
+    /// typed as .7z was written as the format chosen before, and a file the panel had agreed to replace was asked about
+    /// again after Create.
+    func testBrowseFollowsTheNameChosen() throws {
+        setDebugAnswers()
+        defer { clearDebugAnswers() }
+        let workspace = try Workspace()
+        let model = model()
+        withEnvironment([.choose: workspace.path("Photos.7z")]) { _ = printed { model.browse() } }
+        XCTAssertEqual(model.format, .sevenZip)
+        XCTAssertEqual(model.path, workspace.path("Photos.7z"))
+        try Data().write(to: workspace.url("Taken.zip"))
+        withEnvironment([.choose: workspace.path("Taken.zip")]) { _ = printed { model.browse() } }
+        XCTAssertEqual(model.format, .zip)
+        XCTAssertEqual(model.path, workspace.path("Taken 2.zip"))
+        withEnvironment([.choose: workspace.path("plain")]) { _ = printed { model.browse() } }
+        XCTAssertEqual(model.path, workspace.path("plain.zip"))
+    }
 }

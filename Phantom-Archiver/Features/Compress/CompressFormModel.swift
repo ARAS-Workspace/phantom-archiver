@@ -106,12 +106,15 @@ final class CompressFormModel: ModalModel {
 
     /// @witness CompressWindowTests.testBrowseAsksForASavePanel
     /// @witness CompressWindowTests.testBrowseTakesThePathChosen
+    /// @witness CompressWindowTests.testBrowseFollowsTheNameChosen
     func browse() {
         var panel = Panel(kind: .save)
         panel.title = loc.t("compress_save_panel_title")
         panel.name = (path as NSString).lastPathComponent
         panel.directory = URL(fileURLWithPath: (path as NSString).deletingLastPathComponent)
-        if let url = Dialogs.choose(panel).first { path = url.path }
+        guard let url = Dialogs.choose(panel).first else { return }
+        if let named = ArchiveFormat.detect(fromPath: url.path) { format = named }
+        path = uniquePath(CompressOptions.archivePath(url.path, format: format, sfx: sfxChosen), taken: Ops.isTaken)
     }
 
     // MARK: Create
