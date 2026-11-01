@@ -24,7 +24,11 @@ extension Ops {
         options.archivePath = path
         let steps = options.buildSteps(items: items)
         runSteps(steps, index: 0, archive: options.archivePath, host: host) { ok, path, warnings in
-            if ok, options.deleteAfter { moveSourcesToTrash(items, archive: path, password: options.password, warnings: warnings) }
+            if ok, options.deleteAfter {
+                moveSourcesToTrash(items, archive: path, password: options.password, warnings: warnings)
+            } else if ok, !warnings.isEmpty {
+                Dialogs.info(loc.t("compress_warnings_title"), warnings.joined(separator: "\n"))
+            }
             completion(ok, path)
         }
     }

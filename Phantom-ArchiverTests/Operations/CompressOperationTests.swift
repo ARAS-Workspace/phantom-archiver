@@ -88,6 +88,33 @@ final class CompressOperationTests: XCTestCase {
         XCTAssertTrue(made.ok, "the archive was written")
         XCTAssertTrue(FileManager.default.fileExists(atPath: "\(folder)/locked.txt"), "the unread file went to the Trash")
         XCTAssertTrue(told.contains(loc.t("compress_sources_kept_title")), told)
+        XCTAssertFalse(told.contains("\(loc.t("compress_warnings_title")): "), "the warnings were told twice: \(told)")
+    }
+
+    /// A file the engine could not read is left out with a warning, and the user is told so whether or not the sources
+    /// go to the Trash, in a format made in one step and in one made in two (a tar, then its compression); an archive
+    /// written without a warning says nothing. Without the Trash the archive was revealed without the file and nothing
+    /// was said.
+    func testAFileThatCouldNotBeReadIsReported() throws {
+        let folder = try workspace.makeDirectory("unread")
+        try Data("ok".utf8).write(to: URL(fileURLWithPath: "\(folder)/ok.txt"))
+        try Data("secret".utf8).write(to: URL(fileURLWithPath: "\(folder)/locked.txt"))
+        chmod("\(folder)/locked.txt", 0o000)
+        defer { chmod("\(folder)/locked.txt", 0o644) }
+        for (format, name) in [(ArchiveFormat.zip, "unread.zip"), (.tgz, "unread.tar.gz")] {
+            var made = (ok: false, path: "")
+            let told = printed { made = compress([folder], options(format, name)) }
+            XCTAssertTrue(made.ok, "\(name) was written")
+            XCTAssertTrue(told.contains("\(loc.t("compress_warnings_title")): "), "\(name): \(told)")
+            XCTAssertTrue(told.contains("locked.txt"), "\(name): \(told)")
+            XCTAssertFalse(told.contains(loc.t("compress_sources_kept_title")), "\(name): \(told)")
+        }
+        let readable = try workspace.makeDirectory("readable")
+        try Data("ok".utf8).write(to: URL(fileURLWithPath: "\(readable)/ok.txt"))
+        var made = (ok: false, path: "")
+        let told = printed { made = compress([readable], options(.zip, "readable.zip")) }
+        XCTAssertTrue(made.ok)
+        XCTAssertFalse(told.contains("\(loc.t("compress_warnings_title")): "), told)
     }
 
     /// An archive saved inside a chosen folder stays: the folder went to the Trash with the new archive in it.

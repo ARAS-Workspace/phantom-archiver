@@ -158,6 +158,7 @@
   "compress_sources_kept_inside": "The archive was saved inside “%@”, one of the chosen items, so the source files were not moved to the Trash.",
   "compress_sources_kept_warnings": "The archive was written with warnings, so the source files were not moved to the Trash:\n%@",
   "compress_sources_kept_title": "Source files kept",
+  "compress_warnings_title": "Archive written with warnings",
   "compress_trash_failed": "These source files could not be moved to the Trash: %@",
   "compress_trash_failed_title": "Moving to the Trash failed",
   "compress_save_panel_title": "Save Archive",
