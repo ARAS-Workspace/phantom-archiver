@@ -37,9 +37,10 @@ extension ArchiveWindow {
         window?.representedURL = nil
     }
 
+    /// @witness ArchiveWindowTests.testOpeningAVolumeSetOpensItOnce
     private func openArchive() {
         let files = Dialogs.chooseFiles(title: loc.t("panel_open_archive_title"), prompt: loc.t("open"), archivesOnly: true)
-        for f in files { AppDelegate.shared.openArchive(f, reuse: model.info == nil ? self : nil) }
+        for f in VolumeSets.firstVolumes(files) { AppDelegate.shared.openArchive(f, reuse: self) }
     }
 
     private func newArchive() {

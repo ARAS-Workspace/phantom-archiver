@@ -326,8 +326,9 @@ final class ArchiveWindowTests: XCTestCase {
     private var shown: [String] { app.windows.compactMap { $0.model.archivePath.map { ($0 as NSString).lastPathComponent } }.sorted() }
 
     /// Upstream 1.4.3 (533ce7e) brought a set down to its first volume only for the extracting and testing Quick
-    /// Actions. Opened from Finder or through the Open Quick Action, and dropped onto the empty window, every volume
-    /// opened in a window of its own, a later one showing only the items that start in it; the set now opens once.
+    /// Actions. Opened from Finder or through the Open Quick Action, dropped onto the empty window, or chosen in the
+    /// window's Open panel, every volume opened in a window of its own, a later one showing only the items that start
+    /// in it; the set now opens once.
     func testOpeningAVolumeSetOpensItOnce() throws {
         let sets = try makeVolumeSets()
         app.handleOpen(sets.old)
@@ -340,6 +341,11 @@ final class ArchiveWindowTests: XCTestCase {
         drop(sets.old.dropFirst().map { URL(fileURLWithPath: $0) }, onto: empty)
         XCTAssertEqual(shown, ["old.rar"], "later volumes dropped onto the empty window")
         XCTAssertNotNil(app.windows.first?.model.info)
+        settle()
+        let window = try XCTUnwrap(app.windows.first)
+        withEnvironment([.choose: sets.new[1]]) { _ = printed { window.perform(.openArchive) } }
+        XCTAssertEqual(shown, ["vol.part1.rar"], "a later volume chosen in the Open panel")
+        XCTAssertTrue(window.model.info != nil, "the set did not open in the empty window")
     }
 
     /// An archive dropped onto an empty window opens in that window, not in another empty one the app has.
