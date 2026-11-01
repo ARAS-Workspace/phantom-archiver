@@ -348,6 +348,40 @@ final class ArchiveWindowTests: XCTestCase {
         XCTAssertTrue(window.model.info != nil, "the set did not open in the empty window")
     }
 
+    /// A file whose type is an archive (it conforms to public.archive, which the app claims in Finder) opens as one
+    /// though its extension is not on the app's list, and a file on the list opens whatever its type: a tar named .gtar
+    /// and a zip named .ipa open in windows, and an Apple Archive the engine cannot read is said not to open; a folder
+    /// is a folder whatever its name. The .gtar and the Apple Archive went to Create Archive as items to pack.
+    func testAnArchiveOfATypeOffTheListIsOpened() throws {
+        create(workspace.path("backup.tar"), workspace.sources, SevenZipBridge.CreateOptions(format: "tar"))
+        let gtar = workspace.path("backup.gtar")
+        try FileManager.default.moveItem(atPath: workspace.path("backup.tar"), toPath: gtar)
+        let aar = workspace.path("Backup.aar")
+        try Data(repeating: 0x41, count: 4096).write(to: URL(fileURLWithPath: aar))
+        var offered = false
+        let answer = Timer(timeInterval: 0.2, repeats: true) { _ in
+            MainActor.assumeIsolated {
+                guard let modal = NSApp.modalWindow else { return }
+                offered = true
+                Hosting.press(.escape, in: modal)
+            }
+        }
+        RunLoop.main.add(answer, forMode: .common)
+        defer { answer.invalidate() }
+
+        app.handleOpen([gtar])
+        XCTAssertEqual(shown, ["backup.gtar"])
+        settle()
+        create(workspace.path("app.ipa"), workspace.sources, SevenZipBridge.CreateOptions(format: "zip"))
+        app.handleOpen([workspace.path("app.ipa")])
+        XCTAssertEqual(shown, ["app.ipa"], "an extension on the list whose type is no archive")
+        settle()
+        let told = printed { app.handleOpen([aar]) }
+        XCTAssertTrue(told.contains(loc.t("open_failed_title")), told)
+        XCTAssertFalse(offered, "Create Archive was offered for an archive")
+        XCTAssertFalse(AppDelegate.isArchive(try workspace.makeDirectory("kit.aar")), "a folder named as an archive")
+    }
+
     /// An archive dropped onto an empty window opens in that window, not in another empty one the app has.
     func testAnArchiveDroppedOntoAnEmptyWindowOpensInIt() throws {
         let first = try XCTUnwrap(app.windows.first)

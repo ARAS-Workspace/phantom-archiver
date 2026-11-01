@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
@@ -11,7 +12,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var headless: Bool { pendingCommand != nil }
     private(set) lazy var menuBar = MenuBar(loc: loc, app: NSApp, appTarget: self, recent: self)
 
-    static func isArchive(_ path: String) -> Bool { Formats.isArchive(path) }
+    /// @witness ArchiveWindowTests.testAnArchiveOfATypeOffTheListIsOpened
+    static func isArchive(_ path: String) -> Bool {
+        if Formats.isArchive(path) { return true }
+        let type = try? URL(fileURLWithPath: path).resourceValues(forKeys: [.contentTypeKey]).contentType
+        return type?.conforms(to: .archive) == true
+    }
 
     // MARK: Lifecycle
 
