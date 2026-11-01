@@ -226,11 +226,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// @witness CommandLineModeTests.testTheCompressDialogWaitsForTheUser
     func compressWithDialog(items: [String], host: NSWindow?, completion: @escaping (String?) -> Void) {
         let opts = CompressOptions.withDefaults(for: items)
-        let chosen = MainActor.assumeIsolated { CompressWindow.run(CompressFormModel(options: opts, itemCount: items.count)) }
-        guard let chosen else { completion(nil); return }
-        Ops.compress(items: items, options: chosen, host: host) { ok, path in
-            if ok, Prefs.revealAfterCompress { Ops.revealInFinder(path) }
-            completion(ok ? path : nil)
+        let form = MainActor.assumeIsolated { CompressFormModel(options: opts, itemCount: items.count) }
+        Dialogs.createArchive(form, on: host) { chosen in
+            guard let chosen else { completion(nil); return }
+            Ops.compress(items: items, options: chosen, host: host) { ok, path in
+                if ok, Prefs.revealAfterCompress { Ops.revealInFinder(path) }
+                completion(ok ? path : nil)
+            }
         }
     }
 }

@@ -39,6 +39,9 @@ final class DamagedArchiveTests: XCTestCase {
         func askOverwrite(existing: [String], dest: String) -> Dialogs.OverwriteMode { screen.askOverwrite(existing: existing, dest: dest) }
         func choose(_ panel: Panel) -> [URL] { screen.choose(panel) }
         func open(_ url: URL) { screen.open(url) }
+        func createArchive(_ form: CompressFormModel, on host: NSWindow?, completion: @escaping (CompressOptions?) -> Void) {
+            screen.createArchive(form, on: host, completion: completion)
+        }
     }
 
     /// small.txt and big.bin (incompressible) locked with "pw", each in a block of its own, with one byte of big.bin's

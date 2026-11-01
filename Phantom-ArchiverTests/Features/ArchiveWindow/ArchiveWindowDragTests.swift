@@ -39,6 +39,10 @@ final class ArchiveWindowDragTests: XCTestCase {
 
         func choose(_ panel: Panel) -> [URL] { [] }
         func open(_ url: URL) {}
+        func createArchive(_ form: CompressFormModel, on host: NSWindow?, completion: @escaping (CompressOptions?) -> Void) {
+            asked.append("create archive")
+            completion(nil)
+        }
     }
 
     private var workspace: Workspace!

@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// @witness DebugAnswersTests
 /// @witness PrompterTests.testTheTestsHoldBackUnansweredQuestions
@@ -70,5 +70,16 @@ struct DebugPrompter: Prompter {
     func open(_ url: URL) {
         guard DebugVariable.confirm.value(in: environment()) != nil else { return base.open(url) }
         print("open \(url.absoluteString)")
+    }
+
+    /// @witness DebugAnswersTests.testCreateArchiveIsPrintedAndCancelled
+    func createArchive(_ form: CompressFormModel, on host: NSWindow?, completion: @escaping (CompressOptions?) -> Void) {
+        let variables = environment()
+        if DebugVariable.compress.value(in: variables) == "window" {
+            return AppKitPrompter().createArchive(form, on: host, completion: completion)
+        }
+        guard DebugVariable.confirm.value(in: variables) != nil else { return base.createArchive(form, on: host, completion: completion) }
+        print("\(loc.t("compress_title")): \(MainActor.assumeIsolated { form.path })")
+        completion(nil)
     }
 }

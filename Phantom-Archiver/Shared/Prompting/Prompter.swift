@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// @witness PrompterTests
 protocol Prompter {
@@ -8,4 +8,5 @@ protocol Prompter {
     func askOverwrite(existing: [String], dest: String) -> Dialogs.OverwriteMode
     func choose(_ panel: Panel) -> [URL]
     func open(_ url: URL)
+    func createArchive(_ form: CompressFormModel, on host: NSWindow?, completion: @escaping (CompressOptions?) -> Void)
 }

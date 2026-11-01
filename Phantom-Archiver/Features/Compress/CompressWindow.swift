@@ -16,4 +16,16 @@ enum CompressWindow {
         defer { window.close() }
         return window.runModally()
     }
+
+    /// @witness ArchiveWindowTests.testItemsDroppedOntoAnOpenArchiveOpenOrCreateArchives
+    /// @witness CommandLineModeTests.testTheCompressDialogWaitsForTheUser
+    static func present(_ model: CompressFormModel, on host: NSWindow?, completion: @escaping (CompressOptions?) -> Void) {
+        guard let host, host.isVisible else { return completion(run(model)) }
+        let window = make(model)
+        model.finish = { [weak window] outcome in
+            window?.dismiss()
+            completion(outcome)
+        }
+        window.present(.sheet(on: host))
+    }
 }

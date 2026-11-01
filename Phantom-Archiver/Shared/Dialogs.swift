@@ -11,6 +11,10 @@ enum Dialogs {
 
     static func activate() { NSApp.activate(ignoringOtherApps: true) }
 
+    static func createArchive(_ form: CompressFormModel, on host: NSWindow?, completion: @escaping (CompressOptions?) -> Void) {
+        prompter.createArchive(form, on: host, completion: completion)
+    }
+
     /// @witness LaunchQuestionsTests.testASheetIsWaitedFor
     /// @witness LaunchQuestionsTests.testAModalWindowIsWaitedFor
     /// @witness LaunchQuestionsTests.testAnOperationIsWaitedFor

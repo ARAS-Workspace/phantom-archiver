@@ -59,12 +59,13 @@ final class CommandLineModeTests: XCTestCase {
         }
     }
 
-    /// --compress-dialog is still waiting on Create Archive's window when the snapshot hook saves the open windows and
-    /// quits, and it has written nothing.
+    /// --compress-dialog is still waiting on Create Archive's window, run modally with no window to sit on, when the
+    /// snapshot hook saves the open windows and quits, and it has written nothing. PHANTOM_ARCHIVER_DEBUG_COMPRESS asks
+    /// for the real window, which the copy's debug answers would otherwise print and cancel.
     func testTheCompressDialogWaitsForTheUser() throws {
         let before = try FileManager.default.contentsOfDirectory(atPath: workspace.path("src")).sorted()
         let exit = try launchApp(["--compress-dialog", workspace.path("src/a.txt")],
-                                 environment: [.snapshot: workspace.path("shot"), .snapshotDelay: "3"])
+                                 environment: [.snapshot: workspace.path("shot"), .snapshotDelay: "3", .compress: "window"])
         XCTAssertEqual(exit.status, 0, exit.output)
         XCTAssertGreaterThanOrEqual(exit.seconds, 3)
         XCTAssertTrue(workspace.exists("shot-0.png"), "--compress-dialog showed no window")

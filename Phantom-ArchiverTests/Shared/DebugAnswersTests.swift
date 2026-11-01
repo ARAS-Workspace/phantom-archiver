@@ -7,7 +7,8 @@ import XCTest
 /// prints a panel's title, answered with PHANTOM_ARCHIVER_DEBUG_CHOOSE's path or cancelled, and the RAR tool's
 /// questions, cancelled unless PHANTOM_ARCHIVER_DEBUG_RARTOOL picks a way; PHANTOM_ARCHIVER_DEBUG_PASSWORD,
 /// PHANTOM_ARCHIVER_DEBUG_PASSWORD_RETRY and PHANTOM_ARCHIVER_DEBUG_OVERWRITE answer their questions with or without
-/// it. The update alert's answers are in LaunchQuestionsTests and UpdateCheckerTests.
+/// it, and Create Archive is printed and cancelled unless PHANTOM_ARCHIVER_DEBUG_COMPRESS asks for its window. The
+/// update alert's answers are in LaunchQuestionsTests and UpdateCheckerTests.
 final class DebugAnswersTests: XCTestCase {
     override func setUp() {
         setDebugAnswers()
@@ -34,6 +35,30 @@ final class DebugAnswersTests: XCTestCase {
                        "Extraction failed: CRC failed in a.txt\n")
         XCTAssertEqual(printed { Dialogs.error("Extraction failed", "") }, "Extraction failed: \n")
         XCTAssertEqual(printed { Dialogs.info("Test passed", "x.zip is intact") }, "Test passed: x.zip is intact\n")
+    }
+
+    /// Create Archive prints its title and the archive it would write, and is cancelled, at once: a form no test meant to
+    /// open waited for a click on a window no one could see. PHANTOM_ARCHIVER_DEBUG_COMPRESS=window brings up the real
+    /// one, here run modally as it is with no shown window to sit on, and cancelled with Esc.
+    @MainActor
+    func testCreateArchiveIsPrintedAndCancelled() {
+        let form = createArchiveForm("/a/notes.zip")
+        var outcome: CompressOptions?? = .none
+        let told = printed { Dialogs.createArchive(form, on: nil) { outcome = .some($0) } }
+        XCTAssertEqual(told, "\(loc.t("compress_title")): /a/notes.zip\n")
+        XCTAssertEqual(outcome.map { $0 == nil }, true, "Create Archive was not cancelled at once")
+
+        // With no window to sit on, or one that is not shown, the real form runs modally
+        for host in [nil, NSWindow()] {
+            outcome = .none
+            withEnvironment([.compress: "window"]) {
+                Hosting.whileModal({ window in
+                    XCTAssertTrue(HostWindow.registered.contains { $0 is HostedAppKit<CompressFormModel> && $0.window === window })
+                    Hosting.press(.escape, in: window)
+                }, run: { Dialogs.createArchive(form, on: host) { outcome = .some($0) } })
+            }
+            XCTAssertEqual(outcome.map { $0 == nil }, true, "the window was not cancelled")
+        }
     }
 
     func testAPageIsPrintedInsteadOfOpened() throws {

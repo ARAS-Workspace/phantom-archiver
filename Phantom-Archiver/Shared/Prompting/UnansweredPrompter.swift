@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// @witness PrompterTests.testATestRunNeverShowsAQuestion
 /// @witness PrompterTests.testTheTestsHoldBackUnansweredQuestions
@@ -26,4 +26,9 @@ struct UnansweredPrompter: Prompter {
     }
 
     func open(_ url: URL) { print("unanswered open \(url.absoluteString)") }
+
+    func createArchive(_ form: CompressFormModel, on host: NSWindow?, completion: @escaping (CompressOptions?) -> Void) {
+        print("unanswered \(loc.t("compress_title"))")
+        completion(nil)
+    }
 }

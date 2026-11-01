@@ -8,6 +8,10 @@ struct AppKitPrompter: Prompter {
         NSPasteboard.general.setString(text, forType: .string)
     }
 
+    func createArchive(_ form: CompressFormModel, on host: NSWindow?, completion: @escaping (CompressOptions?) -> Void) {
+        MainActor.assumeIsolated { CompressWindow.present(form, on: host, completion: completion) }
+    }
+
     func ask(_ question: Question) -> Answer {
         let cancel = question.buttons.firstIndex(of: loc.t("cancel"))
         let reply = MainActor.assumeIsolated {

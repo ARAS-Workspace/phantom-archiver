@@ -26,6 +26,7 @@ final class PrompterTests: XCTestCase {
     }
 
     /// Without the debug variables, everything goes on to the screen, as it is.
+    @MainActor
     func testWithoutTheVariablesEverythingReachesTheScreen() throws {
         let screen = UnseenScreen()
         let prompter = DebugPrompter(base: screen, environment: { [:] })
@@ -37,9 +38,14 @@ final class PrompterTests: XCTestCase {
         XCTAssertEqual(prompter.askOverwrite(existing: ["a"], dest: "/tmp"), .cancel)
         XCTAssertEqual(prompter.choose(Panel(title: "p")), [])
         prompter.open(page)
+        var created: CompressOptions?? = .none
+        prompter.createArchive(createArchiveForm("/a/x.zip"), on: nil) {
+            created = .some($0)
+        }
+        XCTAssertEqual(created.map { $0 == nil }, true)
         XCTAssertEqual(screen.reached, [
             .ask(question), .report(Report(kind: .error, title: "e", detail: "d")), .password(archiveName: "x.7z", wrong: false),
-            .overwrite(existing: ["a"], dest: "/tmp"), .choose(Panel(title: "p")), .open(page),
+            .overwrite(existing: ["a"], dest: "/tmp"), .choose(Panel(title: "p")), .open(page), .createArchive(path: "/a/x.zip"),
         ])
     }
 
@@ -114,6 +120,7 @@ final class PrompterTests: XCTestCase {
     /// In a test run (PHANTOM_ARCHIVER_DEBUG_UNSEEN) a question no debug variable answers never reaches a real alert
     /// or panel, whichever test class asks it: behind the debug answers stands UnansweredPrompter, which says what was asked and
     /// changes nothing. Behind them stood AppKitPrompter, whose alert waits for a click.
+    @MainActor
     func testATestRunNeverShowsAQuestion() throws {
         let front = try XCTUnwrap(Dialogs.defaultPrompter as? DebugPrompter)
         XCTAssertTrue(front.base is UnansweredPrompter, "\(type(of: front.base))")
@@ -125,11 +132,15 @@ final class PrompterTests: XCTestCase {
             password = unanswered.askPassword(archiveName: "x.zip", wrong: false)
             overwrite = unanswered.askOverwrite(existing: ["a.txt"], dest: "/tmp")
             chosen = unanswered.choose(Panel(kind: .open, title: "Pick", message: "", prompt: "Open"))
+            unanswered.createArchive(createArchiveForm("/a/x.zip"), on: nil) {
+                XCTAssertNil($0)
+            }
         }
         XCTAssertEqual(answer, Answer(button: 2))
         XCTAssertNil(password)
         XCTAssertEqual(overwrite, .cancel)
         XCTAssertEqual(chosen, [])
         XCTAssertTrue(told.contains("unanswered Choose?") && told.contains("unanswered Pick"), told)
+        XCTAssertTrue(told.contains("unanswered \(loc.t("compress_title"))"), told)
     }
 }

@@ -101,24 +101,25 @@ final class ArchiveWindowTests: XCTestCase {
 
     // MARK: Drops
 
-    /// Onto an open archive, archives open in windows of their own and the other items open Create Archive with them;
-    /// the open archive stays as it was. They all went into it. While Create Archive is up, what is queued on the main
-    /// queue, such as an operation's progress, still runs.
+    /// Onto an open archive, archives open in windows of their own and the other items bring up Create Archive with them,
+    /// as a sheet on that window, which leaves the app's other windows to the mouse; the open archive stays as it was.
+    /// They all went into it, and Create Archive was a window of its own that held the whole app until it closed.
     func testItemsDroppedOntoAnOpenArchiveOpenOrCreateArchives() throws {
         let extra = try makeArchive("extra.zip", of: [workspace.path("src/a.txt")])
         try Data("note\n".utf8).write(to: workspace.url("note.txt"))
         let target = try window(showing: try makeArchive("target.7z"))
         let before = names(target)
-        var asked: String?
-        var queued = false
-        Hosting.whileModal({ window in
-            asked = HostWindow.registered.compactMap { $0 as? HostedAppKit<CompressFormModel> }.first?.model.path
-            DispatchQueue.main.async { queued = true }
-            _ = Hosting.eventually(within: 1) { queued }
-            Hosting.press(.escape, in: window)
-        }, run: { drop([URL(fileURLWithPath: extra), workspace.url("note.txt")], onto: target) })
-        XCTAssertEqual(asked.map { ($0 as NSString).lastPathComponent.hasPrefix("note.") }, true, asked ?? "no Create Archive")
-        XCTAssertTrue(queued, "the main queue stood still while Create Archive was up")
+        try withEnvironment([.compress: "window"]) {
+            drop([URL(fileURLWithPath: extra), workspace.url("note.txt")], onto: target)
+            XCTAssertTrue(Hosting.eventually { target.window?.attachedSheet != nil }, "Create Archive is no sheet on the window")
+            let sheet = try XCTUnwrap(target.window?.attachedSheet)
+            let form = try XCTUnwrap(HostWindow.registered.compactMap { $0 as? HostedAppKit<CompressFormModel> }.first)
+            XCTAssertTrue(form.window === sheet)
+            XCTAssertTrue((form.model.path as NSString).lastPathComponent.hasPrefix("note."), form.model.path)
+            XCTAssertNil(NSApp.modalWindow, "Create Archive held the whole app")
+            XCTAssertTrue(Hosting.press(.escape, in: sheet))
+            XCTAssertTrue(Hosting.eventually { target.window?.attachedSheet == nil }, "the sheet stayed")
+        }
         XCTAssertTrue(app.windows.contains { $0.model.archivePath.map(AppDelegate.resolved) == AppDelegate.resolved(extra) },
                       "the dropped archive did not open")
         XCTAssertEqual(names(target), before)
@@ -358,27 +359,17 @@ final class ArchiveWindowTests: XCTestCase {
         try FileManager.default.moveItem(atPath: workspace.path("backup.tar"), toPath: gtar)
         let aar = workspace.path("Backup.aar")
         try Data(repeating: 0x41, count: 4096).write(to: URL(fileURLWithPath: aar))
-        var offered = false
-        let answer = Timer(timeInterval: 0.2, repeats: true) { _ in
-            MainActor.assumeIsolated {
-                guard let modal = NSApp.modalWindow else { return }
-                offered = true
-                Hosting.press(.escape, in: modal)
-            }
-        }
-        RunLoop.main.add(answer, forMode: .common)
-        defer { answer.invalidate() }
-
-        app.handleOpen([gtar])
+        let offer = "\(loc.t("compress_title")): "
+        var told = printed { app.handleOpen([gtar]) }
         XCTAssertEqual(shown, ["backup.gtar"])
         settle()
         create(workspace.path("app.ipa"), workspace.sources, SevenZipBridge.CreateOptions(format: "zip"))
-        app.handleOpen([workspace.path("app.ipa")])
+        told += printed { app.handleOpen([workspace.path("app.ipa")]) }
         XCTAssertEqual(shown, ["app.ipa"], "an extension on the list whose type is no archive")
         settle()
-        let told = printed { app.handleOpen([aar]) }
-        XCTAssertTrue(told.contains(loc.t("open_failed_title")), told)
-        XCTAssertFalse(offered, "Create Archive was offered for an archive")
+        let refused = printed { app.handleOpen([aar]) }
+        XCTAssertTrue(refused.contains(loc.t("open_failed_title")), refused)
+        XCTAssertFalse((told + refused).contains(offer), "Create Archive was offered for an archive: \(told + refused)")
         XCTAssertFalse(AppDelegate.isArchive(try workspace.makeDirectory("kit.aar")), "a folder named as an archive")
     }
 
@@ -413,12 +404,9 @@ final class ArchiveWindowTests: XCTestCase {
         XCTAssertEqual(shown, ["chosen.zip"])
         settle()
 
-        var asked: String?
-        Hosting.whileModal({ window in
-            asked = HostWindow.registered.compactMap { $0 as? HostedAppKit<CompressFormModel> }.first?.model.path
-            Hosting.press(.escape, in: window)
-        }, run: { withEnvironment([.choose: workspace.path("src/a.txt")]) { _ = printed { app.perform(.newArchive) } } })
-        XCTAssertEqual(asked.map { ($0 as NSString).lastPathComponent.hasPrefix("a.") }, true, asked ?? "no Create Archive")
+        var asked = ""
+        withEnvironment([.choose: workspace.path("src/a.txt")]) { asked = printed { app.perform(.newArchive) } }
+        XCTAssertTrue(asked.contains("\(loc.t("compress_title")): \(workspace.path("src/a."))"), asked)
 
         // The Dock click: an empty window while no window shows, as before, and now while no archive window is left
         let count = app.windows.count

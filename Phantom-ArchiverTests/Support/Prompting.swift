@@ -11,6 +11,7 @@ final class UnseenScreen: Prompter {
         case overwrite(existing: [String], dest: String)
         case choose(Panel)
         case open(URL)
+        case createArchive(path: String)
     }
 
     private(set) var reached: [Prompt] = []
@@ -40,6 +41,11 @@ final class UnseenScreen: Prompter {
     }
 
     func open(_ url: URL) { reached.append(.open(url)) }
+
+    func createArchive(_ form: CompressFormModel, on host: NSWindow?, completion: @escaping (CompressOptions?) -> Void) {
+        reached.append(.createArchive(path: MainActor.assumeIsolated { form.path }))
+        completion(nil)
+    }
 }
 
 extension XCTestCase {
@@ -58,4 +64,14 @@ extension XCTestCase {
         try withPrompter(DebugPrompter(base: screen), body)
         return screen.reached
     }
+}
+
+/// A Create Archive form for a ZIP at `path`, reading its last choices from a suite of the tests' own, which it never
+/// writes, rather than from the user's settings.
+@MainActor
+func createArchiveForm(_ path: String) -> CompressFormModel {
+    var options = CompressOptions(archivePath: path)
+    options.format = .zip
+    let store = PrefsStore(defaults: UserDefaults(suiteName: "Phantom-ArchiverTests-Prompting") ?? .standard)
+    return CompressFormModel(options: options, itemCount: 1, store: store)
 }
