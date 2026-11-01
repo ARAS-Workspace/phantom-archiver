@@ -1,7 +1,6 @@
 import Foundation
 
 /// @witness LaunchQuestionsTests.testAnOperationIsWaitedFor
-/// @witness ExtractOperationTests.testTheAppStaysBusyWhileTheQuarantineIsCarriedOver
 /// @witness RARTests.testARarOperationCountsUntilItHasReported
 /// @witness QuitTests
 enum OperationCenter {
@@ -20,10 +19,10 @@ enum OperationCenter {
         afterwards.append(action)
     }
 
-    static func begin(_ progress: OperationProgress? = nil) -> () -> Void {
+    static func begin(_ progress: OperationProgress) -> () -> Void {
         running += 1
         let id = UUID()
-        if let progress { cancels[id] = { MainActor.assumeIsolated { progress.cancel() } } }
+        cancels[id] = { MainActor.assumeIsolated { progress.cancel() } }
         var ended = false
         return {
             guard !ended else { return }

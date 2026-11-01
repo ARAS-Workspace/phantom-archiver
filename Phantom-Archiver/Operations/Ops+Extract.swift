@@ -66,8 +66,6 @@ extension Ops {
         let info = extraction.info
         let operation = SevenZipBridge.Operation.extract(archive: info.path, destination: extraction.dest, items: extraction.names,
                                                          overwrite: extraction.overwrite, password: password)
-        let quarantine = Quarantine.value(of: info.path)
-        let started = Date()
         func finish(_ result: RarResult) {
             if result.cancelled { completion(false, password); return }
             if result.wrongPassword {
@@ -85,17 +83,6 @@ extension Ops {
             }
             completion(true, password)
         }
-        runJob(OperationProgress(action: "progress_extracting", archive: info.path), operation: operation, host: host) { result in
-            guard let quarantine else { finish(result); return }
-            let tops = topLevelNames(info: info, names: extraction.names)
-            let end = OperationCenter.begin()
-            DispatchQueue.global(qos: .userInitiated).async {
-                Quarantine.apply(quarantine, dest: extraction.dest, tops: tops, since: started)
-                MainLoop.later {
-                    finish(result)
-                    end()
-                }
-            }
-        }
+        runJob(OperationProgress(action: "progress_extracting", archive: info.path), operation: operation, host: host, completion: finish)
     }
 }

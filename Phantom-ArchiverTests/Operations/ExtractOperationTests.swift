@@ -60,32 +60,23 @@ final class ExtractOperationTests: XCTestCase {
         }
     }
 
-    /// The app stays busy (Dialogs.isBusy) until the extraction has carried the quarantine over, so the questions it
-    /// asks on its own wait for it. The step runs once the job has ended; for 4000 items it took about 80 ms, during
-    /// which the app counted as idle while its progress windows were counted. It counts as busy until it has ended.
-    func testTheAppStaysBusyWhileTheQuarantineIsCarriedOver() throws {
-        let many = try workspace.makeDirectory("many")
-        for index in 0..<4000 { try Data("\(index)".utf8).write(to: URL(fileURLWithPath: "\(many)/\(index).txt")) }
-        var options = SevenZipBridge.CreateOptions(format: "7z")
-        options.level = 0
-        let archive = workspace.path("many.7z")
-        create(archive, [many], options)
+    /// The folders an archive names only in its items' paths, and the copy an answer of Rename writes beside an item
+    /// that is there, carry the archive's quarantine too: 7-Zip gives it to each item as it makes it.
+    func testFoldersOnTheWayAndRenamedCopiesCarryTheQuarantine() throws {
+        let archive = workspace.path("nofolders.zip")
+        try HostileArchive.zip([.file("deep/er/c.txt")]).write(to: URL(fileURLWithPath: archive))
         let quarantine = Data("0083;66f1a2b3;Safari;".utf8)
         _ = quarantine.withUnsafeBytes { setxattr(archive, "com.apple.quarantine", $0.baseAddress, quarantine.count, 0, 0) }
         guard case .ok(let info) = ArchiveReader.list(archive, password: nil) else { return XCTFail("not listed") }
-        let destination = try workspace.makeDirectory("out")
-
-        var done = false, idle = 0
-        let deadline = Date(timeIntervalSinceNow: 60)
-        Ops.extract(.init(info: info, names: nil, dest: destination), password: nil, host: nil) { _, _ in done = true }
-        while !done, Date() < deadline {
-            if !Dialogs.isBusy { idle += 1 }
-            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.002))
+        XCTAssertTrue(try extract(info, into: "out"))
+        for item in ["deep", "deep/er", "deep/er/c.txt"] {
+            XCTAssertEqual(Quarantine.value(of: workspace.path("out/\(item)")), quarantine, item)
         }
-        XCTAssertTrue(done)
-        XCTAssertEqual(idle, 0, "the app was idle while the extraction ran")
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
-        XCTAssertEqual(OperationCenter.running, 0, "the extraction still counts once it has ended")
+
+        try withEnvironment([.overwrite: "rename"]) { XCTAssertTrue(try extract(info, into: "out")) }
+        let renamed = try FileManager.default.contentsOfDirectory(atPath: workspace.path("out/deep/er")).filter { $0 != "c.txt" }
+        XCTAssertEqual(renamed.count, 1, "\(renamed)")
+        XCTAssertEqual(renamed.first.flatMap { Quarantine.value(of: workspace.path("out/deep/er/\($0)")) }, quarantine, "the renamed copy")
     }
 
     func testExtractingOverExistingItemsFollowsTheAnswer() throws {

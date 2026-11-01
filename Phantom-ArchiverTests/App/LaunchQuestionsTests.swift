@@ -110,7 +110,7 @@ final class LaunchQuestionsTests: XCTestCase {
     /// question to be answered. Ending an operation twice ends it once.
     func testAnOperationIsWaitedFor() {
         let before = OperationCenter.running
-        let end = OperationCenter.begin()
+        let end = OperationCenter.begin(OperationProgress(action: "extract", archive: "a.zip"))
         var ran = false
         Dialogs.whenIdle { ran = true }
         spin(2)
