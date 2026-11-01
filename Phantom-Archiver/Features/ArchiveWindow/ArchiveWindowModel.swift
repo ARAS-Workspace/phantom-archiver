@@ -288,8 +288,15 @@ final class ArchiveWindowModel {
 
     /// @witness ArchiveWindowModelTests.testTheOutermostOfASelection
     static func outermost(_ nodes: [Node]) -> [Node] {
-        let dirs = nodes.filter { $0.isDir }.map { $0.path + "/" }
-        return nodes.filter { node in !dirs.contains { node.path.hasPrefix($0) } }
+        let dirs = Set(nodes.filter(\.isDir).map(ObjectIdentifier.init))
+        return nodes.filter { node in
+            var above = node.parent
+            while let folder = above {
+                if dirs.contains(ObjectIdentifier(folder)) { return false }
+                above = folder.parent
+            }
+            return true
+        }
     }
 
     static func paths(for nodes: [Node]) -> [String] { outermost(nodes).map { $0.path } }

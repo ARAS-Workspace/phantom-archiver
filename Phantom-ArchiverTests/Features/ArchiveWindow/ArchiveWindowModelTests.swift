@@ -367,5 +367,19 @@ final class ArchiveWindowModelTests: XCTestCase {
         let sub = try XCTUnwrap(model.root.children.first { $0.name == "sub" })
         let file = try XCTUnwrap(model.root.children.first { $0.name == "a.txt" })
         XCTAssertEqual(ArchiveWindowModel.paths(for: [sub, file] + sub.children), ["sub", "a.txt"])
+
+        // A file in a folder whose name only reads like a selected folder's is not inside it
+        let names = ["caf\u{E9}/a.txt", "cafe\u{301}/b.txt", "deep/er/x.txt"]
+        let alike = ArchiveWindowModel { path, _ in
+            ArchiveInfo(path: path, kind: .other, details: "", entries: names.map { ArchiveEntry(name: $0, isDirectory: false) })
+        }
+        alike.open("/x.zip")
+        XCTAssertTrue(alike.reload())
+        let composed = try XCTUnwrap(alike.root.children.first { $0.path.unicodeScalars.count == 4 })
+        let other = try XCTUnwrap(alike.root.children.first { $0.path.unicodeScalars.count == 5 }?.children.first)
+        XCTAssertEqual(ArchiveWindowModel.outermost([composed, other]).count, 2, "a file beside the folder was taken as inside it")
+        let deep = try XCTUnwrap(alike.root.children.first { $0.name == "deep" })
+        let grandchild = try XCTUnwrap(deep.children.first?.children.first)
+        XCTAssertEqual(ArchiveWindowModel.paths(for: [deep, grandchild]), ["deep"], "a file two folders down")
     }
 }

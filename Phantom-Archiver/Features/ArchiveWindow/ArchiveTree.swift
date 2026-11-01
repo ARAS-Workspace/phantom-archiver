@@ -14,14 +14,8 @@ final class Node: NSObject {
         self.name = name; self.path = path; self.isDir = isDir
     }
 
-    var totalSize: Int64 {
-        if !isDir { return entry?.size ?? 0 }
-        return children.reduce(0) { $0 + $1.totalSize }
-    }
-    var totalPacked: Int64 {
-        if !isDir { return entry?.packedSize ?? 0 }
-        return children.reduce(0) { $0 + $1.totalPacked }
-    }
+    lazy private(set) var totalSize: Int64 = isDir ? children.reduce(0) { $0 + $1.totalSize } : entry?.size ?? 0
+    lazy private(set) var totalPacked: Int64 = isDir ? children.reduce(0) { $0 + $1.totalPacked } : entry?.packedSize ?? 0
     /// Every folder under this node and the node itself, by the bytes of its path.
     var folders: [[UInt8]: Node] {
         children.filter(\.isDir).reduce(into: [Array(path.utf8): self]) { $0.merge($1.folders) { first, _ in first } }
