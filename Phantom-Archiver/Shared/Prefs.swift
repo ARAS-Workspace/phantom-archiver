@@ -60,6 +60,30 @@ final class PrefsStore {
         get { defaults.bool(forKey: "DefaultRecovery") }
         set { defaults.set(newValue, forKey: "DefaultRecovery") }
     }
+
+    struct CreateChoices: Equatable {
+        var format: ArchiveFormat
+        var level: Int
+        var solid: Bool
+        var recoveryRecord: Bool
+    }
+
+    /// @witness PrefsStoreTests.testCreateArchivesChoicesAreKeptApart
+    var createChoices: CreateChoices? {
+        get {
+            guard defaults.object(forKey: "CreateArchiveFormat") != nil,
+                  let format = ArchiveFormat(rawValue: defaults.integer(forKey: "CreateArchiveFormat")) else { return nil }
+            return CreateChoices(format: format, level: max(0, min(5, defaults.integer(forKey: "CreateArchiveLevel"))),
+                                 solid: defaults.bool(forKey: "CreateArchiveSolid"),
+                                 recoveryRecord: defaults.bool(forKey: "CreateArchiveRecovery"))
+        }
+        set {
+            defaults.set(newValue?.format.rawValue, forKey: "CreateArchiveFormat")
+            defaults.set(newValue?.level, forKey: "CreateArchiveLevel")
+            defaults.set(newValue?.solid, forKey: "CreateArchiveSolid")
+            defaults.set(newValue?.recoveryRecord, forKey: "CreateArchiveRecovery")
+        }
+    }
     var revealAfterExtract: Bool {
         get { defaults.object(forKey: "RevealAfterExtract") == nil ? true : defaults.bool(forKey: "RevealAfterExtract") }
         set { defaults.set(newValue, forKey: "RevealAfterExtract") }

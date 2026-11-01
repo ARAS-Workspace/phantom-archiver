@@ -50,8 +50,8 @@ final class CompressWindowTests: XCTestCase {
         expected.level = 5
         expected.solid = true
         XCTAssertEqual(run(model) { XCTAssertTrue(Hosting.press(.return, in: $0)) }, .some(expected))
-        XCTAssertEqual(store.defaultFormat, .sevenZip)
-        XCTAssertTrue(store.solid)
+        XCTAssertEqual(store.createChoices, PrefsStore.CreateChoices(format: .sevenZip, level: 5, solid: true, recoveryRecord: false))
+        XCTAssertNil(store.defaults.object(forKey: "DefaultFormat"), "the quick compression defaults changed")
     }
 
     /// Without a path Create beeps and the window stays, until Esc.

@@ -38,12 +38,14 @@ final class CompressFormModel: ModalModel {
         self.itemCount = itemCount
         self.store = store
         self.rarAvailable = rarAvailable
-        path = CompressOptions.archivePath(options.archivePath, format: options.format, sfx: options.sfx)
-        format = options.format
-        level = options.level
+        let last = store.createChoices
+        let format = last?.format ?? options.format
+        path = CompressOptions.archivePath(options.archivePath, format: format, sfx: options.sfx)
+        self.format = format
+        level = last?.level ?? options.level
         encryptNames = options.encryptNames
-        solid = options.solid
-        recoveryRecord = options.recoveryRecord
+        solid = last?.solid ?? options.solid
+        recoveryRecord = last?.recoveryRecord ?? options.recoveryRecord
         sfx = options.sfx
         deleteAfter = options.deleteAfter
     }
@@ -144,9 +146,7 @@ final class CompressFormModel: ModalModel {
 
     /// @witness CompressFormModelTests.testCreateRemembersTheChoicesInItsStore
     private func remember(_ chosen: CompressOptions) {
-        store.defaultFormat = chosen.format
-        store.defaultLevel = chosen.level
-        store.solid = chosen.solid
-        store.recoveryRecord = chosen.recoveryRecord
+        store.createChoices = PrefsStore.CreateChoices(format: chosen.format, level: chosen.level, solid: chosen.solid,
+                                                       recoveryRecord: chosen.recoveryRecord)
     }
 }

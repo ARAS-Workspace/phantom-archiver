@@ -32,6 +32,22 @@ final class PrefsStoreTests: XCTestCase {
         XCTAssertTrue(store.checkUpdates)
     }
 
+    /// Create Archive's last choices are kept under keys of their own, apart from the quick compression defaults
+    /// Settings shows: none at first, read back as written, the level within 0 and 5, and gone once cleared.
+    func testCreateArchivesChoicesAreKeptApart() {
+        let store = store()
+        XCTAssertNil(store.createChoices)
+        let choices = PrefsStore.CreateChoices(format: .sevenZip, level: 1, solid: true, recoveryRecord: true)
+        store.createChoices = choices
+        XCTAssertEqual(store.createChoices, choices)
+        XCTAssertNil(defaults.object(forKey: "DefaultFormat"), "the quick compression defaults changed")
+        defaults.set(9, forKey: "CreateArchiveLevel")
+        XCTAssertEqual(store.createChoices?.level, 5)
+        store.createChoices = nil
+        XCTAssertNil(store.createChoices)
+        XCTAssertNil(defaults.object(forKey: "CreateArchiveSolid"))
+    }
+
     /// The level stays within store (0) and best (5); a format the app no longer has reads as the default one.
     func testSavedValuesOutOfRangeReadAsTheNearestKnown() {
         defaults.set(9, forKey: "DefaultLevel")

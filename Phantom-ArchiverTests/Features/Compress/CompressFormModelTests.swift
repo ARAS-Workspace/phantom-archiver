@@ -20,9 +20,11 @@ final class CompressFormModelTests: XCTestCase {
         store = nil
     }
 
+    /// A form of `format` for `path`, not one started from the choices an earlier Create made.
     private func model(_ path: String = "/a/x.zip", _ format: ArchiveFormat = .zip, rar: Bool = true) -> CompressFormModel {
         var options = CompressOptions(archivePath: path)
         options.format = format
+        store.createChoices = nil
         return CompressFormModel(options: options, itemCount: 3, store: store) { rar }
     }
 
@@ -236,23 +238,37 @@ final class CompressFormModelTests: XCTestCase {
     /// The choices the next Create Archive starts from go to the model's store, and only once it creates; the user's
     /// settings stay as they were.
     func testCreateRemembersTheChoicesInItsStore() throws {
-        let user = UserDefaults.standard.dictionaryRepresentation().filter { ["DefaultFormat", "DefaultLevel", "DefaultSolid",
-                                                                             "DefaultRecovery"].contains($0.key) }
+        let keys = ["DefaultFormat", "DefaultLevel", "DefaultSolid", "DefaultRecovery", "CreateArchiveFormat", "CreateArchiveLevel",
+                    "CreateArchiveSolid", "CreateArchiveRecovery"]
+        let user = UserDefaults.standard.dictionaryRepresentation().filter { keys.contains($0.key) }
         let rar = model("/a/x.rar", .rar5)
         rar.level = 1
         rar.solid = true
         rar.recoveryRecord = true
         rar.password = "a"
         XCTAssertEqual(rar.create { true }, .passwordsDiffer)
-        XCTAssertNil(store.defaults.object(forKey: "DefaultFormat"), "remembered without creating")
+        XCTAssertNil(store.createChoices, "remembered without creating")
         rar.passwordRepeat = "a"
         guard case .create = rar.create(ensureRarTool: { true }) else { return XCTFail("not created") }
-        XCTAssertEqual(store.defaultFormat, .rar5)
-        XCTAssertEqual(store.defaultLevel, 1)
-        XCTAssertTrue(store.solid)
-        XCTAssertTrue(store.recoveryRecord)
-        let after = UserDefaults.standard.dictionaryRepresentation().filter { user.keys.contains($0.key) || ["DefaultFormat",
-            "DefaultLevel", "DefaultSolid", "DefaultRecovery"].contains($0.key) }
+        XCTAssertEqual(store.createChoices, PrefsStore.CreateChoices(format: .rar5, level: 1, solid: true, recoveryRecord: true))
+        for key in ["DefaultFormat", "DefaultLevel", "DefaultSolid", "DefaultRecovery"] {
+            XCTAssertNil(store.defaults.object(forKey: key), "\(key): the quick compression defaults changed")
+        }
+        let after = UserDefaults.standard.dictionaryRepresentation().filter { keys.contains($0.key) }
         XCTAssertEqual(NSDictionary(dictionary: after), NSDictionary(dictionary: user), "the user's settings changed")
+    }
+
+    /// The form starts from the choices Create Archive made last, the file to write following their format, and from
+    /// the options given when there are none.
+    func testTheFormStartsFromTheLastChoices() {
+        store.createChoices = PrefsStore.CreateChoices(format: .sevenZip, level: 1, solid: true, recoveryRecord: true)
+        var options = CompressOptions(archivePath: "/a/photos.zip")
+        options.format = .zip
+        let model = CompressFormModel(options: options, itemCount: 3, store: store) { true }
+        XCTAssertEqual(model.format, .sevenZip)
+        XCTAssertEqual(model.level, 1)
+        XCTAssertTrue(model.solid)
+        XCTAssertTrue(model.recoveryRecord)
+        XCTAssertEqual(model.path, "/a/photos.7z")
     }
 }
