@@ -15,25 +15,18 @@ final class UnseenWindowsTests: XCTestCase {
         "NSTableView Supports v2 ArchiveOutline", "NSToolbar Configuration ArchiveWindow",
     ]
 
-    /// The saved state as the app's defaults hold it now.
+    /// The saved state as the user's defaults hold it now.
     private func savedState() throws -> [String: NSObject] {
         let domain = UserDefaults.standard.persistentDomain(forName: try XCTUnwrap(Bundle.main.bundleIdentifier)) ?? [:]
         return domain.filter { Self.savedStateKeys.contains($0.key) }.compactMapValues { $0 as? NSObject }
     }
 
-    /// Runs `body` and puts back the saved state it found, so that a window built as a user's leaves the user's alone.
-    private func keepingSavedState(_ body: () throws -> Void) throws {
-        let found = try savedState()
-        defer { for key in Self.savedStateKeys { UserDefaults.standard.set(found[key], forKey: key) } }
-        try body()
-    }
-
-    /// The archive, progress and Create Archive windows as the app builds them, none of them shown. The controllers
-    /// are returned with their windows, which they are the delegates of.
-    private func builtWindows() -> [(name: String, controller: NSWindowController)] {
-        [("archive", ArchiveWindow.make().host!),
-         ("progress", ProgressWindow.make(OperationProgress(action: "progress_testing", archive: "/a/unseen.zip"))),
-         ("Create Archive", CompressWindow.make(CompressFormModel(options: CompressOptions(archivePath: "/a/x.zip"), itemCount: 1)))]
+    /// The progress and Create Archive windows as the app builds them, and with `archive` an archive window, none of them
+    /// shown. The controllers are returned with their windows, which they are the delegates of.
+    private func builtWindows(archive: Bool = true) -> [(name: String, controller: NSWindowController)] {
+        (archive ? [("archive", ArchiveWindow.make().host!)] : [])
+            + [("progress", ProgressWindow.make(OperationProgress(action: "progress_testing", archive: "/a/unseen.zip"))),
+               ("Create Archive", CompressWindow.make(CompressFormModel(options: CompressOptions(archivePath: "/a/x.zip"), itemCount: 1)))]
     }
 
     func testTheTestRunKeepsEveryWindowOfTheAppUnseen() throws {
@@ -49,25 +42,24 @@ final class UnseenWindowsTests: XCTestCase {
         }
     }
 
+    /// Without the variable the windows are a user's: they show and take the mouse, and an archive window keeps its
+    /// frame and columns under the names AppKit saves them by. No archive window is built that way here, as one with
+    /// those names writes into the user's settings: the names are read as the window takes them, an unseen window takes
+    /// none (testTheWindowsATestOpensLeaveTheSavedWindowStateAsItWas), and the user's saved state is the same afterwards. The test built a user's archive window and wrote the
+    /// saved state back afterwards; once, a run still left a moved frame in the user's settings.
     func testAUserSeesTheWindows() throws {
-        try keepingSavedState {
-            withoutEnvironment([.unseen]) {
-                XCTAssertFalse(UnseenWindows.isOn)
-                // Closed before the saved state is put back: a window left open with an autosave name writes its frame
-                // into the user's defaults when the test host quits
-                for (name, controller) in builtWindows() {
-                    XCTAssertEqual(controller.window?.alphaValue, 1, "the \(name) window")
-                    XCTAssertEqual(controller.window?.ignoresMouseEvents, false, "the \(name) window")
-                    controller.close()
-                }
-                let archive = ArchiveWindow.make()
-                defer { archive.close() }
-                XCTAssertEqual(archive.window?.frameAutosaveName, "ArchiveWindow")
-                XCTAssertEqual(archive.list.outline.autosaveName, "ArchiveOutline")
-                // The toolbar cannot be rearranged, so nothing about it is saved for a user either
-                XCTAssertEqual(archive.window?.toolbar?.autosavesConfiguration, false)
+        let before = try savedState()
+        withoutEnvironment([.unseen]) {
+            XCTAssertFalse(UnseenWindows.isOn)
+            for (name, controller) in builtWindows(archive: false) {
+                XCTAssertEqual(controller.window?.alphaValue, 1, "the \(name) window")
+                XCTAssertEqual(controller.window?.ignoresMouseEvents, false, "the \(name) window")
+                controller.close()
             }
+            XCTAssertEqual(ArchiveWindow.frameAutosaveName, "ArchiveWindow")
+            XCTAssertEqual(ArchiveOutlineController.columnsAutosaveName, "ArchiveOutline")
         }
+        XCTAssertEqual(try savedState(), before, "the user's saved state changed")
     }
 
     /// A copy started by launchApp opens its empty window unseen, and PHANTOM_ARCHIVER_SNAPSHOT still draws it.
@@ -100,16 +92,15 @@ final class UnseenWindowsTests: XCTestCase {
     /// autosave names, and every test that opened an archive window rewrote the user's saved frame, a little taller
     /// each time (measured: 990 × 1187 became 990 × 1202 in one run).
     func testTheWindowsATestOpensLeaveTheSavedWindowStateAsItWas() throws {
-        try keepingSavedState {
-            let before = try savedState()
-            let controller = ArchiveWindow.make()
-            XCTAssertEqual(controller.window?.frameAutosaveName, "")
-            XCTAssertNil(controller.list.outline.autosaveName)
-            XCTAssertEqual(controller.window?.toolbar?.autosavesConfiguration, false)
-            controller.show()
-            controller.list.outline.sortDescriptors = [NSSortDescriptor(key: "size", ascending: false)]
-            controller.close()
-            XCTAssertEqual(try savedState(), before)
-        }
+        let before = try savedState()
+        let controller = ArchiveWindow.make()
+        XCTAssertEqual(controller.window?.frameAutosaveName, "")
+        XCTAssertNil(controller.list.outline.autosaveName)
+        // The toolbar cannot be rearranged, so nothing about it is saved for a user either
+        XCTAssertEqual(controller.window?.toolbar?.autosavesConfiguration, false)
+        controller.show()
+        controller.list.outline.sortDescriptors = [NSSortDescriptor(key: "size", ascending: false)]
+        controller.close()
+        XCTAssertEqual(try savedState(), before)
     }
 }

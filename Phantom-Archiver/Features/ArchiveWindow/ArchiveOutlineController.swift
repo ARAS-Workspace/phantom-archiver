@@ -24,6 +24,9 @@ final class ArchiveOutlineController: NSViewController {
     var dragExtractOK = false
     var dragPending = 0
 
+    /// @witness UnseenWindowsTests.testAUserSeesTheWindows
+    static var columnsAutosaveName: String? { UnseenWindows.isOn ? nil : "ArchiveOutline" }
+
     static let nameCol = NSUserInterfaceItemIdentifier("name")
     static let sizeCol = NSUserInterfaceItemIdentifier("size")
     static let packedCol = NSUserInterfaceItemIdentifier("packed")
@@ -67,8 +70,8 @@ final class ArchiveOutlineController: NSViewController {
             column.sortDescriptorPrototype = NSSortDescriptor(key: column.identifier.rawValue, ascending: true)
         }
         outline.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
-        if !UnseenWindows.isOn {
-            outline.autosaveName = "ArchiveOutline"
+        if let name = Self.columnsAutosaveName {
+            outline.autosaveName = name
             outline.autosaveTableColumns = true
         }
         keepNameFirst()
