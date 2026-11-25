@@ -78,6 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         UpdateChecker.check(manual: true)
     }
 
+    /// @witness OpenFilesTests
     func application(_ sender: NSApplication, openFiles filenames: [String]) {
         sender.reply(toOpenOrPrint: .success)
         if launched {
