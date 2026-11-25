@@ -120,11 +120,11 @@ final class HostWindowTests: XCTestCase {
     /// Once the delay passes, a window of its own, or a sheet when its host is up.
     func testADelayedWindowShowsOnceTheDelayPasses() throws {
         let host = make()
+        let presented = Date()
         host.present(.delayed(0.3, host: nil))
-        Hosting.spin(0.1)
         XCTAssertEqual(host.presentations, 0)
-        Hosting.spin(0.4)
-        XCTAssertEqual(host.presentations, 1)
+        XCTAssertTrue(Hosting.eventually { host.presentations == 1 })
+        XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(presented), 0.3, "the window showed before the delay")
         XCTAssertTrue(try XCTUnwrap(host.window).isVisible)
 
         let parent = sheetHost()

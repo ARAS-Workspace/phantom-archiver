@@ -31,9 +31,8 @@ final class ProgressWindowTests: XCTestCase {
 
     func testALongOperationShowsAWindowUntilItEnds() throws {
         let window = ProgressWindow.present(progress(), on: nil)
-        Hosting.spin(ProgressWindow.showDelay + 0.3)
         let shown = try XCTUnwrap(window.window)
-        XCTAssertTrue(shown.isVisible)
+        XCTAssertTrue(Hosting.eventually { shown.isVisible })
         XCTAssertEqual(shown.title, AppInfo.name)
         XCTAssertFalse(shown.styleMask.contains(.closable), "the operation ends the window, not its close button")
         window.dismiss()
@@ -44,9 +43,8 @@ final class ProgressWindowTests: XCTestCase {
         let host = Hosting.unseenWindow(NSViewController())
         defer { host.close() }
         let window = ProgressWindow.present(progress(), on: host)
-        Hosting.spin(ProgressWindow.showDelay + 0.3)
         XCTAssertNotNil(window.window)
-        XCTAssertTrue(host.attachedSheet === window.window)
+        XCTAssertTrue(Hosting.eventually { host.attachedSheet === window.window })
         window.dismiss()
         XCTAssertNil(host.attachedSheet)
     }
@@ -58,8 +56,8 @@ final class ProgressWindowTests: XCTestCase {
         progress.onCancel = { stopped += 1 }
         let window = ProgressWindow.present(progress, on: nil)
         defer { window.dismiss() }
-        Hosting.spin(ProgressWindow.showDelay + 0.3)
         let shown = try XCTUnwrap(window.window)
+        XCTAssertTrue(Hosting.eventually { shown.isVisible })
         XCTAssertTrue(Hosting.press(.escape, in: shown), "Esc reached no button")
         XCTAssertEqual(stopped, 1)
         XCTAssertTrue(progress.isCancelling)
@@ -68,22 +66,27 @@ final class ProgressWindowTests: XCTestCase {
         XCTAssertEqual(stopped, 1)
     }
 
-    /// A compression in two steps names its archive and the step it is on: the tar, then its compression.
+    /// A compression in two steps names its archive and the step it is on: the tar, then its compression. Each step has
+    /// a window of its own, whose title is read as it closes; polled every millisecond, the window of a step quick to
+    /// end came and went unseen under load. The compression has 120 s to end; it had no limit.
     func testACompressionNamesItsArchiveAndItsStep() throws {
         setDebugAnswers()
         defer { clearDebugAnswers() }
         let workspace = try Workspace()
-        var options = CompressOptions(archivePath: workspace.path("two steps.tar.gz"))
+        let path = workspace.path("two steps.tar.gz")
+        var options = CompressOptions(archivePath: path)
         options.format = .tgz
         var titles: [String] = []
+        let closing = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: nil) { note in
+            MainActor.assumeIsolated {
+                let progress = ((note.object as? NSWindow)?.windowController as? Window)?.model
+                if let progress, progress.archive == path { titles.append(progress.title(loc)) }
+            }
+        }
+        defer { NotificationCenter.default.removeObserver(closing) }
         var done = false
         Ops.compress(items: workspace.sources, options: options, host: nil) { _, _ in done = true }
-        while !done {
-            if let progress = (HostWindow.registered.last as? Window)?.model, titles.last != progress.title(loc) {
-                titles.append(progress.title(loc))
-            }
-            Hosting.spin(0.001)
-        }
+        XCTAssertTrue(Hosting.eventually(within: 120) { done }, "the compression did not end")
         XCTAssertEqual(titles, [loc.t("progress_packing", "two steps.tar.gz") + " (1/2)",
                                 loc.t("progress_compressing", "two steps.tar.gz") + " (2/2)"])
     }
