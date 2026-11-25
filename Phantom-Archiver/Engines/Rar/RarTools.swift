@@ -39,11 +39,12 @@ enum RarTools {
         return own.contains(url.path) ? .own(version: version) : .system(version: version, path: url.path)
     }
 
+    /// @witness RarConfigurationTests.testTheToolsVersionIsReadWhateverTheUsersSwitches
     static var version: String? {
         guard let url = rarURL else { return nil }
         let process = Process()
         process.executableURL = url
-        process.arguments = []
+        process.arguments = ["-cfg-"]
         let pipe = Pipe()
         process.standardOutput = pipe; process.standardError = pipe; process.standardInput = FileHandle.nullDevice
         do { try process.run() } catch { return nil }
@@ -189,10 +190,11 @@ enum RarTools {
     }
 
     /// @witness RarInstallTests.testABetaIsTakenAtTheVersionItReports
+    /// @witness RarConfigurationTests.testTheToolsVersionIsReadWhateverTheUsersSwitches
     static func versionAnswer(of rar: URL) -> VersionAnswer {
         let process = Process()
         process.executableURL = rar
-        process.arguments = ["-iver"]
+        process.arguments = ["-cfg-", "-iver"]
         let pipe = Pipe()
         process.standardOutput = pipe; process.standardError = FileHandle.nullDevice; process.standardInput = FileHandle.nullDevice
         do { try process.run() } catch { return .didNotRun }

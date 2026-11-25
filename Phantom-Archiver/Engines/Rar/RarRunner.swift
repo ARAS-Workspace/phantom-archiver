@@ -9,7 +9,8 @@ enum RarRunner {
     }
 
     /// @witness RARTests.testCompressTakesExactlyTheChosenItems
-    static let addArguments = ["a", "-ep1", "-y"]
+    /// @witness RarConfigurationTests.testCreateArchiveTakesNoSwitchOfTheUsersOwn
+    static let addArguments = ["a", "-cfg-", "-ep1", "-y"]
 
     static func makeProcess(_ args: [String], cwd: String?) -> Process {
         let process = Process()
