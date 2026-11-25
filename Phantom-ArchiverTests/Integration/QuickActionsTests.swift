@@ -14,6 +14,20 @@ final class QuickActionsTests: XCTestCase {
         XCTAssertFalse(QuickActions.ownedByThisCopy, Bundle.main.bundlePath)
     }
 
+    /// A launch writes the Quick Actions again when the copy's path, version or build differs from the one that wrote
+    /// them last. The stamp named the path and the build alone, which project.yml sets to 1 and bump.sh leaves as it
+    /// is, so an update put in place kept the earlier release's Quick Actions.
+    func testAnUpdateInPlaceWritesTheQuickActionsAgain() {
+        func stamp(_ path: String, _ version: String, _ build: String) -> String {
+            QuickActions.stamp(bundlePath: path, info: ["CFBundleShortVersionString": version, "CFBundleVersion": build])
+        }
+        let installed = stamp("/Applications/Phantom-Archiver.app", "1.0.0", "1")
+        XCTAssertEqual(stamp("/Applications/Phantom-Archiver.app", "1.0.0", "1"), installed)
+        XCTAssertNotEqual(stamp("/Applications/Phantom-Archiver.app", "1.1.0", "1"), installed, "another version")
+        XCTAssertNotEqual(stamp("/Applications/Phantom-Archiver.app", "1.0.0", "2"), installed, "another build")
+        XCTAssertNotEqual(stamp("/Users/u/Applications/Phantom-Archiver.app", "1.0.0", "1"), installed, "another place")
+    }
+
     func testInstallWritesAWorkflowPerAction() throws {
         let workspace = try Workspace()
         let directory = try workspace.makeDirectory("Services")

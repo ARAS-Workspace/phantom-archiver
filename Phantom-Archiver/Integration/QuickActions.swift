@@ -30,6 +30,11 @@ enum QuickActions {
         ]
     }
 
+    /// @witness QuickActionsTests.testAnUpdateInPlaceWritesTheQuickActionsAgain
+    static func stamp(bundlePath: String, info: [String: Any]) -> String {
+        [bundlePath, info["CFBundleShortVersionString"] as? String ?? "", info["CFBundleVersion"] as? String ?? ""].joined(separator: "|")
+    }
+
     static var servicesDir: String {
         (NSHomeDirectory() as NSString).appendingPathComponent("Library/Services")
     }
