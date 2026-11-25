@@ -79,8 +79,12 @@ enum UpdateChecker {
 
     /// @witness UpdateCheckerTests.testTheUpdateAlertOpensTheNewVersionsReleasePage
     /// @witness UpdateCheckerTests.testWithoutAnAddressTheTagsPageOpens
+    /// @witness UpdateCheckerTests.testOnlyAPageOfTheAppsRepositoryOpens
     static func page(of release: [String: Any], tag: String) -> URL {
-        if let given = (release["html_url"] as? String).flatMap(URL.init(string:)) { return given }
+        if let given = (release["html_url"] as? String).flatMap(URL.init(string:)),
+           given.scheme == "https", given.host == "github.com", given.path.hasPrefix("/\(repo)/") {
+            return given
+        }
         let path = tag.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? tag
         return URL(string: "https://github.com/\(repo)/releases/tag/\(path)") ?? releasesPage
     }

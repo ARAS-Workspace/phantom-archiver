@@ -82,4 +82,23 @@ final class UpdateCheckerTests: XCTestCase {
                        "https://github.com/ARAS-Workspace/MacRAR/releases/tag/mac-v9.9.9")
         XCTAssertEqual(UpdateChecker.page(of: release, tag: tag).absoluteString, release["html_url"] as? String)
     }
+
+    /// The address GitHub gives opens only when it is a page of the app's repository on github.com over https; a file,
+    /// another scheme, host or repository opens the release's tag page instead. Any address the answer held opened as
+    /// it was, with the app or file a scheme or path names.
+    func testOnlyAPageOfTheAppsRepositoryOpens() {
+        let tag = "mac-v9.9.9"
+        let tagPage = "https://github.com/\(UpdateChecker.repo)/releases/tag/mac-v9.9.9"
+        let foreign = [
+            "file:///Users/u/Downloads/update.terminal", "someapp://open", "http://github.com/\(UpdateChecker.repo)/releases/tag/v9.9.9",
+            "https://github.com.example.net/\(UpdateChecker.repo)/releases/tag/v9.9.9", "https://example.net/\(UpdateChecker.repo)/",
+            "https://github.com@example.net/\(UpdateChecker.repo)/", "https://github.com/someone/MacRAR/releases/tag/v9.9.9",
+            "https://github.com/\(UpdateChecker.repo)x/releases/tag/v9.9.9",
+        ]
+        for given in foreign {
+            XCTAssertEqual(UpdateChecker.page(of: ["html_url": given], tag: tag).absoluteString, tagPage, given)
+        }
+        let own = "https://github.com/\(UpdateChecker.repo)/releases/tag/v9.9.9"
+        XCTAssertEqual(UpdateChecker.page(of: ["html_url": own], tag: tag).absoluteString, own)
+    }
 }
