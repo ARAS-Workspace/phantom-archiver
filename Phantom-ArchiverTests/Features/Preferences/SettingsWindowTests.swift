@@ -84,11 +84,11 @@ final class SettingsWindowTests: XCTestCase {
         let model = model()
         let (host, window) = try shown(model)
         defer { host.dismiss() }
-        XCTAssertNotNil(Hosting.control(t("prefs_rar_not_installed"), in: window))
+        XCTAssertTrue(Hosting.texts(in: window).contains(t("prefs_rar_not_installed")))
         XCTAssertTrue(Hosting.press(t("prefs_rar_install"), in: window))
         XCTAssertEqual(installs, 1)
         Hosting.spin(0.1)
-        XCTAssertNotNil(Hosting.control(manager.t("prefs_rar_installed", "7.23"), in: window))
+        XCTAssertTrue(Hosting.texts(in: window).contains(manager.t("prefs_rar_installed", "7.23")))
         XCTAssertTrue(Hosting.press(t("prefs_rar_remove"), in: window))
         XCTAssertNil(version)
     }
@@ -99,7 +99,7 @@ final class SettingsWindowTests: XCTestCase {
         systemPath = "/opt/homebrew/bin/rar"
         let (host, window) = try shown(model())
         defer { host.dismiss() }
-        XCTAssertNotNil(Hosting.control(manager.t("prefs_rar_system", "7.23", "/opt/homebrew/bin/rar"), in: window))
+        XCTAssertTrue(Hosting.texts(in: window).contains(manager.t("prefs_rar_system", "7.23", "/opt/homebrew/bin/rar")))
         XCTAssertNil(Hosting.control(t("prefs_rar_remove"), in: window), "a button to remove the system's tool")
         XCTAssertNil(Hosting.control(t("prefs_rar_install"), in: window))
     }

@@ -15,6 +15,9 @@ enum Hosting {
     /// A view that asks for no room draws nothing to compare.
     struct NothingDrawn: Error {}
 
+    /// A view whose passes never agreed was still changing what it draws.
+    struct Unsettled: Error {}
+
     /// A hosting view for `content` in `scheme`, given as the view's appearance: SwiftUI's color scheme and the AppKit
     /// views inside follow it, whatever appearance the Mac is in. A test keeps it to change the model or the language
     /// between images.
@@ -25,7 +28,8 @@ enum Hosting {
         return host
     }
 
-    /// What `host` draws now, at `size` or the size it asks for, once two passes agree (at most `passes`).
+    /// What `host` draws now, at `size` or the size it asks for, once two passes agree; Unsettled when none of
+    /// `passes` do.
     static func image(of host: NSView, size: CGSize? = nil, passes: Int = 5) throws -> NSBitmapImageRep {
         var last = try draw(host, size: size)
         for _ in 1..<passes {
@@ -33,7 +37,7 @@ enum Hosting {
             if same(next, last) { return next }
             last = next
         }
-        return last
+        throw Unsettled()
     }
 
     /// What `content` draws on its own.
@@ -60,7 +64,8 @@ enum Hosting {
     /// .cancelAction answers, once a layout pass has registered it, and so does an AppKit button whose key equivalent
     /// is the key. AppKit's default button takes Return in the window's keyDown, which an event never reaches in a
     /// window that is not key, as none is in a test run, and which presses it only once the window has been ordered
-    /// to the front as key: the window is ordered so and handed the key there. Whether a control took the key.
+    /// to the front as key: the window is ordered so and handed the key there. Whether the key went to a control: a key
+    /// equivalent taken, or Return handed to an enabled default button, whose action the caller checks.
     @discardableResult
     static func press(_ key: Key, in window: NSWindow) -> Bool {
         window.contentView?.layoutSubtreeIfNeeded()

@@ -40,6 +40,14 @@ final class HostingTests: XCTestCase {
         XCTAssertFalse(Hosting.same(try Hosting.image(Title().environment(manager(.tr))), first), "the languages draw alike")
     }
 
+    /// A view that draws differently on every pass gives no image: no two passes agree, so a comparison of it would
+    /// compare a state still changing. The last pass was given as the image.
+    func testAViewThatNeverSettlesGivesNoImage() {
+        let view = EveryPassAnother(frame: CGRect(x: 0, y: 0, width: 10, height: 10))
+        XCTAssertThrowsError(try Hosting.image(of: view, size: view.frame.size)) { XCTAssertTrue($0 is Hosting.Unsettled, "\($0)") }
+        XCTAssertNoThrow(try Hosting.image(of: NSView(frame: view.frame), size: view.frame.size))
+    }
+
     func testTheColorSchemeIsTheOneGiven() throws {
         let english = manager(.en)
         let light = try Hosting.image(Title().environment(english), scheme: .light)
@@ -132,5 +140,16 @@ private final class Controls {
 private extension Button where Label == Text {
     init(verbatim title: String, action: @escaping () -> Void) {
         self.init(action: action) { Text(verbatim: title) }
+    }
+}
+
+/// A view that draws a shade of its own on every pass.
+private final class EveryPassAnother: NSView {
+    private var passes = 0
+
+    override func draw(_ dirtyRect: NSRect) {
+        passes += 1
+        NSColor(white: CGFloat(passes % 200) / 200, alpha: 1).setFill()
+        bounds.fill()
     }
 }
