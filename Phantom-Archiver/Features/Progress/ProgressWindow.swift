@@ -1,5 +1,4 @@
 import AppKit
-import UniformTypeIdentifiers
 
 /// @witness ProgressWindowTests
 @MainActor
@@ -25,10 +24,6 @@ enum ProgressWindow {
     /// @witness ProgressWindowTests.testTheIconIsTheArchivesOwnOrItsTypes
     static func icon(for archive: String) -> NSImage {
         if FileManager.default.fileExists(atPath: archive) { return NSWorkspace.shared.icon(forFile: archive) }
-        return icon(ofType: (archive as NSString).pathExtension)
-    }
-
-    static func icon(ofType pathExtension: String) -> NSImage {
-        NSWorkspace.shared.icon(for: UTType(filenameExtension: pathExtension) ?? .data)
+        return SystemIcons.icon(ofType: (archive as NSString).pathExtension)
     }
 }

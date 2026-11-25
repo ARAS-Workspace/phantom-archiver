@@ -45,8 +45,8 @@ struct ArchivePreviewView: View {
 
     private static func image(_ icon: ArchiveWindowModel.PreviewIcon) -> NSImage {
         switch icon {
-        case let .archive(name), let .file(name): ProgressWindow.icon(ofType: (name as NSString).pathExtension)
-        case .folder: NSWorkspace.shared.icon(for: .folder)
+        case let .archive(name), let .file(name): SystemIcons.icon(ofType: (name as NSString).pathExtension)
+        case .folder: SystemIcons.icon(for: .folder)
         case .several: NSImage(named: NSImage.multipleDocumentsName) ?? NSImage()
         }
     }

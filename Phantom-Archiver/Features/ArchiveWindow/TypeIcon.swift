@@ -43,7 +43,7 @@ enum TypeIcon {
 
     /// @witness TypeIconTests.testAFolderKeepsTheSystemsIcon
     static func icon(for node: Node) -> (image: NSImage, tint: NSColor?) {
-        node.isDir ? (NSWorkspace.shared.icon(for: .folder), nil) : icon(named: node.name)
+        node.isDir ? (SystemIcons.icon(for: .folder), nil) : icon(named: node.name)
     }
 
     /// @witness ArchiveWindowViewTests.testThePathBarGoesWhereItIsPressed

@@ -138,7 +138,7 @@ extension PreviewCatalog {
 
     private static func progressView(_ model: OperationProgress, showsDetails: Bool = false) -> some View {
         AppKitPreview {
-            OperationProgressController(model: model, icon: ProgressWindow.icon(ofType: (model.archive as NSString).pathExtension),
+            OperationProgressController(model: model, icon: SystemIcons.icon(ofType: (model.archive as NSString).pathExtension),
                                         showsDetails: showsDetails, localization: $0)
         }
     }
