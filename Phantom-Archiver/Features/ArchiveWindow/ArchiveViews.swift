@@ -1,6 +1,7 @@
 import AppKit
 
 /// @witness ArchiveWindowBrowsingTests.testCommandArrowsOpenAndCloseTheFoldersSelected
+/// @witness ArchiveWindowBrowsingTests.testReturnAndEnterOpenTheSelectionAndSpaceLooksAtIt
 final class ArchiveOutlineView: NSOutlineView {
     var onReturn: (() -> Void)?
     var onSpace: (() -> Void)?

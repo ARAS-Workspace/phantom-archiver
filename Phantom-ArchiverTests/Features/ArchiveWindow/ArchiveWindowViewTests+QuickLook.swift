@@ -5,6 +5,33 @@ import XCTest
 /// Quick Look on the list: the controller takes the panel from the responder chain, and the panel shows the latest
 /// selection from one temporary copy at a time. The panel itself is never opened.
 extension ArchiveWindowViewTests {
+    /// Quick Look copies the files selected and nothing else, a folder selected with them left out, and keeps the
+    /// password it was given for the window. Nothing checked either.
+    func testQuickLookTakesTheFilesSelectedAndKeepsThePassword() throws {
+        let path = workspace.path("locked.zip")
+        var options = SevenZipBridge.CreateOptions(format: "zip")
+        options.password = "pw"
+        options.zipAES256 = true
+        create(path, workspace.sources, options)
+        let archive = ArchiveWindow.make()
+        defer { archive.close() }
+        archive.open(path)
+        let list = try XCTUnwrap(archive.list)
+        let file = try XCTUnwrap(archive.model.root.children.first { $0.name == "a.txt" })
+        let folder = try XCTUnwrap(archive.model.root.children.first { $0.name == "sub" })
+        archive.model.selection = [folder, file]
+        var shown = false
+        withEnvironment([.password: "pw"]) {
+            list.prepareQuickLook { shown = true }
+            XCTAssertTrue(Hosting.eventually(within: 30) { shown })
+        }
+        XCTAssertEqual(list.previewURLs.map(\.lastPathComponent), ["a.txt"])
+        let copy = try XCTUnwrap(list.previewURLs.first).deletingLastPathComponent()
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: copy.path), ["a.txt"], "the folder was copied too")
+        XCTAssertEqual(archive.model.password, "pw")
+        XCTAssertTrue(archive.model.passwordAccepted)
+    }
+
     /// Quick Look asks the responder chain for its controller from the list up: the list's controller is in it and
     /// takes the panel. The panel itself is never opened.
     func testQuickLookFindsTheListsControllerInTheResponderChain() throws {

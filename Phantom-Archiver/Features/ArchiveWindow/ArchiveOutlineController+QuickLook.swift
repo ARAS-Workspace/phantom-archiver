@@ -9,6 +9,7 @@ extension ArchiveOutlineController {
     }
 
     /// @witness ArchiveWindowViewTests.testQuickLookShowsTheLatestSelectionFromOneCopy
+    /// @witness ArchiveWindowViewTests.testQuickLookTakesTheFilesSelectedAndKeepsThePassword
     func prepareQuickLook(completion: @escaping () -> Void) {
         guard let info = model.info else { return }
         previewGeneration += 1
