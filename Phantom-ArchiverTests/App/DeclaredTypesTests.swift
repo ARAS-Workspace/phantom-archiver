@@ -34,6 +34,15 @@ final class DeclaredTypesTests: XCTestCase {
         XCTAssertTrue(QuickActions.archiveTypes.contains("com.arasworkspace.Phantom-Archiver.rar-volume"))
     }
 
+    /// The app opens archives and never changes one, so it views both kinds of document; RAR is RARLAB's type, which the
+    /// app creates only through the user's own rar, so the app ranks as one of its handlers, not its owner, and the
+    /// formats the system has an archiver for it takes only when chosen. Both said Editor, and RAR's rank was Owner.
+    func testTheAppViewsArchivesAndOwnsNoType() throws {
+        let documents = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleDocumentTypes") as? [[String: Any]])
+        let declared = documents.map { [$0["CFBundleTypeName"], $0["CFBundleTypeRole"], $0["LSHandlerRank"]].compactMap { $0 as? String } }
+        XCTAssertEqual(declared, [["RAR Archive", "Viewer", "Default"], ["Archive", "Viewer", "Alternate"]])
+    }
+
     /// No extension is named by two of the app's declarations, which would leave LaunchServices to pick one.
     func testNoExtensionIsDeclaredTwice() throws {
         let named = try declarations().flatMap { Array(extensions($0)) }

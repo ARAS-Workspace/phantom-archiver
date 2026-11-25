@@ -138,13 +138,13 @@ targets:
         NSPrincipalClass: NSApplication
         CFBundleDocumentTypes:
           - CFBundleTypeName: RAR Archive
-            CFBundleTypeRole: Editor
-            LSHandlerRank: Owner
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Default
             LSItemContentTypes:
               - com.rarlab.rar-archive
               - com.arasworkspace.Phantom-Archiver.rar-volume
           - CFBundleTypeName: Archive
-            CFBundleTypeRole: Editor
+            CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes:
               - public.zip-archive
