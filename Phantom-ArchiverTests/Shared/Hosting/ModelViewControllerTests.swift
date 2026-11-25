@@ -95,7 +95,8 @@ final class ModelViewControllerTests: XCTestCase {
 
     /// Run modally from a block on the main dispatch queue, as an operation's completion runs, the content and the
     /// window's title still follow the model: the queue takes nothing more until that block has returned. They are
-    /// read by a timer that fires in the modal run, which turns the loop in its own mode.
+    /// read by a timer that fires in the modal run, which turns the loop in its own mode, until both follow or 5 s have
+    /// passed: a failure means they never followed in the run, not that they were read too early.
     func testAModalRunFromTheMainQueueFollowsTheModel() {
         let model = SampleModel()
         let host = HostedAppKit(model: model, spec: WindowSpec(chrome: .appKit(title: { _ in "Sample " + model.text })),
@@ -107,9 +108,12 @@ final class ModelViewControllerTests: XCTestCase {
                 Hosting.whileModal({ window in
                     guard let content = host.controller as? SampleController else { return XCTFail("no content") }
                     Hosting.type("x", into: content.field)
-                    RunLoop.main.add(Timer(timeInterval: 0.3, repeats: false) { _ in
+                    let typed = Date()
+                    RunLoop.main.add(Timer(timeInterval: 0.05, repeats: true) { timer in
                         MainActor.assumeIsolated {
                             followed = [content.label.stringValue == "OK x", window.title == "Sample x"]
+                            guard followed == [true, true] || Date().timeIntervalSince(typed) > 5 else { return }
+                            timer.invalidate()
                             window.performClose(nil)
                         }
                     }, forMode: .common)

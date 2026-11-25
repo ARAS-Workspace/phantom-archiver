@@ -222,21 +222,34 @@ enum Hosting {
         return held
     }
 
-    /// Runs `body`, which runs a window modally, with `action` done to the modal window once it is up; a run that does
-    /// not end within 3 s fails the test and is aborted. The timers fire in the modal run's mode too (.common).
+    /// Runs `body`, which runs a window modally, with `action` done to the modal window 0.2 s after it is up. A window
+    /// not up within 5 s, or a run that does not end within 5 s of the action, fails the test, and the run is aborted.
+    /// The times count from the window, not from the call, and the timer watching for it fires in the modal run's mode
+    /// too (.common).
     static func whileModal(_ action: @escaping @MainActor (NSWindow) -> Void, run body: () -> Void) {
-        let act = Timer(timeInterval: 0.2, repeats: false) { _ in
+        let called = Date()
+        var up: Date?
+        var acted = false
+        let watch = Timer(timeInterval: 0.05, repeats: true) { timer in
             MainActor.assumeIsolated {
-                guard let window = NSApp.modalWindow else { return XCTFail("no modal window") }
-                action(window)
+                guard let window = NSApp.modalWindow else {
+                    if up == nil, Date().timeIntervalSince(called) > 5 { XCTFail("no modal window"); timer.invalidate() }
+                    return
+                }
+                let since = up ?? Date()
+                up = since
+                if !acted, Date().timeIntervalSince(since) >= 0.2 {
+                    acted = true
+                    action(window)
+                } else if Date().timeIntervalSince(since) > 5.2 {
+                    XCTFail("the modal run did not end")
+                    timer.invalidate()
+                    NSApp.abortModal()
+                }
             }
         }
-        let limit = Timer(timeInterval: 3, repeats: false) { _ in
-            XCTFail("the modal run did not end")
-            NSApp.abortModal()
-        }
-        for timer in [act, limit] { RunLoop.main.add(timer, forMode: .common) }
-        defer { for timer in [act, limit] { timer.invalidate() } }
+        RunLoop.main.add(watch, forMode: .common)
+        defer { watch.invalidate() }
         body()
     }
 
