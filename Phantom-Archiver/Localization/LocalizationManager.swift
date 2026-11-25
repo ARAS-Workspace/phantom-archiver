@@ -98,7 +98,7 @@ final class LocalizationManager: @unchecked Sendable {
         return .en
     }
 
-    private static func loadStrings(for language: Language) -> [String: String] {
+    static func loadStrings(for language: Language) -> [String: String] {
         guard let url = Bundle.main.url(forResource: language.rawValue, withExtension: "json", subdirectory: "translations"),
               let data = try? Data(contentsOf: url),
               let dict = try? JSONDecoder().decode([String: String].self, from: data)

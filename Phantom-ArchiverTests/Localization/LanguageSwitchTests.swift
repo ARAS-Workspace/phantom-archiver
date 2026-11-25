@@ -106,4 +106,21 @@ final class LanguageSwitchTests: XCTestCase {
         XCTAssertNotEqual(after, before)
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: others), ["Phantom-Archiver: Extract Here.workflow"])
     }
+
+    /// A copy whose path holds an apostrophe finds its own workflows, where the shell quoting writes it as '\'', and
+    /// their names follow the language. They never matched the path as written and kept the earlier language's names.
+    func testQuickActionsOfAPathWithAnApostropheTakeTheNewNames() throws {
+        let workspace = try Workspace()
+        let directory = try workspace.makeDirectory("Services")
+        let app = "/Applications/Someone's Tools/Phantom-Archiver.app"
+        QuickActions.installAll(in: directory, appPath: app, registerWithFinder: false)
+        loc.current = other
+        QuickActions.relocalize(in: directory, appPath: app, registerWithFinder: false)
+        XCTAssertEqual(Set(try FileManager.default.contentsOfDirectory(atPath: directory)),
+                       Set(QuickActions.actions.map { "\($0.name).workflow" }))
+        for action in QuickActions.actions {
+            let workflow = try String(contentsOfFile: "\(directory)/\(action.name).workflow/Contents/document.wflow", encoding: .utf8)
+            XCTAssertTrue(workflow.contains("-a '/Applications/Someone'\\''s Tools/Phantom-Archiver.app' "), action.name)
+        }
+    }
 }

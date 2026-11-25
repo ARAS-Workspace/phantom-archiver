@@ -4,10 +4,12 @@ import Foundation
 /// @witness LargeFileTests.testQuickActionPacksThem
 enum QuickActions {
     struct Action {
-        let name: String
+        let key: String
         let flag: String?
         let topLevel: Bool
         let fileTypes: [String]
+
+        var name: String { loc.t(key) }
     }
 
     static let archiveTypes = [
@@ -18,17 +20,15 @@ enum QuickActions {
     ]
     static let anyType = ["public.item"]
 
-    static var actions: [Action] {
-        [
-            Action(name: loc.t("quick_action_open"), flag: nil, topLevel: true, fileTypes: archiveTypes),
-            Action(name: loc.t("quick_action_extract_here"), flag: "--extract-here", topLevel: true, fileTypes: archiveTypes),
-            Action(name: loc.t("quick_action_extract_to_folder"), flag: "--extract-folder", topLevel: true, fileTypes: archiveTypes),
-            Action(name: loc.t("quick_action_compress"), flag: "--compress-dialog", topLevel: true, fileTypes: anyType),
-            Action(name: loc.t("quick_action_extract_to"), flag: "--extract-to", topLevel: false, fileTypes: archiveTypes),
-            Action(name: loc.t("quick_action_test"), flag: "--test", topLevel: false, fileTypes: archiveTypes),
-            Action(name: loc.t("quick_action_quick_compress"), flag: "--compress", topLevel: false, fileTypes: anyType),
-        ]
-    }
+    static let actions = [
+        Action(key: "quick_action_open", flag: nil, topLevel: true, fileTypes: archiveTypes),
+        Action(key: "quick_action_extract_here", flag: "--extract-here", topLevel: true, fileTypes: archiveTypes),
+        Action(key: "quick_action_extract_to_folder", flag: "--extract-folder", topLevel: true, fileTypes: archiveTypes),
+        Action(key: "quick_action_compress", flag: "--compress-dialog", topLevel: true, fileTypes: anyType),
+        Action(key: "quick_action_extract_to", flag: "--extract-to", topLevel: false, fileTypes: archiveTypes),
+        Action(key: "quick_action_test", flag: "--test", topLevel: false, fileTypes: archiveTypes),
+        Action(key: "quick_action_quick_compress", flag: "--compress", topLevel: false, fileTypes: anyType),
+    ]
 
     /// @witness QuickActionsTests.testAnUpdateInPlaceWritesTheQuickActionsAgain
     static func stamp(bundlePath: String, info: [String: Any]) -> String {
@@ -39,9 +39,10 @@ enum QuickActions {
         (NSHomeDirectory() as NSString).appendingPathComponent("Library/Services")
     }
 
+    /// @witness QuickActionsTests.testInstallingLeavesTheUsersOwnWorkflows
     @discardableResult
-    static func installAll(in directory: String = servicesDir, registerWithFinder: Bool = true) -> Int {
-        let appPath = Bundle.main.bundlePath
+    static func installAll(in directory: String = servicesDir, appPath: String = Bundle.main.bundlePath,
+                           registerWithFinder: Bool = true) -> Int {
         let fm = FileManager.default
         try? fm.createDirectory(atPath: directory, withIntermediateDirectories: true)
         for item in installed(in: directory) {
@@ -66,20 +67,25 @@ enum QuickActions {
     }
 
     /// @witness LanguageSwitchTests.testQuickActionsThatCallThisAppTakeTheNewNames
-    static func relocalize(in directory: String = servicesDir, registerWithFinder: Bool = true) {
-        let appPath = xmlEscape(Bundle.main.bundlePath)
+    /// @witness LanguageSwitchTests.testQuickActionsOfAPathWithAnApostropheTakeTheNewNames
+    /// @witness QuickActionsTests.testTheWorkflowsOfAnotherCopyAreLeftAlone
+    static func relocalize(in directory: String = servicesDir, appPath: String = Bundle.main.bundlePath,
+                           registerWithFinder: Bool = true) {
+        let call = xmlEscape("-a \(shellQuote(appPath)) ")
         let callsThisApp = installed(in: directory).contains { item in
             let workflow = (directory as NSString).appendingPathComponent("\(item)/Contents/document.wflow")
-            return (try? String(contentsOfFile: workflow, encoding: .utf8))?.contains(appPath) ?? false
+            return (try? String(contentsOfFile: workflow, encoding: .utf8))?.contains(call) ?? false
         }
-        if callsThisApp { installAll(in: directory, registerWithFinder: registerWithFinder) }
+        if callsThisApp { installAll(in: directory, appPath: appPath, registerWithFinder: registerWithFinder) }
     }
 
     private static func installed(in directory: String) -> [String] {
-        let prefixes = ["Phantom-Archiver • ", "Phantom-Archiver ile ", "Phantom-Archiver: ", "Open with Phantom-Archiver",
-                        "Compress with Phantom-Archiver"]
+        let own = Set(LocalizationManager.Language.allCases.flatMap { language in
+            let strings = LocalizationManager.loadStrings(for: language)
+            return actions.map { (strings[$0.key] ?? $0.key) + ".workflow" }
+        })
         let items = (try? FileManager.default.contentsOfDirectory(atPath: directory)) ?? []
-        return items.filter { item in prefixes.contains { item.hasPrefix($0) } }
+        return items.filter(own.contains)
     }
 
     private static func enableInFinder(_ names: [String]) {
