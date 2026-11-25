@@ -181,7 +181,8 @@ final class PasswordTests: XCTestCase {
     }
 
     /// While rar packs the large files under a password, the process list shows rar with "-hp" and never the password;
-    /// the large archives, RAR and 7z with their names locked, come back whole with the password as typed.
+    /// the large archives, RAR and 7z with their names locked, come back whole with the password as typed. Each
+    /// compression has 900 s, as LargeFileTests' runs have; with no limit, one that never ended held the whole run.
     func testLargeArchivesKeepThePasswordOutOfSightAndComeBackWhole() throws {
         let files = try LargeFiles.locate()
         for lock in locks where lock.namesToo {
@@ -195,10 +196,12 @@ final class PasswordTests: XCTestCase {
                 packed = ok
                 finished = true
             }
-            while !finished {
+            let deadline = Date(timeIntervalSinceNow: 900)
+            while !finished, Date() < deadline {
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
                 if lock.format.isRar, let arguments = runningRarArguments() { seen.append(arguments) }
             }
+            guard finished else { return XCTFail("\(lock): the compression did not end") }
             XCTAssertTrue(packed, "\(lock)")
             if lock.format.isRar {
                 XCTAssertTrue(seen.contains { $0.contains(" -hp ") }, "rar was never seen running: \(seen)")
