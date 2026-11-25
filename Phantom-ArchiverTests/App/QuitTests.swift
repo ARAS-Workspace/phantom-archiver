@@ -35,6 +35,22 @@ final class QuitTests: XCTestCase {
         return (end, { cancelled })
     }
 
+    /// A user's copy quits once its last window has closed; a test run never does, as the test host is the app: a test
+    /// that closed the window the host launched with left the next window that closed to quit it halfway through the
+    /// run (measured: XCTest restarted the host and the test failed). A copy running a command quits when the command
+    /// ends, never on a window.
+    func testOnlyAUsersCopyQuitsWithItsLastWindow() {
+        XCTAssertFalse(AppDelegate.shared.applicationShouldTerminateAfterLastWindowClosed(NSApp), "the test host quits")
+        withoutEnvironment([.unseen]) {
+            XCTAssertTrue(AppDelegate.shared.applicationShouldTerminateAfterLastWindowClosed(NSApp), "a user's copy stays")
+            let app = AppDelegate.shared!
+            let pending = app.pendingCommand
+            defer { app.pendingCommand = pending }
+            app.pendingCommand = .test(["/a/x.zip"])
+            XCTAssertFalse(app.applicationShouldTerminateAfterLastWindowClosed(NSApp), "a command quit on its window")
+        }
+    }
+
     func testWithNothingRunningTheAppQuitsAtOnce() {
         XCTAssertEqual(OperationCenter.running, 0)
         XCTAssertEqual(AppDelegate.shared.applicationShouldTerminate(NSApp), .terminateNow)
