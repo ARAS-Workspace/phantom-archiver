@@ -253,7 +253,8 @@ final class ProgressWindowTests: XCTestCase {
 
     /// An operation shows its action on its archive, and lets go of its window and of what it showed once it ends,
     /// through 7-Zip and through rar when it is fetched: the window and the job held each other, so every operation
-    /// left its window behind, with the name of every file it worked on.
+    /// left its window behind, with the name of every file it worked on. The last references go with the completion
+    /// MainLoop.later hands over and with the engine's own queue, so their release is waited for, not timed.
     func testAnOperationShowsItsArchiveAndLetsGoOfItsWindow() throws {
         setDebugAnswers()
         defer { clearDebugAnswers() }
@@ -275,7 +276,7 @@ final class ProgressWindowTests: XCTestCase {
             wait { tested }
         }
         XCTAssertTrue(tested)
-        Hosting.spin(0.3)
+        XCTAssertTrue(Hosting.released { window == nil && progress == nil })
         XCTAssertNil(window, "the 7-Zip operation kept its window")
         XCTAssertNil(progress, "the 7-Zip operation kept what it showed")
 
@@ -297,7 +298,7 @@ final class ProgressWindowTests: XCTestCase {
         }
         wait { ran }
         XCTAssertTrue(ran)
-        Hosting.spin(0.3)
+        XCTAssertTrue(Hosting.released { window == nil && progress == nil })
         XCTAssertNil(window, "the rar operation kept its window")
         XCTAssertNil(progress, "the rar operation kept what it showed")
     }

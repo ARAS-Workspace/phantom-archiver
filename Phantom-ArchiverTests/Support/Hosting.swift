@@ -188,6 +188,18 @@ enum Hosting {
         return true
     }
 
+    /// Whether `gone` holds within `timeout`: what a test let go of is released in later turns of the run loop, some
+    /// on other threads, so the loop turns meanwhile, each turn in a pool of its own, so that what AppKit autoreleases
+    /// on the way goes too.
+    static func released(within timeout: TimeInterval = 10, _ gone: () -> Bool) -> Bool {
+        let deadline = Date(timeIntervalSinceNow: timeout)
+        while !gone() {
+            guard Date() < deadline else { return false }
+            autoreleasepool { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05)) }
+        }
+        return true
+    }
+
     /// Turns the run loop for `seconds`.
     static func spin(_ seconds: TimeInterval) {
         RunLoop.current.run(until: Date(timeIntervalSinceNow: seconds))

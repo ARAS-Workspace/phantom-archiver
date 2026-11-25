@@ -409,7 +409,9 @@ final class ArchiveWindowViewTests: XCTestCase {
                       "\(String(describing: window.firstResponder))")
     }
 
-    /// A window that has closed lets go of its model and its controller: the two hold each other while it is open.
+    /// A window that has closed lets go of its model and its controller: the two hold each other while it is open. The
+    /// controller goes once what the window handed to MainLoop.later has run, and AppKit and SwiftUI let go later
+    /// still: a fixed second was once not enough in a full run.
     func testAClosedWindowLetsGo() throws {
         weak var closedArchive: ArchiveWindow?
         weak var closedHost: ArchiveWindow.Host?
@@ -426,10 +428,8 @@ final class ArchiveWindowViewTests: XCTestCase {
             closedHost = archive.host
             archive.close()
         }
-        for _ in 0..<20 where closedArchive != nil || closedHost != nil {
-            autoreleasepool { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05)) }
-        }
-        XCTAssertTrue(closedArchive == nil && closedHost == nil,
+        XCTAssertTrue(Hosting.drainLater())
+        XCTAssertTrue(Hosting.released { closedArchive == nil && closedHost == nil },
                       "kept: \(closedArchive.map { _ in "the window's model " } ?? "")\(closedHost.map { _ in "its controller" } ?? "")")
     }
 }

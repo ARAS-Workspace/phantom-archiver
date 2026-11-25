@@ -182,7 +182,7 @@ final class HostWindowTests: XCTestCase {
             modal = asked.model
             Hosting.whileModal({ $0.performClose(nil) }, run: { _ = asked.runModally() })
         }
-        Hosting.spin(0.2)
+        XCTAssertTrue(Hosting.released { model == nil && host == nil && window == nil && modal == nil })
         XCTAssertNil(model)
         XCTAssertNil(host)
         XCTAssertNil(window)
