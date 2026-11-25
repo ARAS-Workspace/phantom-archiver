@@ -116,6 +116,7 @@ enum RarTools {
     /// @witness RarInstallTests.testTheRarFolderAndTheProgramAreTakenToo
     /// @witness RarInstallTests.testAFailedInstallKeepsTheToolAlreadyThere
     /// @witness RarInstallTests.testAFolderWithoutRarIsRefused
+    /// @witness RarInstallTests.testLinksAreInstalledAsTheFilesTheyPointAt
     static func install(from url: URL, into directory: String = installDir) throws {
         let fm = FileManager.default
         var sourceDir: String?
@@ -151,7 +152,7 @@ enum RarTools {
         defer { try? fm.removeItem(atPath: staged) }
         try fm.createDirectory(atPath: staged, withIntermediateDirectories: true)
         for name in ["rar", "default.sfx", "rarfiles.lst", "license.txt", "rar.txt", "whatsnew.txt", "acknow.txt", "order.htm"] {
-            let s = (src as NSString).appendingPathComponent(name)
+            let s = ((src as NSString).appendingPathComponent(name) as NSString).resolvingSymlinksInPath
             if fm.fileExists(atPath: s) { try fm.copyItem(atPath: s, toPath: (staged as NSString).appendingPathComponent(name)) }
         }
         let rar = (staged as NSString).appendingPathComponent("rar")

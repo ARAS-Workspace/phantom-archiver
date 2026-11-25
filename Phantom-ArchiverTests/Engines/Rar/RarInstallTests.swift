@@ -115,6 +115,33 @@ final class RarInstallTests: XCTestCase {
         XCTAssertNotNil(reportedVersion(of: installed))
     }
 
+    /// A folder whose rar and default.sfx are symbolic links to RARLAB's files elsewhere, absolute or relative, as a
+    /// folder of the user's own programs holds them: what is installed is the files themselves, and the files the links
+    /// point at keep their quarantine and mode. The links were copied as links, so that the tool installed pointed out
+    /// of its folder at a file never checked again, its quarantine and mode were changed there, and a relative link
+    /// pointed at nothing.
+    func testLinksAreInstalledAsTheFilesTheyPointAt() throws {
+        let real = try impostor("real", copying: rar.url.path)
+        let sfx = real.deletingLastPathComponent().appendingPathComponent("default.sfx")
+        try FileManager.default.copyItem(at: rar.url.deletingLastPathComponent().appendingPathComponent("default.sfx"), to: sfx)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: real.path)
+        for (name, prefix) in [("absolute", real.deletingLastPathComponent().path), ("relative", "../real")] {
+            let folder = try workspace.makeDirectory(name)
+            for file in ["rar", "default.sfx"] {
+                try FileManager.default.createSymbolicLink(atPath: "\(folder)/\(file)", withDestinationPath: "\(prefix)/\(file)")
+            }
+            try RarTools.install(from: URL(fileURLWithPath: folder), into: target)
+            for file in ["rar", "default.sfx"] {
+                let kind = try FileManager.default.attributesOfItem(atPath: "\(target)/\(file)")[.type] as? FileAttributeType
+                XCTAssertEqual(kind, .typeRegular, "\(name) \(file)")
+            }
+            XCTAssertEqual(reportedVersion(of: installed), reportedVersion(of: rar.url), name)
+            XCTAssertNil(Quarantine.value(of: installed.path), name)
+        }
+        XCTAssertNotNil(Quarantine.value(of: real.path), "the file a link points at lost its quarantine")
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: real.path)[.posixPermissions] as? Int, 0o700)
+    }
+
     /// The light check: a Mach-O program carrying RARLAB's copyright. The tool cannot be run to ask it before its
     /// quarantine comes off, so an impostor is refused unrun, a script never gets to write its marker.
     func testAnotherProgramNamedRarIsRefusedUnrun() throws {
