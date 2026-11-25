@@ -3,7 +3,7 @@ import XCTest
 
 /// The settings read and write through a store given its UserDefaults: here a suite of the tests' own, the same one
 /// every time and emptied before and after each test, so the user's settings are never touched. Prefs is the app's
-/// store, on the standard defaults.
+/// store, on Prefs.defaults: the standard defaults, and in a test run a domain of the run's own.
 final class PrefsStoreTests: XCTestCase {
     private static let suite = "Phantom-ArchiverTests-PrefsStore"
     private var defaults: UserDefaults!
@@ -78,8 +78,35 @@ final class PrefsStoreTests: XCTestCase {
 
     /// Prefs reads the app's own settings, the argument domain first, as the copies the tests start rely on
     /// (-RevealAfterExtract NO).
+    /// A test run keeps the app's settings in a domain of its own, Phantom-ArchiverTests-Host, so a language switched in
+    /// the run leaves the user's choice as it was. The test host wrote the user's own settings and put them back in
+    /// tearDown, so that a run stopped halfway left its values there.
+    func testATestRunKeepsItsSettingsApartFromTheUsers() throws {
+        let domain = try XCTUnwrap(Bundle.main.bundleIdentifier)
+        func users() -> String? { UserDefaults.standard.persistentDomain(forName: domain)?[LocalizationManager.defaultsKey] as? String }
+        let before = users()
+        let original = loc.current
+        defer { loc.current = original }
+        loc.current = original == .tr ? .en : .tr
+        XCTAssertEqual(users(), before, "the user's language changed")
+        XCTAssertEqual(Prefs.defaults.string(forKey: LocalizationManager.defaultsKey), loc.current.rawValue)
+    }
+
+    /// The app reaches its settings through Prefs.defaults alone: no other source names the standard defaults.
+    func testOnlyPrefsNamesTheStandardDefaults() throws {
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: Repository.sources, includingPropertiesForKeys: nil))
+        var found: [String] = []
+        for case let url as URL in files where url.pathExtension == "swift" && url.lastPathComponent != "Prefs.swift" {
+            let lines = try String(contentsOf: url, encoding: .utf8).components(separatedBy: "\n")
+            for (index, line) in lines.enumerated() where line.contains("UserDefaults") && line.contains(".standard") {
+                found.append("\(url.lastPathComponent):\(index + 1)")
+            }
+        }
+        XCTAssertEqual(found, [], "the standard defaults are named")
+    }
+
     func testPrefsIsTheAppsStore() {
-        XCTAssertTrue(Prefs.store.defaults === UserDefaults.standard)
+        XCTAssertTrue(Prefs.store.defaults === Prefs.defaults)
         let standard = UserDefaults.standard
         let arguments = standard.volatileDomain(forName: UserDefaults.argumentDomain)
         standard.removeVolatileDomain(forName: UserDefaults.argumentDomain)

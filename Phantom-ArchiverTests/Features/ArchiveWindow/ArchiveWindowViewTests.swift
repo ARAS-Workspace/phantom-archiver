@@ -332,13 +332,13 @@ final class ArchiveWindowViewTests: XCTestCase {
     /// settings as they were.
     func testThePreviewsWidthIsRememberedOutsideATestRun() throws {
         XCTAssertNil(ArchiveWindow.previewWidthStore, "a test run keeps the width")
-        let before = UserDefaults.standard.object(forKey: ArchiveWindow.previewWidthKey) as? Double
+        let before = Prefs.defaults.object(forKey: ArchiveWindow.previewWidthKey) as? Double
         let archive = try shown()
         try XCTUnwrap(archive.window).setContentSize(NSSize(width: 1200, height: 400))
         archive.showsPreview = true
         archive.resizePreview(to: 320)
         archive.keepPreviewWidth()
-        XCTAssertEqual(UserDefaults.standard.object(forKey: ArchiveWindow.previewWidthKey) as? Double, before, "a test run wrote the width")
+        XCTAssertEqual(Prefs.defaults.object(forKey: ArchiveWindow.previewWidthKey) as? Double, before, "a test run wrote the width")
         let suiteName = "Phantom-ArchiverTests-ArchiveWindowViewTests-PreviewWidth"
         let suite = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer {

@@ -161,10 +161,10 @@ final class AboutTests: XCTestCase {
     /// Both windows are titled in the app's language, and take the other one when it changes while they are open. The
     /// test switches the app's own language, so it puts back the language and the saved choice it found.
     func testTheTitlesFollowTheAppsLanguage() throws {
-        let original = loc.current, saved = UserDefaults.standard.object(forKey: LocalizationManager.defaultsKey)
+        let original = loc.current, saved = Prefs.defaults.object(forKey: LocalizationManager.defaultsKey)
         defer {
             loc.current = original
-            UserDefaults.standard.set(saved, forKey: LocalizationManager.defaultsKey)
+            Prefs.defaults.set(saved, forKey: LocalizationManager.defaultsKey)
         }
         AboutWindows.showAbout()
         AboutWindows.showLicences(.app)

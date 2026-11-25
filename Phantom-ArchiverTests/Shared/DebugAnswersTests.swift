@@ -101,16 +101,16 @@ final class DebugAnswersTests: XCTestCase {
     /// A downloaded copy's placement warning prints, answered OK with "Don't show this again" left unticked.
     func testThePlacementWarningPrintsAndStaysOn() throws {
         let key = QuickActions.placementWarningOffKey
-        let saved = UserDefaults.standard.object(forKey: key)
-        defer { UserDefaults.standard.set(saved, forKey: key) }
-        UserDefaults.standard.removeObject(forKey: key)
+        let saved = Prefs.defaults.object(forKey: key)
+        defer { Prefs.defaults.set(saved, forKey: key) }
+        Prefs.defaults.removeObject(forKey: key)
         let title = loc.t("quick_actions_need_applications_title", AppInfo.name)
         let message = loc.t("quick_actions_need_applications_message", AppInfo.name, AppInfo.name)
         let delegate = try XCTUnwrap(AppDelegate.shared)
         withEnvironment([.placement: "downloaded"]) {
             XCTAssertEqual(printed { delegate.warnAboutPlacementWhenIdle() }, "\(title): \(message)\n")
         }
-        XCTAssertFalse(UserDefaults.standard.bool(forKey: key))
+        XCTAssertFalse(Prefs.defaults.bool(forKey: key))
     }
 
     /// Without RARLAB's rar, its questions print and are cancelled unless PHANTOM_ARCHIVER_DEBUG_RARTOOL picks a way:

@@ -54,9 +54,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func settleWindowedLaunch() {
         let stamp = QuickActions.stamp(bundlePath: Bundle.main.bundlePath, info: Bundle.main.infoDictionary ?? [:])
-        if UserDefaults.standard.string(forKey: "QuickActionsInstalledFor") != stamp, QuickActions.ownedByThisCopy {
+        if Prefs.defaults.string(forKey: "QuickActionsInstalledFor") != stamp, QuickActions.ownedByThisCopy {
             QuickActions.installAll()
-            UserDefaults.standard.set(stamp, forKey: "QuickActionsInstalledFor")
+            Prefs.defaults.set(stamp, forKey: "QuickActionsInstalledFor")
         }
         MainLoop.after(3) { if Prefs.checkUpdates { UpdateChecker.checkAutomatically() } }
         if QuickActions.ownedByThisCopy {

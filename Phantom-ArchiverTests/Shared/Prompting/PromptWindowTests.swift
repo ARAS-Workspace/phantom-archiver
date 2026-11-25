@@ -169,10 +169,10 @@ final class PromptWindowTests: XCTestCase {
     /// The window draws in the language of the manager it is given, whatever the app's.
     func testTheWindowDrawsInTheLanguageItIsGiven() throws {
         let language = loc.current
-        let saved = UserDefaults.standard.object(forKey: LocalizationManager.defaultsKey)
+        let saved = Prefs.defaults.object(forKey: LocalizationManager.defaultsKey)
         defer {
             loc.current = language
-            UserDefaults.standard.set(saved, forKey: LocalizationManager.defaultsKey)
+            Prefs.defaults.set(saved, forKey: LocalizationManager.defaultsKey)
         }
         let turkish = LocalizationManager.preview(.tr)
         var drawn: [NSBitmapImageRep] = []

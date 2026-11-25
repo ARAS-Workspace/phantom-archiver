@@ -240,7 +240,7 @@ final class CompressFormModelTests: XCTestCase {
     func testCreateRemembersTheChoicesInItsStore() throws {
         let keys = ["DefaultFormat", "DefaultLevel", "DefaultSolid", "DefaultRecovery", "CreateArchiveFormat", "CreateArchiveLevel",
                     "CreateArchiveSolid", "CreateArchiveRecovery"]
-        let user = UserDefaults.standard.dictionaryRepresentation().filter { keys.contains($0.key) }
+        let user = Prefs.defaults.dictionaryRepresentation().filter { keys.contains($0.key) }
         let rar = model("/a/x.rar", .rar5)
         rar.level = 1
         rar.solid = true
@@ -254,7 +254,7 @@ final class CompressFormModelTests: XCTestCase {
         for key in ["DefaultFormat", "DefaultLevel", "DefaultSolid", "DefaultRecovery"] {
             XCTAssertNil(store.defaults.object(forKey: key), "\(key): the quick compression defaults changed")
         }
-        let after = UserDefaults.standard.dictionaryRepresentation().filter { keys.contains($0.key) }
+        let after = Prefs.defaults.dictionaryRepresentation().filter { keys.contains($0.key) }
         XCTAssertEqual(NSDictionary(dictionary: after), NSDictionary(dictionary: user), "the user's settings changed")
     }
 

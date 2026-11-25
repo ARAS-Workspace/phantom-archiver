@@ -23,7 +23,7 @@ final class ArchiveWindow: HostedModel {
 
     static let frameName = "ArchiveWindow"
     static let previewWidthKey = "ArchiveWindowPreviewWidth"
-    static var previewWidthStore: UserDefaults? = UnseenWindows.isOn ? nil : .standard
+    static var previewWidthStore: UserDefaults? = UnseenWindows.isOn ? nil : Prefs.defaults
 
     /// @witness ArchiveWindowViewTests.testThePreviewTakesTheWidthItIsDraggedTo
     func resizePreview(to width: CGFloat) {
@@ -79,7 +79,7 @@ final class ArchiveWindow: HostedModel {
         let front = NSApp.windows.compactMap { ($0.windowController as? Host)?.model }
             .filter { $0 !== self && $0.window?.isVisible == true }
             .max { $0.cameToFront < $1.cameToFront }?.window
-        let saved = savedFrame ?? (UnseenWindows.isOn ? nil : UserDefaults.standard.string(forKey: "NSWindow Frame \(Self.frameName)"))
+        let saved = savedFrame ?? (UnseenWindows.isOn ? nil : Prefs.defaults.string(forKey: "NSWindow Frame \(Self.frameName)"))
         if let saved { window.setFrame(from: saved) } else { window.center() }
         if !UnseenWindows.isOn { window.setFrameAutosaveName(Self.frameName) }
         if let front { window.setFrameTopLeftPoint(window.cascadeTopLeft(from: NSPoint(x: front.frame.minX, y: front.frame.maxY))) }

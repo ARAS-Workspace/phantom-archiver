@@ -12,13 +12,13 @@ final class OperationProgressTests: XCTestCase {
 
     override func setUp() {
         language = loc.current
-        savedLanguage = UserDefaults.standard.object(forKey: LocalizationManager.defaultsKey)
+        savedLanguage = Prefs.defaults.object(forKey: LocalizationManager.defaultsKey)
         loc.current = .en
     }
 
     override func tearDown() {
         loc.current = language
-        UserDefaults.standard.set(savedLanguage, forKey: LocalizationManager.defaultsKey)
+        Prefs.defaults.set(savedLanguage, forKey: LocalizationManager.defaultsKey)
     }
 
     private func progress() -> OperationProgress {

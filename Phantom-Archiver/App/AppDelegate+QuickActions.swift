@@ -4,7 +4,7 @@ extension AppDelegate {
     /// @witness PlacementTests.testADownloadedCopySaysWhyAtLaunch
     func warnAboutPlacementWhenIdle() {
         guard QuickActions.placement == .downloaded,
-              !UserDefaults.standard.bool(forKey: QuickActions.placementWarningOffKey) else { return }
+              !Prefs.defaults.bool(forKey: QuickActions.placementWarningOffKey) else { return }
         Dialogs.whenIdle {
             var question = Question(topic: .question)
             question.title = loc.t("quick_actions_need_applications_title", AppInfo.name)
@@ -12,7 +12,7 @@ extension AppDelegate {
             question.buttons.append(loc.t("ok"))
             question.suppression = loc.t("dont_show_again")
             if Dialogs.ask(question).suppressed {
-                UserDefaults.standard.set(true, forKey: QuickActions.placementWarningOffKey)
+                Prefs.defaults.set(true, forKey: QuickActions.placementWarningOffKey)
             }
         }
     }

@@ -68,7 +68,7 @@ final class LocalizationManager: @unchecked Sendable {
         }
     }
 
-    init(defaults: UserDefaults = .standard, environment: [String: String] = ProcessInfo.processInfo.environment) {
+    init(defaults: UserDefaults = Prefs.defaults, environment: [String: String] = ProcessInfo.processInfo.environment) {
         self.defaults = defaults
         language = Self.resolveLanguage(defaults: defaults, environment: environment)
         strings = Self.loadStrings(for: language)

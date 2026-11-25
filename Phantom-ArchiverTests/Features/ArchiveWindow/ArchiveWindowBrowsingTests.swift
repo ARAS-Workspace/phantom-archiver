@@ -18,14 +18,14 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
     override func setUpWithError() throws {
         workspace = try Workspace()
         language = loc.current
-        savedLanguage = UserDefaults.standard.object(forKey: LocalizationManager.defaultsKey)
+        savedLanguage = Prefs.defaults.object(forKey: LocalizationManager.defaultsKey)
         setDebugAnswers()
     }
 
     override func tearDown() {
         clearDebugAnswers()
         loc.current = language
-        UserDefaults.standard.set(savedLanguage, forKey: LocalizationManager.defaultsKey)
+        Prefs.defaults.set(savedLanguage, forKey: LocalizationManager.defaultsKey)
         workspace = nil
     }
 

@@ -3,6 +3,8 @@ import AppKit
 /// @witness PrefsTests
 /// @witness PrefsStoreTests.testPrefsIsTheAppsStore
 enum Prefs {
+    /// @witness PrefsStoreTests.testATestRunKeepsItsSettingsApartFromTheUsers
+    static let defaults = UnseenWindows.isOn ? UserDefaults(suiteName: "Phantom-ArchiverTests-Host") ?? .standard : .standard
     static let store = PrefsStore()
 
     static var defaultFormat: ArchiveFormat {
@@ -37,7 +39,7 @@ final class PrefsStore {
     let defaults: UserDefaults
     private let rarAvailable: () -> Bool
 
-    init(defaults: UserDefaults = .standard, rarAvailable: @escaping () -> Bool = { RarTools.available }) {
+    init(defaults: UserDefaults = Prefs.defaults, rarAvailable: @escaping () -> Bool = { RarTools.available }) {
         self.defaults = defaults
         self.rarAvailable = rarAvailable
     }

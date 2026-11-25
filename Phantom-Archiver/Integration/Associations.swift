@@ -33,7 +33,7 @@ enum Associations {
     }
 
     static let shownKey = "AssociationPromptShown"
-    static var alreadyShown: Bool { UserDefaults.standard.bool(forKey: shownKey) }
+    static var alreadyShown: Bool { Prefs.defaults.bool(forKey: shownKey) }
 
     static func types(for exts: [String]) -> [UTType] {
         var seen = Set<String>(); var out: [UTType] = []
@@ -55,7 +55,7 @@ enum Associations {
 
     static func promptIfFirstLaunch() {
         if alreadyShown { return }
-        UserDefaults.standard.set(true, forKey: shownKey)
+        Prefs.defaults.set(true, forKey: shownKey)
         show(firstLaunch: true)
     }
 

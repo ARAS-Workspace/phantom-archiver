@@ -18,7 +18,7 @@ enum UpdateChecker {
 
     static func checkAutomatically() {
         if DebugVariable.noUpdateCheck.value() != nil { return }
-        let last = UserDefaults.standard.double(forKey: lastCheckKey)
+        let last = Prefs.defaults.double(forKey: lastCheckKey)
         if Date().timeIntervalSince1970 - last < interval { return }
         check(manual: false)
     }
@@ -43,10 +43,10 @@ enum UpdateChecker {
             if manual { Dialogs.error(loc.t("update_check_failed_title"), loc.t("update_check_failed_message")) }
             return
         }
-        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: lastCheckKey)
+        Prefs.defaults.set(Date().timeIntervalSince1970, forKey: lastCheckKey)
         let latest = version(fromTag: tag)
         if isNewer(latest, than: currentVersion) {
-            if !manual, UserDefaults.standard.string(forKey: skipKey) == latest { return }
+            if !manual, Prefs.defaults.string(forKey: skipKey) == latest { return }
             let show = { present(latest: latest, page: page(of: json, tag: tag)) }
             if manual { show(); return }
             Dialogs.whenIdle {
@@ -103,7 +103,7 @@ enum UpdateChecker {
         announced.insert(latest)
         switch Dialogs.ask(question(latest: latest)).button {
         case 0: Dialogs.open(page)
-        case 2: UserDefaults.standard.set(latest, forKey: skipKey)
+        case 2: Prefs.defaults.set(latest, forKey: skipKey)
         default: break
         }
     }

@@ -14,6 +14,6 @@ extension LocalizationManager {
 }
 
 enum PreviewEnvironment {
-    static var defaults: UserDefaults { UserDefaults(suiteName: "com.arasworkspace.Phantom-Archiver.previews") ?? .standard }
+    static var defaults: UserDefaults { UserDefaults(suiteName: "com.arasworkspace.Phantom-Archiver.previews") ?? Prefs.defaults }
 }
 #endif

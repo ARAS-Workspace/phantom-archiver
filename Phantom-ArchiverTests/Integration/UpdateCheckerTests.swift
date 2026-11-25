@@ -8,13 +8,13 @@ final class UpdateCheckerTests: XCTestCase {
     private var saved: [String: Any] = [:]
 
     override func setUp() {
-        for key in keys { saved[key] = UserDefaults.standard.object(forKey: key) }
+        for key in keys { saved[key] = Prefs.defaults.object(forKey: key) }
         setDebugAnswers()
     }
 
     override func tearDown() {
         clearDebugAnswers()
-        for key in keys { UserDefaults.standard.set(saved[key], forKey: key) }
+        for key in keys { Prefs.defaults.set(saved[key], forKey: key) }
     }
 
     private let release: [String: Any] = [

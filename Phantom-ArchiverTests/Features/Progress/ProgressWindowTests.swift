@@ -92,10 +92,10 @@ final class ProgressWindowTests: XCTestCase {
     /// following a switch, reads no text from the app's own manager.
     func testTheViewDrawsInTheLanguageItIsGiven() throws {
         let language = loc.current
-        let saved = UserDefaults.standard.object(forKey: LocalizationManager.defaultsKey)
+        let saved = Prefs.defaults.object(forKey: LocalizationManager.defaultsKey)
         defer {
             loc.current = language
-            UserDefaults.standard.set(saved, forKey: LocalizationManager.defaultsKey)
+            Prefs.defaults.set(saved, forKey: LocalizationManager.defaultsKey)
         }
         let turkish = LocalizationManager.preview(.tr)
         var drawn: [NSBitmapImageRep] = []

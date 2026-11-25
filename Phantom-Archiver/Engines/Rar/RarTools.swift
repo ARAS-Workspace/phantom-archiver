@@ -7,7 +7,7 @@ enum RarTools {
 
     static var rarURL: URL? {
         var candidates: [String] = []
-        if let custom = UserDefaults.standard.string(forKey: "RarPath"), !custom.isEmpty { candidates.append(custom) }
+        if let custom = Prefs.defaults.string(forKey: "RarPath"), !custom.isEmpty { candidates.append(custom) }
         candidates += [(installDir as NSString).appendingPathComponent("rar"), "/usr/local/bin/rar", "/opt/homebrew/bin/rar"]
         for candidate in candidates where FileManager.default.isExecutableFile(atPath: candidate) { return URL(fileURLWithPath: candidate) }
         return nil
@@ -30,7 +30,7 @@ enum RarTools {
 
     static var tool: Tool {
         classify(rarURL, version: version, own: [(installDir as NSString).appendingPathComponent("rar")]
-                    + [UserDefaults.standard.string(forKey: "RarPath")].compactMap { $0 })
+                    + [Prefs.defaults.string(forKey: "RarPath")].compactMap { $0 })
     }
 
     /// @witness RarInstallTests.testAToolIsMissingOwnOrTheSystems
@@ -171,7 +171,7 @@ enum RarTools {
         }
         try? fm.removeItem(atPath: directory)
         try fm.moveItem(atPath: staged, toPath: directory)
-        if directory == installDir { UserDefaults.standard.removeObject(forKey: "RarPath") }
+        if directory == installDir { Prefs.defaults.removeObject(forKey: "RarPath") }
     }
 
     /// @witness RarInstallTests.testAnotherProgramNamedRarIsRefusedUnrun
@@ -226,6 +226,6 @@ enum RarTools {
 
     static func uninstall() {
         try? FileManager.default.removeItem(atPath: installDir)
-        UserDefaults.standard.removeObject(forKey: "RarPath")
+        Prefs.defaults.removeObject(forKey: "RarPath")
     }
 }

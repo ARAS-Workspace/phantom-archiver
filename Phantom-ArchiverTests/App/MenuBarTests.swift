@@ -12,14 +12,14 @@ final class MenuBarTests: XCTestCase {
 
     override func setUp() {
         original = loc.current
-        saved = UserDefaults.standard.object(forKey: LocalizationManager.defaultsKey)
+        saved = Prefs.defaults.object(forKey: LocalizationManager.defaultsKey)
         setDebugAnswers()
     }
 
     override func tearDown() {
         clearDebugAnswers()
         loc.current = original
-        UserDefaults.standard.set(saved, forKey: LocalizationManager.defaultsKey)
+        Prefs.defaults.set(saved, forKey: LocalizationManager.defaultsKey)
     }
 
     /// The language the app is in first, then the other one, which the menus are built again for.

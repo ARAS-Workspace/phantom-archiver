@@ -11,12 +11,12 @@ final class LanguageSwitchTests: XCTestCase {
 
     override func setUp() {
         original = loc.current
-        saved = UserDefaults.standard.object(forKey: LocalizationManager.defaultsKey)
+        saved = Prefs.defaults.object(forKey: LocalizationManager.defaultsKey)
     }
 
     override func tearDown() {
         loc.current = original
-        UserDefaults.standard.set(saved, forKey: LocalizationManager.defaultsKey)
+        Prefs.defaults.set(saved, forKey: LocalizationManager.defaultsKey)
     }
 
     /// The language the app is not in.
@@ -56,7 +56,7 @@ final class LanguageSwitchTests: XCTestCase {
         XCTAssertEqual(flag.toolTip, target.displayName)
         XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(flag.action), to: flag.target, from: flag))
         XCTAssertEqual(loc.current, target)
-        XCTAssertEqual(UserDefaults.standard.string(forKey: LocalizationManager.defaultsKey), target.rawValue)
+        XCTAssertEqual(Prefs.defaults.string(forKey: LocalizationManager.defaultsKey), target.rawValue)
 
         // Menus
         let menus = NSApp.mainMenu?.items.compactMap { $0.submenu?.title } ?? []

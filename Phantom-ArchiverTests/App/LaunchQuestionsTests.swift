@@ -11,7 +11,7 @@ final class LaunchQuestionsTests: XCTestCase {
     private var sheets: [(host: NSWindow, sheet: NSWindow)] = []
 
     override func setUp() {
-        for key in keys { saved[key] = UserDefaults.standard.object(forKey: key) }
+        for key in keys { saved[key] = Prefs.defaults.object(forKey: key) }
         UpdateChecker.announced = []
         setDebugAnswers()
     }
@@ -21,7 +21,7 @@ final class LaunchQuestionsTests: XCTestCase {
         // A block a failed test left waiting runs now, while its questions still print instead of showing
         XCTAssertTrue(eventually { Dialogs.waiting == 0 }, "a block is still waiting")
         clearDebugAnswers()
-        for key in keys { UserDefaults.standard.set(saved[key], forKey: key) }
+        for key in keys { Prefs.defaults.set(saved[key], forKey: key) }
     }
 
     private func spin(_ seconds: TimeInterval) {
@@ -126,7 +126,7 @@ final class LaunchQuestionsTests: XCTestCase {
     /// Upstream 1.4.3 (533ce7e): the associations question of the first launch came up over whatever was open, such
     /// as the password question for the archive the app was opened with.
     func testTheAssociationsQuestionWaitsForAnOpenSheet() throws {
-        UserDefaults.standard.removeObject(forKey: Associations.shownKey)
+        Prefs.defaults.removeObject(forKey: Associations.shownKey)
         _ = openSheet()
         try XCTUnwrap(AppDelegate.shared).askAssociationsWhenIdle()
         spin(2.5)
@@ -138,26 +138,26 @@ final class LaunchQuestionsTests: XCTestCase {
     /// The update alert the daily check brings waits the same way; skipping the version is what it is answered with
     /// here, so that it shows when the alert came.
     func testTheUpdateAlertWaitsForAnOpenSheet() {
-        UserDefaults.standard.removeObject(forKey: UpdateChecker.skipKey)
+        Prefs.defaults.removeObject(forKey: UpdateChecker.skipKey)
         withEnvironment([.version: "1.0.0", .update: "skip"]) {
             _ = openSheet()
             UpdateChecker.handle(release: ["tag_name": "mac-v9.9.1"], manual: false)
             spin(2)
-            XCTAssertNil(UserDefaults.standard.string(forKey: UpdateChecker.skipKey), "the alert came over the sheet")
+            XCTAssertNil(Prefs.defaults.string(forKey: UpdateChecker.skipKey), "the alert came over the sheet")
             closeSheets()
-            XCTAssertTrue(eventually { UserDefaults.standard.string(forKey: UpdateChecker.skipKey) == "9.9.1" })
+            XCTAssertTrue(eventually { Prefs.defaults.string(forKey: UpdateChecker.skipKey) == "9.9.1" })
         }
     }
 
     /// Asked for from the menu, the check answers at once, open sheet or not.
     func testAnUpdateCheckFromTheMenuAnswersAtOnce() {
         withEnvironment([.version: "1.0.0", .update: "skip"]) {
-            UserDefaults.standard.set("9.9.1", forKey: UpdateChecker.skipKey)
+            Prefs.defaults.set("9.9.1", forKey: UpdateChecker.skipKey)
             UpdateChecker.handle(release: ["tag_name": "mac-v9.9.2"], manual: false)
-            XCTAssertTrue(eventually(timeout: 1) { UserDefaults.standard.string(forKey: UpdateChecker.skipKey) == "9.9.2" })
+            XCTAssertTrue(eventually(timeout: 1) { Prefs.defaults.string(forKey: UpdateChecker.skipKey) == "9.9.2" })
             _ = openSheet()
             UpdateChecker.handle(release: ["tag_name": "mac-v9.9.3"], manual: true)
-            XCTAssertEqual(UserDefaults.standard.string(forKey: UpdateChecker.skipKey), "9.9.3")
+            XCTAssertEqual(Prefs.defaults.string(forKey: UpdateChecker.skipKey), "9.9.3")
         }
     }
 
@@ -165,7 +165,7 @@ final class LaunchQuestionsTests: XCTestCase {
     func testASkippedVersionStaysAwayOnlyFromTheDailyCheck() {
         let release: [String: Any] = ["tag_name": "mac-v9.9.1"]
         let title = loc.t("update_available_title", "9.9.1")
-        UserDefaults.standard.set("9.9.1", forKey: UpdateChecker.skipKey)
+        Prefs.defaults.set("9.9.1", forKey: UpdateChecker.skipKey)
         withEnvironment([.version: "1.0.0"]) {
             XCTAssertFalse(printed { UpdateChecker.handle(release: release, manual: false) }.contains(title), "the daily check showed it")
             XCTAssertTrue(printed { UpdateChecker.handle(release: release, manual: true) }.contains(title), "the menu's check hid it")
@@ -175,7 +175,7 @@ final class LaunchQuestionsTests: XCTestCase {
     /// The daily check's alert waits for an open sheet. If the user meanwhile asks from the menu and skips that version,
     /// or only says Later, the waiting alert stays away: it used to come as well.
     func testAWaitingUpdateAlertStaysAwayOnceTheMenuShowedIt() {
-        UserDefaults.standard.removeObject(forKey: UpdateChecker.skipKey)
+        Prefs.defaults.removeObject(forKey: UpdateChecker.skipKey)
         for (answer, version) in [("skip", "9.9.1"), ("later", "9.9.2")] {
             let release: [String: Any] = ["tag_name": "mac-v" + version]
             let title = loc.t("update_available_title", version)
