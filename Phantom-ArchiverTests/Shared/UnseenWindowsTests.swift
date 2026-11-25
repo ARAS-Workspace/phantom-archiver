@@ -39,6 +39,7 @@ final class UnseenWindowsTests: XCTestCase {
         let settings: (name: String, controller: NSWindowController) = ("Settings", SettingsWindow.make(SettingsModel()))
         for (name, controller) in builtWindows() + [settings] {
             XCTAssertTrue(isUnseen(controller.window), "the \(name) window shows")
+            controller.close()
         }
     }
 
@@ -81,6 +82,7 @@ final class UnseenWindowsTests: XCTestCase {
         let archive = workspace.path("recent.zip")
         create(archive, workspace.sources, SevenZipBridge.CreateOptions(format: "zip"))
         let controller = ArchiveWindow.make()
+        defer { controller.close() }
         controller.open(archive)
         XCTAssertNotNil(controller.model.info)
         let recent = NSDocumentController.shared.recentDocumentURLs.map { $0.resolvingSymlinksInPath().path }

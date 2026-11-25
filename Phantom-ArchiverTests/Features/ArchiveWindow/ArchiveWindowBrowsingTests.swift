@@ -139,6 +139,7 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
     /// row selected in the key window, and in its colour again once the row is not.
     func testTheListShowsEachTypesSymbolWhiteOnASelection() throws {
         let controller = try opened(try browsingArchive())
+        defer { controller.close() }
         let outline = controller.list.outline
         func cell(_ path: String) throws -> NameCell {
             let row = try XCTUnwrap((0..<outline.numberOfRows).first { (outline.item(atRow: $0) as? Node)?.path == path }, path)
@@ -162,6 +163,7 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
     /// return with the folder left selected.
     func testOpenGoesIntoAFolderAndBackComesOut() throws {
         let controller = try opened(try browsingArchive())
+        defer { controller.close() }
         let outline = controller.list.outline
         outline.selectRowIndexes([outline.row(forItem: try XCTUnwrap(controller.model.node(at: "a-folder")))], byExtendingSelection: false)
         controller.perform(.openSelected)
@@ -180,6 +182,7 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
     /// A double click goes into a folder, as Finder's does; it does not open it in place.
     func testADoubleClickGoesIntoAFolder() throws {
         let controller = try opened(try browsingArchive())
+        defer { controller.close() }
         let outline = controller.list.outline
         let row = try XCTUnwrap((0..<outline.numberOfRows).first { (outline.item(atRow: $0) as? Node)?.path == "b-folder" })
         controller.list.open(row: row)
@@ -192,6 +195,7 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
     /// the matches.
     func testASearchEndsWhenAFolderIsEntered() throws {
         let controller = try opened(try browsingArchive())
+        defer { controller.close() }
         let field = try XCTUnwrap(controller.window?.toolbar?.items.compactMap { $0 as? NSSearchToolbarItem }.first).searchField
         field.stringValue = "b-folder"
         XCTAssertTrue(field.sendAction(field.action, to: field.target))
