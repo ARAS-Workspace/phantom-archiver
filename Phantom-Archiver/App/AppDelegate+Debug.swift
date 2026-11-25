@@ -13,7 +13,7 @@ extension AppDelegate {
                 if let png = rep.representation(using: .png, properties: [:]) {
                     let path = "\(prefix)-\(i).png"
                     try? png.write(to: URL(fileURLWithPath: path))
-                    print("snapshot \(path) alpha \(window.alphaValue)")
+                    print("snapshot \(path) alpha \(window.alphaValue) active \(NSApp.isActive)")
                     i += 1
                 }
             }

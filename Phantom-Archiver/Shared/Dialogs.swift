@@ -9,7 +9,13 @@ enum Dialogs {
         DebugPrompter(base: UnseenWindows.isOn ? UnansweredPrompter() : AppKitPrompter())
     }
 
-    static func activate() { NSApp.activate(ignoringOtherApps: true) }
+    /// @witness UnseenWindowsTests.testATestRunNeverComesToTheFront
+    static var bringsAppForward: Bool { !UnseenWindows.isOn }
+
+    static func activate() {
+        guard bringsAppForward else { return }
+        NSApp.activate(ignoringOtherApps: true)
+    }
 
     static func createArchive(_ form: CompressFormModel, on host: NSWindow?, completion: @escaping (CompressOptions?) -> Void) {
         prompter.createArchive(form, on: host, completion: completion)

@@ -31,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         sweepTemporaryCopies()
         scheduleDebugSnapshot()
         if let cmd = pendingCommand {
-            NSApp.activate(ignoringOtherApps: true)
+            Dialogs.activate()
             runCommand(cmd)
             return
         }
@@ -42,7 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else {
             handleOpen(files)
         }
-        NSApp.activate(ignoringOtherApps: true)
+        Dialogs.activate()
         settleWindowedLaunch()
     }
 

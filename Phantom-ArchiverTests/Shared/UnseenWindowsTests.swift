@@ -63,6 +63,31 @@ final class UnseenWindowsTests: XCTestCase {
         XCTAssertEqual(try savedState(), before, "the user's saved state changed")
     }
 
+    /// A test run never brings the app to the front, as a user's copy does when it opens a window: its windows are
+    /// transparent, and the keys typed in the app the user was in went to them, once a Return that pressed Create in a
+    /// copy's Create Archive. A copy started by launchApp is never made the active app, and only Dialogs brings the app
+    /// forward. The copy says, as it saves its windows, whether it is the active app: an app that has quit is no longer
+    /// named in the workspace's notice that it was activated.
+    func testATestRunNeverComesToTheFront() throws {
+        XCTAssertFalse(Dialogs.bringsAppForward)
+        withoutEnvironment([.unseen]) { XCTAssertTrue(Dialogs.bringsAppForward) }
+
+        let workspace = try Workspace()
+        let exit = try launchApp([], environment: [.snapshot: workspace.path("shot"), .snapshotDelay: "2"])
+        XCTAssertEqual(exit.status, 0, exit.output)
+        XCTAssertTrue(exit.output.contains(" active false"), "a copy came to the front: \(exit.output)")
+
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: Repository.sources, includingPropertiesForKeys: nil))
+        var found: [String] = []
+        for case let url as URL in files where url.pathExtension == "swift" && url.lastPathComponent != "Dialogs.swift" {
+            let lines = try String(contentsOf: url, encoding: .utf8).components(separatedBy: "\n")
+            for (index, line) in lines.enumerated() where line.contains("NSApp.activate") {
+                found.append("\(url.lastPathComponent):\(index + 1)")
+            }
+        }
+        XCTAssertEqual(found, [], "the app is brought forward outside Dialogs")
+    }
+
     /// A copy started by launchApp opens its empty window unseen, and PHANTOM_ARCHIVER_SNAPSHOT still draws it.
     func testACopyOfTheAppKeepsItsWindowsUnseen() throws {
         let workspace = try Workspace()
