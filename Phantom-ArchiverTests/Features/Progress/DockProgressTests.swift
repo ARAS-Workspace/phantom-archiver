@@ -116,12 +116,14 @@ final class DockProgressTests: XCTestCase {
         XCTAssertEqual(DockProgress.running.operations.count, 0)
     }
 
-    /// The scheme's test action sets PHANTOM_ARCHIVER_DEBUG_UNSEEN, so the app draws nothing on the Dock.
+    /// The scheme's test action sets PHANTOM_ARCHIVER_DEBUG_UNSEEN, so the app draws nothing on the Dock: the tile is
+    /// the one that draws nothing. The Dock itself cannot tell: an operation's bar is drawn and taken off within one
+    /// turn of the run loop.
     func testTheTestRunDrawsNothingOnTheDock() {
         XCTAssertTrue(DockProgress.tile is NoDockTile)
     }
 
-    /// An operation is on the Dock while it runs, and off it once it has ended, and the Dock itself stays as it was.
+    /// An operation is on the Dock while it runs, and off it once it has ended.
     func testAnOperationIsOnTheDockWhileItRuns() throws {
         setDebugAnswers()
         defer { clearDebugAnswers() }
@@ -147,7 +149,5 @@ final class DockProgressTests: XCTestCase {
         let counts = recorder.drawn.map { $0?.operations }
         XCTAssertEqual(counts.first ?? nil, 1, "drawn \(recorder.drawn)")
         XCTAssertTrue(counts.count > 1 && counts.last == .some(nil), "drawn \(recorder.drawn)")
-        XCTAssertNil(NSApp.dockTile.contentView)
-        XCTAssertNil(NSApp.dockTile.badgeLabel)
     }
 }
