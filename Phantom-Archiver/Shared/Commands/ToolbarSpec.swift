@@ -61,7 +61,7 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
     func toolbar() -> NSToolbar {
         let toolbar = NSToolbar(identifier: spec.name)
         toolbar.delegate = self
-        toolbar.displayMode = .iconAndLabel
+        toolbar.displayMode = .iconOnly
         toolbar.allowsUserCustomization = false
         toolbar.autosavesConfiguration = false
         return toolbar

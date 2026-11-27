@@ -65,6 +65,7 @@ final class ArchiveWindowViewTests: XCTestCase {
         XCTAssertEqual(window.title, AppInfo.name)
         XCTAssertEqual(window.subtitle, "")
         XCTAssertEqual(window.toolbarStyle, .unified, "the toolbar is not beside the title")
+        XCTAssertEqual(window.toolbar?.displayMode, .iconOnly, "the toolbar shows its labels")
         let labels = ["toolbar_back_forward", "extract", "toolbar_test", "toolbar_preview", "action_close_archive", "search_label"]
         XCTAssertEqual(window.toolbar?.items.map(\.label), labels.map { manager.t($0) }, "the language is chosen in Settings")
         XCTAssertTrue(window.toolbar?.items.last is NSSearchToolbarItem, "the search field does not come last")
