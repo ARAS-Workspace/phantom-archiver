@@ -21,7 +21,7 @@ final class DebugAnswersTests: XCTestCase {
     /// A confirmation is answered yes unprinted, and no when the answers say so.
     func testAConfirmationIsAnsweredYesUnprinted() {
         let output = printed {
-            XCTAssertTrue(Dialogs.confirm("Extract 2 items?", "a.txt, b.txt", okTitle: loc.t("extract")))
+            XCTAssertTrue(Dialogs.confirm("Extract 2 items?", "a.txt, b.txt", okTitle: .key("extract")))
             XCTAssertTrue(Dialogs.confirm("Extract?", "to Desktop"))
         }
         XCTAssertEqual(output, "")

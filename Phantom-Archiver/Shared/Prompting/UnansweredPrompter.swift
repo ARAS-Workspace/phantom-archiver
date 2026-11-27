@@ -4,7 +4,7 @@ import AppKit
 /// @witness PrompterTests.testTheTestsHoldBackUnansweredQuestions
 struct UnansweredPrompter: Prompter {
     func ask(_ question: Question) -> Answer {
-        print("unanswered \(question.title)")
+        print("unanswered \(question.title.read(loc))")
         return Answer(button: question.topic == .update ? 1 : max(question.buttons.count - 1, 0))
     }
 

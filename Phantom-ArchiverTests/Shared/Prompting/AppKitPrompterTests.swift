@@ -19,8 +19,14 @@ final class AppKitPrompterTests: XCTestCase {
         Hosting.whileModal(action, run: body)
     }
 
+    /// The titles of the buttons in `window`.
+    private func buttons(in window: NSWindow) -> [String] {
+        func flat(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(flat) }
+        return flat(window.contentView ?? NSView()).compactMap { ($0 as? NSButton)?.title }
+    }
+
     private func confirmation() -> Question {
-        Question(topic: .confirmation, title: "Extract?", message: "a.txt", buttons: [loc.t("extract"), loc.t("cancel")])
+        Question(topic: .confirmation, title: "Extract?", message: "a.txt", buttons: [.key("extract"), .key("cancel")])
     }
 
     func testReturnAndEscAnswerAQuestion() {
@@ -32,7 +38,7 @@ final class AppKitPrompterTests: XCTestCase {
 
     /// A question without a button named Cancel, as the associations question has, takes no Esc.
     func testAQuestionWithoutCancelTakesNoEsc() {
-        let question = Question(topic: .associations, title: "Which?", buttons: [loc.t("assoc_make_default"), loc.t("assoc_not_now")])
+        let question = Question(topic: .associations, title: "Which?", buttons: [.key("assoc_make_default"), .key("assoc_not_now")])
         var answer: Answer?
         answering({ window in
             XCTAssertFalse(Hosting.press(.escape, in: window))
@@ -42,9 +48,27 @@ final class AppKitPrompterTests: XCTestCase {
         XCTAssertEqual(answer, Answer(button: 1))
     }
 
+    /// An open question follows the language: its title, message and buttons are read again in a language chosen while
+    /// it is up, as the app's other windows are. They were read once, as it opened.
+    func testAnOpenQuestionFollowsTheLanguage() {
+        let before = loc.current
+        defer { loc.current = before }
+        let other = LocalizationManager.preview(before.other)
+        var shown: [String] = [], buttons: [String] = []
+        answering({ window in
+            loc.current = before.other
+            XCTAssertTrue(Hosting.drainLater())
+            shown = Hosting.texts(in: window)
+            buttons = self.buttons(in: window)
+            XCTAssertTrue(Hosting.press(other.t("later"), in: window), "\(buttons)")
+        }, run: { _ = prompter.ask(UpdateChecker.question(latest: "9.9.9")) })
+        XCTAssertTrue(shown.contains(other.t("update_available_title", "9.9.9")), "\(shown)")
+        XCTAssertTrue(buttons.contains(other.t("update_skip_version")), "\(buttons)")
+    }
+
     func testAQuestionsBoxesAndTheBoxAgainstSeeingItAgain() {
-        var question = Question(topic: .question, title: "Which?", buttons: [loc.t("ok")])
-        question.suppression = loc.t("dont_show_again")
+        var question = Question(topic: .question, title: "Which?", buttons: [.key("ok")])
+        question.suppression = .key("dont_show_again")
         question.choices = [
             Question.Choice(title: "First", detail: "on", warns: false, isOn: true),
             Question.Choice(title: "Second", detail: "off", warns: true, isOn: false),

@@ -72,7 +72,8 @@ final class UpdateCheckerTests: XCTestCase {
             XCTAssertTrue(output.contains("open https://github.com/ARAS-Workspace/MacRAR/releases/tag/mac-v9.9.9"), output)
         }
         let question = UpdateChecker.question(latest: "9.9.9")
-        XCTAssertEqual(question.buttons, [loc.t("update_open_download_page"), loc.t("later"), loc.t("update_skip_version")])
+        XCTAssertEqual(question.buttons.map { $0.read(loc) },
+                       [loc.t("update_open_download_page"), loc.t("later"), loc.t("update_skip_version")])
     }
 
     /// Without the address GitHub gives, the page of the release's tag opens; it used to be the latest release's.

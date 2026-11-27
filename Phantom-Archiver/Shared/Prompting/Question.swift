@@ -2,7 +2,7 @@ import Foundation
 
 /// @witness PrompterTests.testTheRarToolQuestionIsAValue
 /// @witness PrompterTests.testTheAssociationsQuestionListsTheGroups
-struct Question: Equatable {
+struct Question {
     enum Topic: Equatable {
         case question
         case confirmation
@@ -12,18 +12,18 @@ struct Question: Equatable {
         case rarToolDownloading
     }
 
-    struct Choice: Equatable {
-        let title: String
-        let detail: String
+    struct Choice {
+        let title: Phrase
+        let detail: Phrase
         let warns: Bool
         let isOn: Bool
     }
 
     var topic: Topic
-    var title = ""
-    var message = ""
-    var buttons: [String] = []
-    var suppression: String?
+    var title: Phrase = ""
+    var message: Phrase = ""
+    var buttons: [Phrase] = []
+    var suppression: Phrase?
     var choices: [Choice] = []
 }
 

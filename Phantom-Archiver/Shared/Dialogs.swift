@@ -77,12 +77,12 @@ enum Dialogs {
 
     /// @witness PrompterTests.testAConfirmationIsAQuestionWithItsButtons
     /// @witness DebugAnswersTests.testAConfirmationIsAnsweredYesUnprinted
-    static func confirm(_ title: String, _ detail: String, okTitle: String = loc.t("ok")) -> Bool {
+    static func confirm(_ title: Phrase, _ detail: Phrase, okTitle: Phrase = .key("ok")) -> Bool {
         var question = Question(topic: .confirmation)
         question.title = title
         question.message = detail
         question.buttons.append(okTitle)
-        question.buttons.append(loc.t("cancel"))
+        question.buttons.append(.key("cancel"))
         return prompter.ask(question).button == 0
     }
 

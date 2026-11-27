@@ -221,9 +221,9 @@ final class CompressOperationTests: XCTestCase {
             let name = "taken.\(format.ext)"
             XCTAssertTrue(compress([workspace.path("src/a.txt")], options(format, name)).ok, format.ext)
             let before = try Data(contentsOf: workspace.url(name))
-            var question = Question(topic: .question, title: loc.t("compress_exists_title", name))
-            question.message = loc.t("compress_exists_message")
-            question.buttons = [loc.t("compress_create_new"), loc.t("cancel")]
+            var question = Question(topic: .question, title: .key("compress_exists_title", name))
+            question.message = .key("compress_exists_message")
+            question.buttons = [.key("compress_create_new"), .key("cancel")]
 
             let screen = UnseenScreen()
             var cancelled = (ok: true, path: "")

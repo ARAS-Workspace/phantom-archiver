@@ -53,13 +53,13 @@ final class DragOut {
         if decision == nil {
             let list = nodes.prefix(6).map { $0.name }.joined(separator: ", ") + (nodes.count > 6 ? " …" : "")
             let destName = destination.lastPathComponent
-            let title = nodes.count == 1
-                ? loc.t("drag_extract_confirm_single", nodes[0].name, destName)
-                : loc.t("drag_extract_confirm_multiple", nodes.count, destName)
+            let title: Phrase = nodes.count == 1
+                ? .key("drag_extract_confirm_single", nodes[0].name, destName)
+                : .key("drag_extract_confirm_multiple", nodes.count, destName)
             decision = Dialogs.confirm(
                 title,
-                loc.t("drag_extract_details", (info.path as NSString).lastPathComponent, AppInfo.abbreviate(destination.path), list),
-                okTitle: loc.t("extract"))
+                .key("drag_extract_details", (info.path as NSString).lastPathComponent, AppInfo.abbreviate(destination.path), list),
+                okTitle: .key("extract"))
             if decision == true {
                 var seen = Set<String>()
                 let there = nodes.map(ArchiveOutlineController.promisedName).filter {

@@ -113,8 +113,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, Window
     /// @witness LargeFileTests.testQuittingStopsACompressionFirst
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard OperationCenter.running > 0 else { return .terminateNow }
-        guard Dialogs.confirm(loc.t("quit_running_title"), loc.t("quit_running_message", OperationCenter.running),
-                              okTitle: loc.t("quit_stop_and_quit")) else { return .terminateCancel }
+        guard Dialogs.confirm(.key("quit_running_title"), .key("quit_running_message", OperationCenter.running),
+                              okTitle: .key("quit_stop_and_quit")) else { return .terminateCancel }
         OperationCenter.cancelAll()
         OperationCenter.afterAll { [weak self] in self?.replyToTermination(true) }
         return .terminateLater

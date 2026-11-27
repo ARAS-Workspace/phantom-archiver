@@ -14,7 +14,7 @@ final class OpenFilesTests: XCTestCase {
         private(set) var paths: [String] = []
 
         func ask(_ question: Question) -> Answer {
-            XCTFail("asked \(question.title)")
+            XCTFail("asked \(question.title.read(loc))")
             return Answer(button: max(question.buttons.count - 1, 0))
         }
 

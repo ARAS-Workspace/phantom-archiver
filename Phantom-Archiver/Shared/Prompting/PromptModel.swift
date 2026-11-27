@@ -2,8 +2,12 @@ import AppKit
 import Observation
 
 /// @witness PromptWindowTests.testTheWindowDrawsInTheLanguageItIsGiven
-struct Phrase {
-    let read: @MainActor (LocalizationManager) -> String
+struct Phrase: ExpressibleByStringLiteral {
+    let read: (LocalizationManager) -> String
+
+    init(read: @escaping (LocalizationManager) -> String) { self.read = read }
+
+    init(stringLiteral text: String) { read = { _ in text } }
 
     static func text(_ text: String) -> Phrase { Phrase { _ in text } }
 

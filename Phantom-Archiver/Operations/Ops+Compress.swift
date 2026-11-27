@@ -76,9 +76,9 @@ extension Ops {
         let existingSet = options.isSplit ? firstVolume(of: path) : path
         let setExists = existingSet != path
         guard FileManager.default.fileExists(atPath: path) || setExists else { return path }
-        var question = Question(topic: .question, title: loc.t("compress_exists_title", name(existingSet)))
-        question.message = loc.t(setExists ? "compress_exists_split_message" : "compress_exists_message")
-        question.buttons = [loc.t("compress_create_new"), loc.t("cancel")]
+        var question = Question(topic: .question, title: .key("compress_exists_title", name(existingSet)))
+        question.message = .key(setExists ? "compress_exists_split_message" : "compress_exists_message")
+        question.buttons = [.key("compress_create_new"), .key("cancel")]
         return Dialogs.ask(question).button == 0 ? uniquePath(path, taken: isTaken) : nil
     }
 

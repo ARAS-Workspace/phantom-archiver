@@ -5,10 +5,10 @@ import UniformTypeIdentifiers
 /// @witness DebugAnswersTests.testTheAssociationsQuestionIsAnsweredNotNow
 enum Associations {
     struct Group {
-        let title: String
+        let title: Phrase
         let exts: [String]
         let defaultOn: Bool
-        let warning: String?
+        let warning: Phrase?
     }
 
     static var groups: [Group] {
@@ -17,13 +17,13 @@ enum Associations {
             Group(title: "ZIP", exts: ["zip"], defaultOn: true, warning: nil),
             Group(title: "7z", exts: ["7z"], defaultOn: true, warning: nil),
             Group(title: "GZ, TAR.GZ", exts: ["gz"], defaultOn: true, warning: nil),
-            Group(title: loc.t("assoc_group_other"),
+            Group(title: .key("assoc_group_other"),
                 exts: ["tar", "tgz", "bz2", "tbz2", "xz", "txz", "zst", "lz4", "lzma", "zipx", "cab", "lzh", "lha", "arj", "cpio", "z"],
                 defaultOn: false, warning: nil),
-            Group(title: loc.t("assoc_group_disk_images"), exts: ["iso", "dmg", "vhd", "vmdk"], defaultOn: false,
-                  warning: loc.t("assoc_disk_images_warning")),
-            Group(title: loc.t("assoc_group_packages"), exts: ["pkg", "jar", "apk", "deb", "rpm", "msi"], defaultOn: false,
-                  warning: loc.t("assoc_packages_warning")),
+            Group(title: .key("assoc_group_disk_images"), exts: ["iso", "dmg", "vhd", "vmdk"], defaultOn: false,
+                  warning: .key("assoc_disk_images_warning")),
+            Group(title: .key("assoc_group_packages"), exts: ["pkg", "jar", "apk", "deb", "rpm", "msi"], defaultOn: false,
+                  warning: .key("assoc_packages_warning")),
         ]
     }
 
@@ -62,14 +62,13 @@ enum Associations {
     @discardableResult
     static func show(firstLaunch: Bool = false) -> Bool {
         var question = Question(topic: .associations)
-        question.title = loc.t("assoc_title", AppInfo.name)
-        question.message = (firstLaunch
-            ? loc.t("assoc_message_first_launch")
-            : loc.t("assoc_message")) + "\n\n" + loc.t("assoc_confirm_note")
+        question.title = .key("assoc_title", AppInfo.name)
+        let message = firstLaunch ? "assoc_message_first_launch" : "assoc_message"
+        question.message = Phrase { $0.t(message) + "\n\n" + $0.t("assoc_confirm_note") }
         let groups = Self.groups
         question.choices = groups.map(choice(for:))
-        question.buttons.append(loc.t("assoc_make_default"))
-        question.buttons.append(loc.t("assoc_not_now"))
+        question.buttons.append(.key("assoc_make_default"))
+        question.buttons.append(.key("assoc_not_now"))
         let answer = Dialogs.ask(question)
         guard answer.button == 0 else { return false }
         let chosen = answer.chosen.map { groups[$0] }.flatMap { types(for: $0.exts) }.filter { !isMine($0) }
@@ -81,9 +80,11 @@ enum Associations {
     private static func choice(for group: Group) -> Question.Choice {
         let current = currentHandler(for: group.exts)
         let mine = current == AppInfo.name
+        let warning = group.warning
         return Question.Choice(
-            title: group.title, detail: loc.t("assoc_current", current) + (group.warning.map { "  •  " + $0 } ?? ""),
-            warns: group.warning != nil, isOn: group.defaultOn || mine)
+            title: group.title,
+            detail: Phrase { language in language.t("assoc_current", current) + (warning.map { "  •  " + $0.read(language) } ?? "") },
+            warns: warning != nil, isOn: group.defaultOn || mine)
     }
 
     static func apply(_ types: [UTType]) {

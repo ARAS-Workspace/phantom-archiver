@@ -91,11 +91,11 @@ enum UpdateChecker {
 
     static func question(latest: String) -> Question {
         var question = Question(topic: .update)
-        question.title = loc.t("update_available_title", latest)
-        question.message = loc.t("update_available_message", currentVersion)
-        question.buttons.append(loc.t("update_open_download_page"))
-        question.buttons.append(loc.t("later"))
-        question.buttons.append(loc.t("update_skip_version"))
+        question.title = .key("update_available_title", latest)
+        question.message = .key("update_available_message", currentVersion)
+        question.buttons.append(.key("update_open_download_page"))
+        question.buttons.append(.key("later"))
+        question.buttons.append(.key("update_skip_version"))
         return question
     }
 

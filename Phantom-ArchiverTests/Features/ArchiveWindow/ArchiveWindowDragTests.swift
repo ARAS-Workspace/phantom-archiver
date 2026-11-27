@@ -21,7 +21,7 @@ final class ArchiveWindowDragTests: XCTestCase {
         }
 
         func ask(_ question: Question) -> Answer {
-            asked.append(question.title)
+            asked.append(question.title.read(loc))
             return Answer(button: yes ? 0 : 1)
         }
 

@@ -54,21 +54,21 @@ enum RarTools {
     /// @witness RarInstallTests.testTheToolChosenThroughTheQuestionsIsInstalled
     static func askForTool(into directory: String = installDir) -> Bool {
         var required = Question(topic: .rarToolMissing)
-        required.title = loc.t("rar_tool_required_title")
-        required.message = loc.t("rar_tool_required_message")
-        required.buttons.append(loc.t("rar_tool_choose_downloaded"))
-        required.buttons.append(loc.t("rar_tool_open_download_page"))
-        required.buttons.append(loc.t("cancel"))
+        required.title = .key("rar_tool_required_title")
+        required.message = .key("rar_tool_required_message")
+        required.buttons.append(.key("rar_tool_choose_downloaded"))
+        required.buttons.append(.key("rar_tool_open_download_page"))
+        required.buttons.append(.key("cancel"))
         switch Dialogs.ask(required).button {
         case 0:
             return chooseAndInstall(into: directory)
         case 1:
             Dialogs.open(downloadPage)
             var wait = Question(topic: .rarToolDownloading)
-            wait.title = loc.t("rar_tool_wait_title")
-            wait.message = loc.t("rar_tool_wait_message")
-            wait.buttons.append(loc.t("rar_tool_choose_file"))
-            wait.buttons.append(loc.t("cancel"))
+            wait.title = .key("rar_tool_wait_title")
+            wait.message = .key("rar_tool_wait_message")
+            wait.buttons.append(.key("rar_tool_choose_file"))
+            wait.buttons.append(.key("cancel"))
             return Dialogs.ask(wait).button == 0 ? chooseAndInstall(into: directory) : false
         default:
             return false

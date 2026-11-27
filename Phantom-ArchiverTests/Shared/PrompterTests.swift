@@ -52,12 +52,12 @@ final class PrompterTests: XCTestCase {
     func testAConfirmationIsAQuestionWithItsButtons() {
         let screen = UnseenScreen()
         withPrompter(screen) {
-            XCTAssertFalse(Dialogs.confirm("Extract here?", "a.txt", okTitle: loc.t("extract")))
+            XCTAssertFalse(Dialogs.confirm("Extract here?", "a.txt", okTitle: .key("extract")))
             XCTAssertFalse(Dialogs.confirm("Extract?", "b.txt"))
         }
         XCTAssertEqual(screen.reached, [
-            .ask(Question(topic: .confirmation, title: "Extract here?", message: "a.txt", buttons: [loc.t("extract"), loc.t("cancel")])),
-            .ask(Question(topic: .confirmation, title: "Extract?", message: "b.txt", buttons: [loc.t("ok"), loc.t("cancel")])),
+            .ask(Question(topic: .confirmation, title: "Extract here?", message: "a.txt", buttons: [.key("extract"), .key("cancel")])),
+            .ask(Question(topic: .confirmation, title: "Extract?", message: "b.txt", buttons: [.key("ok"), .key("cancel")])),
         ])
     }
 
@@ -67,9 +67,13 @@ final class PrompterTests: XCTestCase {
         withPrompter(screen) { XCTAssertFalse(Associations.show()) }
         guard case .ask(let question) = try XCTUnwrap(screen.reached.first) else { return XCTFail("\(screen.reached)") }
         XCTAssertEqual(question.topic, .associations)
-        XCTAssertEqual(question.buttons, [loc.t("assoc_make_default"), loc.t("assoc_not_now")])
-        XCTAssertEqual(question.choices.map(\.title), Associations.groups.map(\.title))
+        XCTAssertEqual(question.buttons.map { $0.read(loc) }, [loc.t("assoc_make_default"), loc.t("assoc_not_now")])
+        XCTAssertEqual(question.choices.map { $0.title.read(loc) }, Associations.groups.map { $0.title.read(loc) })
         XCTAssertEqual(question.choices.map(\.warns), Associations.groups.map { $0.warning != nil })
+        for (choice, group) in zip(question.choices, Associations.groups) {
+            XCTAssertEqual(group.warning.map { choice.detail.read(loc).hasSuffix("  •  " + $0.read(loc)) } ?? true, true,
+                           "\(choice.detail.read(loc)) does not say its warning")
+        }
     }
 
     /// The debug answers are read in DebugPrompter alone, and alerts, panels and web pages come up in AppKitPrompter
@@ -99,8 +103,8 @@ final class PrompterTests: XCTestCase {
         let screen = UnseenScreen()
         withPrompter(screen) { XCTAssertFalse(RarTools.askForTool()) }
         XCTAssertEqual(screen.reached, [
-            .ask(Question(topic: .rarToolMissing, title: loc.t("rar_tool_required_title"), message: loc.t("rar_tool_required_message"),
-                          buttons: [loc.t("rar_tool_choose_downloaded"), loc.t("rar_tool_open_download_page"), loc.t("cancel")])),
+            .ask(Question(topic: .rarToolMissing, title: .key("rar_tool_required_title"), message: .key("rar_tool_required_message"),
+                          buttons: [.key("rar_tool_choose_downloaded"), .key("rar_tool_open_download_page"), .key("cancel")])),
         ])
     }
 

@@ -13,27 +13,27 @@ struct DebugPrompter: Prompter {
         case .confirmation:
             return Answer(button: DebugVariable.confirm.value(in: variables) == "no" ? 1 : 0)
         case .question:
-            print("\(question.title): \(question.message)")
+            print("\(question.title.read(loc)): \(question.message.read(loc))")
             return Answer(button: 0)
         case .associations:
-            print("\(question.title): \(question.message)")
+            print("\(question.title.read(loc)): \(question.message.read(loc))")
             return Answer(button: 1)
         case .update:
-            print("\(question.title): \(question.message)")
+            print("\(question.title.read(loc)): \(question.message.read(loc))")
             switch DebugVariable.update.value(in: variables) {
             case "download": return Answer(button: 0)
             case "skip": return Answer(button: 2)
             default: return Answer(button: 1)
             }
         case .rarToolMissing:
-            print("\(question.title): \(question.message)")
+            print("\(question.title.read(loc)): \(question.message.read(loc))")
             switch DebugVariable.rarTool.value(in: variables) {
             case "choose": return Answer(button: 0)
             case "download": return Answer(button: 1)
             default: return Answer(button: 2)
             }
         case .rarToolDownloading:
-            print("\(question.title): \(question.message)")
+            print("\(question.title.read(loc)): \(question.message.read(loc))")
             return Answer(button: 0)
         }
     }

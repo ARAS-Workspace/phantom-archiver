@@ -13,14 +13,12 @@ struct AppKitPrompter: Prompter {
     }
 
     func ask(_ question: Question) -> Answer {
-        let cancel = question.buttons.firstIndex(of: loc.t("cancel"))
+        let cancel = question.buttons.firstIndex { $0.read(loc) == loc.t("cancel") }
         let reply = MainActor.assumeIsolated {
             PromptWindow.run(PromptModel(
-                title: .text(question.title), message: .text(question.message), buttons: question.buttons.map(Phrase.text),
-                cancelButton: cancel, suppression: question.suppression.map(Phrase.text),
-                choices: question.choices.map {
-                    PromptModel.Choice(title: .text($0.title), detail: .text($0.detail), warns: $0.warns, isOn: $0.isOn)
-                }))
+                title: question.title, message: question.message, buttons: question.buttons, cancelButton: cancel,
+                suppression: question.suppression,
+                choices: question.choices.map { PromptModel.Choice(title: $0.title, detail: $0.detail, warns: $0.warns, isOn: $0.isOn) }))
         }
         guard let reply else { return Answer(button: cancel ?? question.buttons.count - 1) }
         return Answer(button: reply.button, suppressed: reply.suppressed, chosen: reply.chosen)

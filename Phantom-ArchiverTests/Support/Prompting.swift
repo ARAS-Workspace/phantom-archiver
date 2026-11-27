@@ -4,7 +4,7 @@ import XCTest
 /// The screen as the tests see it: a question, report, panel or page that gets this far is recorded and cancelled,
 /// never shown.
 final class UnseenScreen: Prompter {
-    enum Prompt: Equatable {
+    enum Prompt {
         case ask(Question)
         case report(Report)
         case password(archiveName: String, wrong: Bool)
@@ -74,4 +74,27 @@ func createArchiveForm(_ path: String) -> CompressFormModel {
     options.format = .zip
     let store = PrefsStore(defaults: UserDefaults(suiteName: "Phantom-ArchiverTests-Prompting") ?? .standard)
     return CompressFormModel(options: options, itemCount: 1, store: store)
+}
+
+/// Two prompts are the same when they say the same: a question by its topic and every text it reads in the app's
+/// language now.
+extension UnseenScreen.Prompt: Equatable {
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        switch (lhs, rhs) {
+        case let (.ask(one), .ask(other)): return one.topic == other.topic && said(one) == said(other)
+        case let (.report(one), .report(other)): return one == other
+        case let (.password(name, wrong), .password(otherName, otherWrong)): return name == otherName && wrong == otherWrong
+        case let (.overwrite(existing, dest), .overwrite(otherExisting, otherDest)): return existing == otherExisting && dest == otherDest
+        case let (.choose(one), .choose(other)): return one == other
+        case let (.open(one), .open(other)): return one == other
+        case let (.createArchive(one), .createArchive(other)): return one == other
+        default: return false
+        }
+    }
+
+    private static func said(_ question: Question) -> [String] {
+        [question.title, question.message].map { $0.read(loc) } + question.buttons.map { $0.read(loc) }
+            + [question.suppression?.read(loc) ?? "-"]
+            + question.choices.flatMap { [$0.title.read(loc), $0.detail.read(loc), "\($0.warns)", "\($0.isOn)"] }
+    }
 }
