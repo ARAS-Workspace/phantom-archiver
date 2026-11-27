@@ -86,6 +86,20 @@ final class ArchiveReaderTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(info(archive)).formatName, "ZIP")
     }
 
+    /// A RAR 4 archive is named RAR 4. rar 7 writes only RAR 5, so the archive is written by hand (Rar4Archive); 7-Zip
+    /// lists its file and extracts it as it was, so the archive is the format 7-Zip reads.
+    func testARar4ArchiveIsNamedRar4() throws {
+        let archive = workspace.path("old.rar"), contents = Data("hello rar 4\n".utf8)
+        try Rar4Archive.stored([("a.txt", contents)]).write(to: URL(fileURLWithPath: archive))
+        let info = try XCTUnwrap(info(archive))
+        XCTAssertEqual(info.formatName, "RAR 4")
+        XCTAssertEqual(info.entries.map(\.name), ["a.txt"])
+        XCTAssertEqual(info.entries.first?.size, Int64(contents.count))
+        let out = try workspace.makeDirectory("old-out")
+        XCTAssertEqual(run(.extract(archive: archive, destination: out, items: nil, overwrite: .overwrite, password: nil)).code, .ok)
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: "\(out)/a.txt")), contents)
+    }
+
     func testNotAnArchiveIsReportedAsSuch() {
         guard case .error(let result) = ArchiveReader.list(workspace.path("src/a.txt"), password: nil) else {
             return XCTFail("a text file listed")
