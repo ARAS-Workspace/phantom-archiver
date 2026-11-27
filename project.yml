@@ -58,15 +58,28 @@ targets:
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/7zip-license.txt
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/lgpl-2.1.txt
       # Finder names the archive kinds the app declares in the user's
-      # language: InfoPlist.strings for each language, written from the
-      # data.kind_* texts in translations/<language>.json, so that the Turkish
-      # stays in tr.json alone. A .strings file may be a property list.
+      # language: InfoPlist.strings for each language pack, written from
+      # the data.kind_* texts in translations/<code>.json, so that the
+      # Turkish stays in tr.json alone and a pack added to the folder gets
+      # its own. The .lproj folders are the localizations the bundle
+      # declares, so one left from a pack since removed goes. The packs are
+      # found as the step runs, so it runs in every build. A .strings file
+      # may be a property list.
       - name: Localize the archive kinds
+        basedOnDependencyAnalysis: false
         script: |
           set -eu
-          for language in en tr; do
-            json="${SRCROOT}/Phantom-Archiver/Localization/translations/${language}.json"
-            folder="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/${language}.lproj"
+          translations="${SRCROOT}/Phantom-Archiver/Localization/translations"
+          resources="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}"
+          for folder in "${resources}"/*.lproj; do
+            [ -d "${folder}" ] || continue
+            if [ ! -f "${translations}/$(basename "${folder}" .lproj).json" ]; then
+              rm -f "${folder}/InfoPlist.strings"
+              rmdir "${folder}" 2>/dev/null || true
+            fi
+          done
+          for json in "${translations}"/*.json; do
+            folder="${resources}/$(basename "${json}" .json).lproj"
             strings="${folder}/InfoPlist.strings"
             # Read before written: a missing or empty text stops the build instead of naming a kind ""
             rar_archive=$(plutil -extract data.kind_rar_archive raw -o - "${json}")
@@ -80,12 +93,6 @@ targets:
             plutil -insert "RAR Volume" -string "${rar_volume}" "${strings}"
             plutil -insert "Archive" -string "${archive}" "${strings}"
           done
-        inputFiles:
-          - $(SRCROOT)/Phantom-Archiver/Localization/translations/en.json
-          - $(SRCROOT)/Phantom-Archiver/Localization/translations/tr.json
-        outputFiles:
-          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/en.lproj/InfoPlist.strings
-          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/tr.lproj/InfoPlist.strings
     settings:
       base:
         ARCHS: "$(ARCHS_STANDARD)"
@@ -129,9 +136,6 @@ targets:
         CFBundleDisplayName: Phantom-Archiver
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
-        CFBundleLocalizations:
-          - en
-          - tr
         LSApplicationCategoryType: public.app-category.utilities
         NSHighResolutionCapable: true
         NSHumanReadableCopyright: "© 2026 Rıza Emre ARAS"

@@ -66,14 +66,17 @@ final class DeclaredTypesTests: XCTestCase {
     }
 
     /// Finder names the kinds the app declares in the user's language, from InfoPlist.strings, which the build writes
-    /// from the kind_* texts of each language's translations so that the Turkish stays in tr.json. Upstream 1.4.3
-    /// (533ce7e) named the kinds in English with Turkish InfoPlist.strings written by hand.
-    func testTheArchiveKindsAreNamedInBothLanguages() throws {
+    /// for every language pack from its data.kind_* texts, so that the Turkish stays in tr.json and a pack added to the
+    /// folder is named without a change elsewhere. The bundle's localizations, the languages macOS offers the app in,
+    /// are the packs'. Upstream 1.4.3 (533ce7e) named the kinds in English with Turkish InfoPlist.strings written by hand.
+    func testTheArchiveKindsAreNamedInEveryLanguage() throws {
         let documents = Bundle.main.object(forInfoDictionaryKey: "CFBundleDocumentTypes") as? [[String: Any]] ?? []
         let names = documents.compactMap { $0["CFBundleTypeName"] as? String }
             + (try declarations()).compactMap { $0["UTTypeDescription"] as? String }
         XCTAssertEqual(Set(names), ["RAR Archive", "RAR Volume", "Archive"])
-        for language in ["en", "tr"] {
+        let codes = try Translations.codes()
+        XCTAssertEqual(Set(Bundle.main.localizations), Set(codes))
+        for language in codes {
             let text = try Translations.texts(language)
             let path = try XCTUnwrap(
                 Bundle.main.path(forResource: "InfoPlist", ofType: "strings", inDirectory: nil, forLocalization: language),
