@@ -7,31 +7,13 @@ enum Prefs {
     static let defaults = UnseenWindows.isOn ? UserDefaults(suiteName: "Phantom-ArchiverTests-Host") ?? .standard : .standard
     static let store = PrefsStore()
 
-    static var defaultFormat: ArchiveFormat {
-        get { store.defaultFormat }
-        set { store.defaultFormat = newValue }
-    }
-    static var defaultLevel: Int {
-        get { store.defaultLevel }
-        set { store.defaultLevel = newValue }
-    }
-    static var solid: Bool { get { store.solid } set { store.solid = newValue } }
-    static var recoveryRecord: Bool {
-        get { store.recoveryRecord }
-        set { store.recoveryRecord = newValue }
-    }
-    static var revealAfterExtract: Bool {
-        get { store.revealAfterExtract }
-        set { store.revealAfterExtract = newValue }
-    }
-    static var revealAfterCompress: Bool {
-        get { store.revealAfterCompress }
-        set { store.revealAfterCompress = newValue }
-    }
-    static var checkUpdates: Bool {
-        get { store.checkUpdates }
-        set { store.checkUpdates = newValue }
-    }
+    static var defaultFormat: ArchiveFormat { store.defaultFormat }
+    static var defaultLevel: Int { store.defaultLevel }
+    static var solid: Bool { store.solid }
+    static var recoveryRecord: Bool { store.recoveryRecord }
+    static var revealAfterExtract: Bool { store.revealAfterExtract }
+    static var revealAfterCompress: Bool { store.revealAfterCompress }
+    static var checkUpdates: Bool { store.checkUpdates }
 }
 
 /// @witness PrefsStoreTests
