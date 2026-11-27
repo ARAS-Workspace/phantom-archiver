@@ -15,7 +15,7 @@ struct ArchiveEntry {
 
 struct ArchiveInfo {
     var path: String
-    var details: String
+    var formatName: String
     var entries: [ArchiveEntry]
     var headersEncrypted: Bool = false
     var solid = false

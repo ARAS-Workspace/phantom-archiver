@@ -193,7 +193,7 @@ final class CompressOperationTests: XCTestCase {
             XCTAssertEqual(made.path, workspace.path(name + ".001"))
             XCTAssertFalse(workspace.exists(name))
             guard case .ok(let info) = ArchiveReader.list(made.path, password: nil) else { return XCTFail("\(made.path) did not list") }
-            XCTAssertTrue(info.details.contains("volume"), info.details)
+            XCTAssertGreaterThan(info.volumes, 1, name)
         }
     }
 

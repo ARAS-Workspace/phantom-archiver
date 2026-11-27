@@ -51,6 +51,13 @@ final class RARTests: XCTestCase {
         return info
     }
 
+    /// A RAR 5 archive of one volume, not solid.
+    private func assertPlainRar5(_ info: ArchiveInfo, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(info.formatName, "RAR 5", file: file, line: line)
+        XCTAssertFalse(info.solid, file: file, line: line)
+        XCTAssertEqual(info.volumes, 1, file: file, line: line)
+    }
+
     private func extract(_ archive: String, password: String? = nil, into folder: String) throws -> SevenZipBridge.Outcome {
         let destination = try workspace.makeDirectory(folder)
         return run(.extract(archive: archive, destination: destination, items: nil, overwrite: .overwrite, password: password))
@@ -94,7 +101,7 @@ final class RARTests: XCTestCase {
     func testRar5IsListedExtractedAndTested() throws {
         let archive = try makeRar("plain.rar")
         let info = try XCTUnwrap(info(archive))
-        XCTAssertEqual(info.details, "RAR 5")
+        assertPlainRar5(info)
         XCTAssertEqual(Set(info.entries.map(\.name)), ["a.txt", "sub", "sub/b.bin", "sub/çalışma ğüş.txt"])
         XCTAssertEqual(info.entries.first { $0.name == "sub/b.bin" }?.size, 1 << 20)
         XCTAssertFalse(info.hasEncryptedFiles)
@@ -132,7 +139,7 @@ final class RARTests: XCTestCase {
 
         let first = workspace.path("vol.part1.rar")
         let info = try XCTUnwrap(info(first))
-        XCTAssertTrue(info.details.contains("volume"), info.details)
+        XCTAssertGreaterThan(info.volumes, 1)
         XCTAssertEqual(try extract(first, into: "out").code, .ok)
         assertSourcesExtracted(into: "out")
     }
@@ -179,7 +186,7 @@ final class RARTests: XCTestCase {
 
     func testSolidArchiveIsReportedSolid() throws {
         let info = try XCTUnwrap(info(try makeRar("solid.rar", ["-s"])))
-        XCTAssertTrue(info.details.contains("solid"), info.details)
+        XCTAssertTrue(info.solid)
     }
 
     // MARK: The app driving rar
@@ -200,7 +207,7 @@ final class RARTests: XCTestCase {
         }
         let info = try XCTUnwrap(info(options.archivePath, password: "pw"))
         XCTAssertTrue(info.headersEncrypted)
-        XCTAssertTrue(info.details.contains("solid"), info.details)
+        XCTAssertTrue(info.solid)
         XCTAssertEqual(try extract(options.archivePath, password: "pw", into: "out").code, .ok)
         assertSourcesExtracted(into: "out")
     }
@@ -213,7 +220,7 @@ final class RARTests: XCTestCase {
         let result = runRarJob(call.args, password: call.password)
         XCTAssertTrue(result.ok, result.output)
         let info = try XCTUnwrap(info(workspace.path("split.part1.rar")))
-        XCTAssertTrue(info.details.contains("volume"), info.details)
+        XCTAssertGreaterThan(info.volumes, 1)
     }
 
     func testRarOutputTellsAWrongPassword() throws {
@@ -243,7 +250,7 @@ final class RARTests: XCTestCase {
         let compressed = try launchApp(rarDefault + ["--compress", workspace.path("src/a.txt")])
         XCTAssertEqual(compressed.status, 0, compressed.output)
         let info = try XCTUnwrap(info(workspace.path("src/a.rar")))
-        XCTAssertEqual(info.details, "RAR 5")
+        assertPlainRar5(info)
         XCTAssertEqual(info.entries.map(\.name), ["a.txt"])
     }
 
@@ -296,7 +303,7 @@ final class RARTests: XCTestCase {
         XCTAssertFalse(workspace.exists("sfx.rar"))
         XCTAssertTrue(FileManager.default.isExecutableFile(atPath: written))
         XCTAssertEqual(workspace.contents("sfx.sfx")?.prefix(4), Data([0xCF, 0xFA, 0xED, 0xFE]), "not a 64-bit Mach-O")
-        XCTAssertEqual(try XCTUnwrap(info(written)).details, "RAR 5")
+        assertPlainRar5(try XCTUnwrap(info(written)))
         XCTAssertEqual(try extract(written, into: "out").code, .ok)
         assertSourcesExtracted(into: "out")
     }

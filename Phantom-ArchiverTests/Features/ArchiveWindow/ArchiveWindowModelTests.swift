@@ -108,7 +108,7 @@ final class ArchiveWindowModelTests: XCTestCase {
     func testFoldersWhoseNamesReadAlikeStayApart() throws {
         let names = ["/dir/b.txt", "dir/c.txt", "caf\u{E9}/n.txt", "cafe\u{301}/d.txt"]
         let model = ArchiveWindowModel { path, _ in
-            ArchiveInfo(path: path, details: "", entries: names.map { ArchiveEntry(name: $0, isDirectory: false) })
+            ArchiveInfo(path: path, formatName: "", entries: names.map { ArchiveEntry(name: $0, isDirectory: false) })
         }
         model.open("/x.tar")
         XCTAssertTrue(model.reload())
@@ -323,7 +323,7 @@ final class ArchiveWindowModelTests: XCTestCase {
         XCTAssertEqual(self.model().status(loc), loc.t("status_no_archive"))
         let model = opened(archive("kept.zip", "zip"))
         let info = try XCTUnwrap(model.info)
-        let format = info.details
+        let format = "ZIP"
         XCTAssertEqual(model.status(loc), [loc.t("status_summary", 3, Fmt.size(info.totalSize), Fmt.size(info.totalPacked)), format]
             .joined(separator: "   •   "))
         model.filterText = "t"
@@ -371,7 +371,7 @@ final class ArchiveWindowModelTests: XCTestCase {
         // A file in a folder whose name only reads like a selected folder's is not inside it
         let names = ["caf\u{E9}/a.txt", "cafe\u{301}/b.txt", "deep/er/x.txt"]
         let alike = ArchiveWindowModel { path, _ in
-            ArchiveInfo(path: path, details: "", entries: names.map { ArchiveEntry(name: $0, isDirectory: false) })
+            ArchiveInfo(path: path, formatName: "", entries: names.map { ArchiveEntry(name: $0, isDirectory: false) })
         }
         alike.open("/x.zip")
         XCTAssertTrue(alike.reload())

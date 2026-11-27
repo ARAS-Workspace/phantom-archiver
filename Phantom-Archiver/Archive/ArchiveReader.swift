@@ -40,22 +40,19 @@ enum ArchiveReader {
         }
 
         let tarCompressed = !listing.container.isEmpty && listing.type.lowercased() == "tar"
-        var parts: [String]
+        let formatName: String
         if tarCompressed {
-            parts = ["tar + \(listing.container.lowercased())"]
+            formatName = "tar + \(listing.container.lowercased())"
         } else {
             switch listing.type.lowercased() {
-            case "": parts = [loc.t("archive_format_generic")]
-            case "rar5": parts = ["RAR 5"]
-            case "rar": parts = ["RAR 4"]
-            case "7z": parts = ["7z"]
-            default: parts = [listing.type.uppercased()]
+            case "rar5": formatName = "RAR 5"
+            case "rar": formatName = "RAR 4"
+            case "7z": formatName = "7z"
+            default: formatName = listing.type.uppercased()
             }
         }
-        if listing.solid { parts.append("solid") }
-        if listing.volumes > 1 { parts.append("\(listing.volumes) volume") }
 
-        var info = ArchiveInfo(path: path, details: parts.joined(separator: ", "), entries: entries)
+        var info = ArchiveInfo(path: path, formatName: formatName, entries: entries)
         info.headersEncrypted = listing.headersEncrypted
         info.solid = listing.solid
         info.volumes = max(1, Int(listing.volumes))

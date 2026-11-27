@@ -10,7 +10,7 @@ enum PreviewArchives {
                      ratio: "\(Int((Double(packed) / Double(size) * 100).rounded(.down)))%", mtime: "2025-07-14 18:42:10", crc: crc)
     }
 
-    static let info = ArchiveInfo(path: path, details: "ZIP", entries: [
+    static let info = ArchiveInfo(path: path, formatName: "ZIP", entries: [
         ArchiveEntry(name: "Fotoğraflar 2025", isDirectory: true, mtime: "2025-07-14 18:45:02"),
         ArchiveEntry(name: "Fotoğraflar 2025/DCIM", isDirectory: true, mtime: "2025-07-14 18:44:51"),
         entry("Fotoğraflar 2025/DCIM/IMG_2038.HEIC", 3_145_728, 2_139_095, crc: "8F3A21C0"),

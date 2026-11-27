@@ -26,7 +26,9 @@ final class ArchiveReaderTests: XCTestCase {
         create(archive, workspace.sources, SevenZipBridge.CreateOptions(format: "7z", solid: 1))
         let info = try XCTUnwrap(info(archive))
 
-        XCTAssertEqual(info.details, "7z, solid")
+        XCTAssertEqual(info.formatName, "7z")
+        XCTAssertTrue(info.solid)
+        XCTAssertEqual(info.volumes, 1)
         XCTAssertEqual(info.fileCount, 3)
 
         let binary = try XCTUnwrap(info.entries.first { $0.name == "sub/b.bin" })
@@ -45,7 +47,8 @@ final class ArchiveReaderTests: XCTestCase {
         create(archive, [tar], SevenZipBridge.CreateOptions(format: "gzip"))
 
         let info = try XCTUnwrap(info(archive))
-        XCTAssertEqual(info.details, "tar + gzip")
+        XCTAssertEqual(info.formatName, "tar + gzip")
+        XCTAssertFalse(info.solid)
     }
 
     /// A compressed tar whose tar would unpack past the space allowed for it is said not to list in the app's words, as
@@ -80,7 +83,7 @@ final class ArchiveReaderTests: XCTestCase {
     func testTheFormatFollowsTheContent() throws {
         let archive = workspace.path("named.rar")
         create(archive, workspace.sources, SevenZipBridge.CreateOptions(format: "zip"))
-        XCTAssertEqual(try XCTUnwrap(info(archive)).details, "ZIP")
+        XCTAssertEqual(try XCTUnwrap(info(archive)).formatName, "ZIP")
     }
 
     func testNotAnArchiveIsReportedAsSuch() {

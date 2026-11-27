@@ -460,13 +460,16 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
         create(volumes, source, SevenZipBridge.CreateOptions(format: "7z", volumeSize: 1024))
         let parts = try FileManager.default.contentsOfDirectory(atPath: workspace.root.path).filter { $0.hasPrefix("volumes.7z.") }
         XCTAssertGreaterThan(parts.count, 1)
+        let english = [
+            headers: "7z, solid, encrypted headers", files: "ZIP, encrypted files", volumes + ".001": "7z, solid, \(parts.count) volumes",
+        ]
         for language in [LocalizationManager.Language.en, .tr] {
             loc.current = language
             let solid = try text("status_flag_solid")
             let expected = [
                 headers: "7z, \(solid), \(try text("status_flag_encrypted_headers"))",
-                files: "ZIP" + (try text("status_flag_encrypted_files")),
-                volumes + ".001": "7z, \(solid), \(parts.count) \(try text("status_flag_volume"))",
+                files: "ZIP, \(try text("status_flag_encrypted_files"))",
+                volumes + ".001": "7z, \(solid), " + String(format: try text("status_flag_volumes"), parts.count),
             ]
             for (archive, flags) in expected {
                 var controller: ArchiveWindow?
@@ -474,6 +477,7 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
                 defer { controller?.close() }
                 let shown = try status(try XCTUnwrap(controller))
                 XCTAssertTrue(shown.hasSuffix("   •   " + flags), "\(language): \(shown)")
+                if language == .en { XCTAssertTrue(shown.hasSuffix("   •   " + (english[archive] ?? "")), shown) }
             }
         }
     }

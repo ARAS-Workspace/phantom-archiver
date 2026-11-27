@@ -248,13 +248,15 @@ final class ArchiveWindowModel {
     /// @witness ArchiveWindowModelTests.testTheStatusLineNamesTheFlags
     /// @witness ArchiveWindowBrowsingTests.testTheStatusLineNamesTheArchivesFlagsInTheAppsLanguage
     func format(_ info: ArchiveInfo, _ loc: LocalizationManager) -> String {
-        var det = info.details
-        if info.headersEncrypted, !det.contains("encrypted headers") { det += ", encrypted headers" }
-        det = det.replacingOccurrences(of: "encrypted headers", with: loc.t("status_flag_encrypted_headers"))
-            .replacingOccurrences(of: "solid", with: loc.t("status_flag_solid"))
-            .replacingOccurrences(of: "volume", with: loc.t("status_flag_volume"))
-        if info.hasEncryptedFiles && !info.headersEncrypted { det += loc.t("status_flag_encrypted_files") }
-        return det
+        var parts = [info.formatName]
+        if info.solid { parts.append(loc.t("status_flag_solid")) }
+        if info.volumes > 1 { parts.append(loc.t("status_flag_volumes", info.volumes)) }
+        if info.headersEncrypted {
+            parts.append(loc.t("status_flag_encrypted_headers"))
+        } else if info.hasEncryptedFiles {
+            parts.append(loc.t("status_flag_encrypted_files"))
+        }
+        return parts.joined(separator: ", ")
     }
 
     // MARK: Commands
