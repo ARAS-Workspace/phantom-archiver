@@ -1,17 +1,6 @@
 import Foundation
 import Observation
 
-/// @witness SettingsModelTests.testTheRarToolsRow
-/// @witness SettingsWindowTests.testTheRarToolsButton
-struct RarToolService {
-    var state: () -> RarTools.Tool
-    var install: () -> Void
-    var remove: () -> Void
-
-    static let installed = RarToolService(state: { RarTools.tool }, install: { _ = RarTools.ensureAvailable() },
-                                          remove: { RarTools.uninstall() })
-}
-
 /// @witness SettingsModelTests
 @MainActor
 @Observable
@@ -89,7 +78,7 @@ final class SettingsModel: HostedModel {
 
     func toolAction() {
         switch rarTool {
-        case .missing: tool.install()
+        case .missing: _ = tool.ensure()
         case .own: tool.remove()
         case .system: break
         }

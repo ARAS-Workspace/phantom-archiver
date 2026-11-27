@@ -62,12 +62,21 @@ final class RarConfigurationTests: XCTestCase {
         XCTAssertEqual(info.entries.map(\.name), ["a.txt"])
     }
 
+    /// The app's own seam is RarTools: the tool RarPath names is there, with its state and version. Asking for a tool
+    /// that is there and removing one are not tried: the first answers yes whatever it does, the second would remove the
+    /// tool installed for the user.
+    func testTheAppsSeamIsRarTools() {
+        XCTAssertTrue(RarToolService.installed.available())
+        XCTAssertEqual(RarToolService.installed.state(), RarTools.tool)
+        XCTAssertNotEqual(RarToolService.installed.state(), .missing)
+    }
+
     func testTheToolsVersionIsReadWhateverTheUsersSwitches() throws {
         try withUsersSwitches("-inul") {
-            guard case .version = RarTools.versionAnswer(of: rar.url) else {
+            guard case .version(let number) = RarTools.versionAnswer(of: rar.url) else {
                 return XCTFail("\(RarTools.versionAnswer(of: rar.url))")
             }
-            XCTAssertNotNil(RarTools.version)
+            XCTAssertEqual(RarTools.version, "RAR \(number)", "Settings names the tool as rar's banner does")
         }
     }
 }

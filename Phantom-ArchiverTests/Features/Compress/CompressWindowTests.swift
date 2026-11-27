@@ -16,7 +16,7 @@ final class CompressWindowTests: XCTestCase {
     override func setUpWithError() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
-        store = PrefsStore(defaults: defaults) { true }
+        store = PrefsStore(defaults: defaults, rar: .standIn(available: true))
         beeps = 0
     }
 
@@ -25,12 +25,12 @@ final class CompressWindowTests: XCTestCase {
         store = nil
     }
 
-    private func model(_ path: String = "/a/x.zip", _ format: ArchiveFormat = .zip) -> CompressFormModel {
+    private func model(_ path: String = "/a/x.zip", _ format: ArchiveFormat = .zip,
+                       ensure: @escaping () -> Bool = { true }) -> CompressFormModel {
         var options = CompressOptions(archivePath: path)
         options.format = format
-        let model = CompressFormModel(options: options, itemCount: 2, store: store) { true }
+        let model = CompressFormModel(options: options, itemCount: 2, store: store, rar: .standIn(available: true, ensure: ensure))
         model.beep = { [unowned self] in beeps += 1 }
-        model.ensureRarTool = { true }
         return model
     }
 
@@ -110,9 +110,8 @@ final class CompressWindowTests: XCTestCase {
     func testRarAsksForTheToolAndStaysWithoutIt() {
         setDebugAnswers()
         defer { clearDebugAnswers() }
-        let model = model("/a/x.rar", .rar5)
         var asked = 0
-        model.ensureRarTool = { asked += 1; return false }
+        let model = model("/a/x.rar", .rar5) { asked += 1; return false }
         let returned = run(model) { window in
             Hosting.press(.return, in: window)
             XCTAssertTrue(NSApp.modalWindow === window, "the window went")

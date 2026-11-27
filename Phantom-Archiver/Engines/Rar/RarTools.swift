@@ -41,20 +41,8 @@ enum RarTools {
 
     /// @witness RarConfigurationTests.testTheToolsVersionIsReadWhateverTheUsersSwitches
     static var version: String? {
-        guard let url = rarURL else { return nil }
-        let process = Process()
-        process.executableURL = url
-        process.arguments = ["-cfg-"]
-        let pipe = Pipe()
-        process.standardOutput = pipe; process.standardError = pipe; process.standardInput = FileHandle.nullDevice
-        do { try process.run() } catch { return nil }
-        let out = pipe.fileHandleForReading.readDataToEndOfFile().lossyUTF8
-        process.waitUntilExit()
-        for line in out.components(separatedBy: "\n") {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            if trimmed.hasPrefix("RAR ") { return trimmed.components(separatedBy: "  ").first }
-        }
-        return nil
+        guard let url = rarURL, case .version(let number) = versionAnswer(of: url) else { return nil }
+        return "RAR " + number
     }
 
     @discardableResult

@@ -20,7 +20,7 @@ final class SettingsWindowTests: XCTestCase {
     override func setUpWithError() throws {
         defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
-        store = PrefsStore(defaults: defaults) { [unowned self] in version != nil }
+        store = PrefsStore(defaults: defaults, rar: service)
         manager = LocalizationManager.preview(.en, defaults: defaults)
         version = nil
         systemPath = nil
@@ -35,12 +35,16 @@ final class SettingsWindowTests: XCTestCase {
         manager = nil
     }
 
-    private func model() -> SettingsModel {
-        let tool = RarToolService(state: { [unowned self] in
+    /// The RAR tool the window shows, as `version` and `systemPath` say; installing it is counted.
+    private var service: RarToolService {
+        RarToolService(available: { [unowned self] in version != nil }, state: { [unowned self] in
             guard let version else { return .missing }
             return systemPath.map { .system(version: version, path: $0) } ?? .own(version: version)
-        }, install: { [unowned self] in installs += 1; version = "7.23" }, remove: { [unowned self] in version = nil })
-        return SettingsModel(store: store, tool: tool, showAssociations: { [unowned self] in associations += 1 })
+        }, ensure: { [unowned self] in installs += 1; version = "7.23"; return true }, remove: { [unowned self] in version = nil })
+    }
+
+    private func model() -> SettingsModel {
+        SettingsModel(store: store, tool: service, showAssociations: { [unowned self] in associations += 1 })
     }
 
     /// A Settings window up and unseen.

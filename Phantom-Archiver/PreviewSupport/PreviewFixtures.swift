@@ -72,15 +72,17 @@ enum PreviewFixtures {
                      _ change: (CompressFormModel) -> Void = { _ in }) -> CompressFormModel {
         var options = CompressOptions(archivePath: path)
         options.format = format
-        let store = PrefsStore(defaults: PreviewEnvironment.defaults) { rar }
-        let model = CompressFormModel(options: options, itemCount: items, store: store) { rar }
+        let tool = RarToolService(available: { rar }, state: { rar ? .own(version: "RAR 7.23") : .missing }, ensure: { rar }, remove: {})
+        let store = PrefsStore(defaults: PreviewEnvironment.defaults, rar: tool)
+        let model = CompressFormModel(options: options, itemCount: items, store: store, rar: tool)
         change(model)
         return model
     }
 
     static func settings(rarVersion: String?) -> SettingsModel {
-        let tool = RarToolService(state: { rarVersion.map { .own(version: $0) } ?? .missing }, install: {}, remove: {})
-        return SettingsModel(store: PrefsStore(defaults: PreviewEnvironment.defaults) { rarVersion != nil }, tool: tool,
+        let tool = RarToolService(available: { rarVersion != nil }, state: { rarVersion.map { .own(version: $0) } ?? .missing },
+                                  ensure: { rarVersion != nil }, remove: {})
+        return SettingsModel(store: PrefsStore(defaults: PreviewEnvironment.defaults, rar: tool), tool: tool,
                              showAssociations: {})
     }
 

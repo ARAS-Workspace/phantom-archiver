@@ -27,17 +27,15 @@ final class CompressFormModel: ModalModel {
     var volumeSize = ""
     @ObservationIgnored var finish: (CompressOptions?) -> Void = { _ in }
     @ObservationIgnored var beep: () -> Void = { NSSound.beep() }
-    @ObservationIgnored var ensureRarTool: () -> Bool = { RarTools.ensureAvailable() }
     @ObservationIgnored private let options: CompressOptions
     @ObservationIgnored private let store: PrefsStore
-    @ObservationIgnored private let rarAvailable: () -> Bool
+    @ObservationIgnored private let rar: RarToolService
 
-    init(options: CompressOptions, itemCount: Int, store: PrefsStore = Prefs.store,
-         rarAvailable: @escaping () -> Bool = { RarTools.available }) {
+    init(options: CompressOptions, itemCount: Int, store: PrefsStore = Prefs.store, rar: RarToolService = .installed) {
         self.options = options
         self.itemCount = itemCount
         self.store = store
-        self.rarAvailable = rarAvailable
+        self.rar = rar
         let last = store.createChoices
         let format = last?.format ?? options.format
         path = CompressOptions.archivePath(options.archivePath, format: format, sfx: options.sfx)
@@ -62,13 +60,13 @@ final class CompressFormModel: ModalModel {
     private var sfxChosen: Bool { takesSfx && sfx }
 
     func title(of format: ArchiveFormat, _ loc: LocalizationManager) -> String {
-        format.title(loc, rarAvailable: rarAvailable())
+        format.title(loc, rarAvailable: rar.available())
     }
 
     /// @witness CompressFormModelTests.testTheHintNamesTheFormatAndAMissingRarTool
     func hint(_ loc: LocalizationManager) -> String {
         switch format {
-        case .rar5: return rarAvailable() ? loc.t("format_hint_rar5") : loc.t("format_hint_rar_tool_required")
+        case .rar5: return rar.available() ? loc.t("format_hint_rar5") : loc.t("format_hint_rar_tool_required")
         case .sevenZip: return loc.t("format_hint_7z")
         case .zip: return loc.t("format_hint_zip")
         case .tar: return loc.t("format_hint_tar")
@@ -90,7 +88,7 @@ final class CompressFormModel: ModalModel {
     /// @witness CompressWindowTests.testPasswordsThatDifferAreQuestioned
     /// @witness CompressWindowTests.testAChoiceTheFormatCannotTakeIsToldWithTheWindowUp
     func submit() {
-        switch create(ensureRarTool: ensureRarTool) {
+        switch create() {
         case .noPath: beep()
         case .noRarTool: break
         case .passwordsDiffer:
@@ -124,10 +122,10 @@ final class CompressFormModel: ModalModel {
     /// @witness CompressFormModelTests.testCreateWantsThePasswordsToMatch
     /// @witness CompressFormModelTests.testCreateKeepsWhatTheFormatTakes
     /// @witness CompressFormModelTests.testCreateRefusesWhatTheFormatCannotTake
-    func create(ensureRarTool: () -> Bool = RarTools.ensureAvailable) -> Submission {
+    func create() -> Submission {
         let trimmed = path.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return .noPath }
-        if format.isRar, !ensureRarTool() { return .noRarTool }
+        if format.isRar, !rar.ensure() { return .noRarTool }
         if takesPassword, password != passwordRepeat { return .passwordsDiffer }
         var chosen = options
         chosen.archivePath = CompressOptions.archivePath(trimmed, format: format, sfx: sfxChosen)

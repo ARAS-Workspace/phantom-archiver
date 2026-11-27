@@ -12,7 +12,7 @@ final class CompressFormModelTests: XCTestCase {
     override func setUpWithError() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
-        store = PrefsStore(defaults: defaults) { false }
+        store = PrefsStore(defaults: defaults, rar: .standIn(available: false))
     }
 
     override func tearDown() {
@@ -20,12 +20,14 @@ final class CompressFormModelTests: XCTestCase {
         store = nil
     }
 
-    /// A form of `format` for `path`, not one started from the choices an earlier Create made.
-    private func model(_ path: String = "/a/x.zip", _ format: ArchiveFormat = .zip, rar: Bool = true) -> CompressFormModel {
+    /// A form of `format` for `path`, not one started from the choices an earlier Create made, the RAR tool there or not and
+    /// its request answered by `ensure`.
+    private func model(_ path: String = "/a/x.zip", _ format: ArchiveFormat = .zip, rar: Bool = true,
+                       ensure: @escaping () -> Bool = { true }) -> CompressFormModel {
         var options = CompressOptions(archivePath: path)
         options.format = format
         store.createChoices = nil
-        return CompressFormModel(options: options, itemCount: 3, store: store) { rar }
+        return CompressFormModel(options: options, itemCount: 3, store: store, rar: .standIn(available: rar, ensure: ensure))
     }
 
     func testItStartsFromTheOptionsGiven() {
@@ -37,7 +39,7 @@ final class CompressFormModelTests: XCTestCase {
         options.recoveryRecord = true
         options.encryptNames = true
         options.deleteAfter = true
-        let model = CompressFormModel(options: options, itemCount: 1234, store: store) { true }
+        let model = CompressFormModel(options: options, itemCount: 1234, store: store, rar: .standIn(available: true))
         XCTAssertEqual(model.path, "/a/x.sfx", "the file rar writes for a self-extracting archive")
         XCTAssertEqual(model.itemCount, 1234)
         XCTAssertEqual(model.level, 5)
@@ -131,19 +133,19 @@ final class CompressFormModelTests: XCTestCase {
     // MARK: Create
 
     func testCreateWantsAPath() {
-        let model = model()
+        let model = model { XCTFail("the RAR tool was asked for"); return true }
         model.path = "  "
-        XCTAssertEqual(model.create { XCTFail("the RAR tool was asked for"); return true }, .noPath)
+        XCTAssertEqual(model.create(), .noPath)
     }
 
     /// The RAR tool is asked for only when the format is RAR, and a missing one keeps the window open.
     func testCreateAsksForTheRarToolOnlyForRar() {
         var asked = 0
-        let rar = model("/a/x.rar", .rar5)
-        XCTAssertEqual(rar.create { asked += 1; return false }, .noRarTool)
+        let rar = model("/a/x.rar", .rar5) { asked += 1; return false }
+        XCTAssertEqual(rar.create(), .noRarTool)
         XCTAssertEqual(asked, 1)
-        let zip = model()
-        guard case .create = zip.create(ensureRarTool: { asked += 1; return false }) else { return XCTFail("not created") }
+        let zip = model { asked += 1; return false }
+        guard case .create = zip.create() else { return XCTFail("not created") }
         XCTAssertEqual(asked, 1)
     }
 
@@ -152,11 +154,11 @@ final class CompressFormModelTests: XCTestCase {
         let zip = model()
         zip.password = "one"
         zip.passwordRepeat = "two"
-        XCTAssertEqual(zip.create { true }, .passwordsDiffer)
+        XCTAssertEqual(zip.create(), .passwordsDiffer)
         let tar = model("/a/x.tar", .tar)
         tar.password = "one"
         tar.passwordRepeat = "two"
-        guard case .create(let chosen) = tar.create(ensureRarTool: { true }) else { return XCTFail("not created") }
+        guard case .create(let chosen) = tar.create() else { return XCTFail("not created") }
         XCTAssertNil(chosen.password, "a TAR takes no password")
     }
 
@@ -170,24 +172,24 @@ final class CompressFormModelTests: XCTestCase {
         let zip = model()
         zip.password = "Şifre123"
         zip.passwordRepeat = "Şifre123"
-        XCTAssertEqual(zip.create { true }, .refused(loc.t("zip_password_not_ascii")))
+        XCTAssertEqual(zip.create(), .refused(loc.t("zip_password_not_ascii")))
         zip.password = String(repeating: "a", count: 100)
         zip.passwordRepeat = zip.password
-        XCTAssertEqual(zip.create { true }, .refused(loc.t("zip_password_too_long")))
+        XCTAssertEqual(zip.create(), .refused(loc.t("zip_password_too_long")))
         let rar = model("/a/x.rar", .rar5)
         rar.password = String(repeating: "😀", count: 127)
         rar.passwordRepeat = rar.password
-        XCTAssertEqual(rar.create { true }, .refused(loc.t("rar_password_emoji_counted_twice")))
+        XCTAssertEqual(rar.create(), .refused(loc.t("rar_password_emoji_counted_twice")))
         let split = model("/a/x.7z", .sevenZip)
         split.volumeSize = "100X"
-        XCTAssertEqual(split.create { true }, .refused(loc.t("compress_invalid_volume_size", "100X")))
+        XCTAssertEqual(split.create(), .refused(loc.t("compress_invalid_volume_size", "100X")))
         XCTAssertNil(store.defaults.object(forKey: "DefaultFormat"), "remembered without creating")
         split.volumeSize = "100M"
-        guard case .create(let chosen) = split.create(ensureRarTool: { true }) else { return XCTFail("not created") }
+        guard case .create(let chosen) = split.create() else { return XCTFail("not created") }
         XCTAssertEqual(chosen.volumeSize, "100M")
         let rarSplit = model("/a/x.rar", .rar5)
         rarSplit.volumeSize = "1.5m"
-        guard case .create = rarSplit.create(ensureRarTool: { true }) else { return XCTFail("a size of rar's own was refused") }
+        guard case .create = rarSplit.create() else { return XCTFail("a size of rar's own was refused") }
     }
 
     func testCreateKeepsWhatTheFormatTakes() throws {
@@ -205,7 +207,7 @@ final class CompressFormModelTests: XCTestCase {
         expected.level = 5
         expected.deleteAfter = true
         expected.volumeSize = "100m"
-        XCTAssertEqual(zip.create { true }, .create(expected))
+        XCTAssertEqual(zip.create(), .create(expected))
 
         let sevenZip = model("/a/x.7z", .sevenZip)
         sevenZip.password = "secret"
@@ -213,7 +215,7 @@ final class CompressFormModelTests: XCTestCase {
         sevenZip.encryptNames = true
         sevenZip.solid = true
         sevenZip.volumeSize = "   "
-        guard case .create(let chosen) = sevenZip.create(ensureRarTool: { true }) else { return XCTFail("not created") }
+        guard case .create(let chosen) = sevenZip.create() else { return XCTFail("not created") }
         XCTAssertEqual(chosen.password, "secret")
         XCTAssertTrue(chosen.encryptNames && chosen.solid)
         XCTAssertNil(chosen.volumeSize, "no split for a blank size")
@@ -221,7 +223,7 @@ final class CompressFormModelTests: XCTestCase {
         let tar = model("/a/x.tar", .tar)
         tar.volumeSize = "4g"
         tar.encryptNames = true
-        guard case .create(let packed) = tar.create(ensureRarTool: { true }) else { return XCTFail("not created") }
+        guard case .create(let packed) = tar.create() else { return XCTFail("not created") }
         XCTAssertNil(packed.volumeSize)
         XCTAssertFalse(packed.encryptNames)
     }
@@ -230,7 +232,7 @@ final class CompressFormModelTests: XCTestCase {
         let rar = model("/a/x.rar", .rar5)
         rar.sfx = true
         rar.recoveryRecord = true
-        guard case .create(let chosen) = rar.create(ensureRarTool: { true }) else { return XCTFail("not created") }
+        guard case .create(let chosen) = rar.create() else { return XCTFail("not created") }
         XCTAssertEqual(chosen.archivePath, "/a/x.sfx")
         XCTAssertTrue(chosen.sfx && chosen.recoveryRecord)
     }
@@ -246,10 +248,10 @@ final class CompressFormModelTests: XCTestCase {
         rar.solid = true
         rar.recoveryRecord = true
         rar.password = "a"
-        XCTAssertEqual(rar.create { true }, .passwordsDiffer)
+        XCTAssertEqual(rar.create(), .passwordsDiffer)
         XCTAssertNil(store.createChoices, "remembered without creating")
         rar.passwordRepeat = "a"
-        guard case .create = rar.create(ensureRarTool: { true }) else { return XCTFail("not created") }
+        guard case .create = rar.create() else { return XCTFail("not created") }
         XCTAssertEqual(store.createChoices, PrefsStore.CreateChoices(format: .rar5, level: 1, solid: true, recoveryRecord: true))
         for key in ["DefaultFormat", "DefaultLevel", "DefaultSolid", "DefaultRecovery"] {
             XCTAssertNil(store.defaults.object(forKey: key), "\(key): the quick compression defaults changed")
@@ -264,7 +266,7 @@ final class CompressFormModelTests: XCTestCase {
         store.createChoices = PrefsStore.CreateChoices(format: .sevenZip, level: 1, solid: true, recoveryRecord: true)
         var options = CompressOptions(archivePath: "/a/photos.zip")
         options.format = .zip
-        let model = CompressFormModel(options: options, itemCount: 3, store: store) { true }
+        let model = CompressFormModel(options: options, itemCount: 3, store: store, rar: .standIn(available: true))
         XCTAssertEqual(model.format, .sevenZip)
         XCTAssertEqual(model.level, 1)
         XCTAssertTrue(model.solid)

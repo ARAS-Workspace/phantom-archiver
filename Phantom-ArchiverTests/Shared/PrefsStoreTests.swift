@@ -18,7 +18,7 @@ final class PrefsStoreTests: XCTestCase {
         defaults = nil
     }
 
-    private func store(rar: Bool = false) -> PrefsStore { PrefsStore(defaults: defaults, rarAvailable: { rar }) }
+    private func store(rar: Bool = false) -> PrefsStore { PrefsStore(defaults: defaults, rar: .standIn(available: rar)) }
 
     func testNothingSavedReadsAsTheDefaults() {
         let store = store()

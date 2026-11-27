@@ -12,10 +12,10 @@ final class SettingsModelTests: XCTestCase {
         var installs = 0
         var removals = 0
         var service: RarToolService {
-            RarToolService(state: { [unowned self] in
+            RarToolService(available: { [unowned self] in version != nil }, state: { [unowned self] in
                 guard let version else { return .missing }
                 return systemPath.map { .system(version: version, path: $0) } ?? .own(version: version)
-            }, install: { [unowned self] in installs += 1; version = "7.23" },
+            }, ensure: { [unowned self] in installs += 1; version = "7.23"; return true },
                remove: { [unowned self] in removals += 1; version = nil })
         }
     }
@@ -29,7 +29,7 @@ final class SettingsModelTests: XCTestCase {
         defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
         tool = Tool()
-        store = PrefsStore(defaults: defaults) { [unowned self] in tool.version != nil }
+        store = PrefsStore(defaults: defaults, rar: tool.service)
     }
 
     override func tearDown() {

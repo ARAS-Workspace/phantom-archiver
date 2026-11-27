@@ -37,16 +37,16 @@ enum Prefs {
 /// @witness PrefsStoreTests
 final class PrefsStore {
     let defaults: UserDefaults
-    private let rarAvailable: () -> Bool
+    private let rar: RarToolService
 
-    init(defaults: UserDefaults = Prefs.defaults, rarAvailable: @escaping () -> Bool = { RarTools.available }) {
+    init(defaults: UserDefaults = Prefs.defaults, rar: RarToolService = .installed) {
         self.defaults = defaults
-        self.rarAvailable = rarAvailable
+        self.rar = rar
     }
 
     var defaultFormat: ArchiveFormat {
         get {
-            let fallback: ArchiveFormat = rarAvailable() ? .rar5 : .zip
+            let fallback: ArchiveFormat = rar.available() ? .rar5 : .zip
             guard defaults.object(forKey: "DefaultFormat") != nil,
                   let f = ArchiveFormat(rawValue: defaults.integer(forKey: "DefaultFormat")) else { return fallback }
             return f
