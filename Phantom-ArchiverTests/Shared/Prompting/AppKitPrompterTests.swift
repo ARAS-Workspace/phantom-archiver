@@ -53,10 +53,11 @@ final class AppKitPrompterTests: XCTestCase {
     func testAnOpenQuestionFollowsTheLanguage() {
         let before = loc.current
         defer { loc.current = before }
-        let other = LocalizationManager.preview(before.other)
+        let language: LocalizationManager.Language = before == .tr ? .en : .tr
+        let other = LocalizationManager.preview(language)
         var shown: [String] = [], buttons: [String] = []
         answering({ window in
-            loc.current = before.other
+            loc.current = language
             XCTAssertTrue(Hosting.drainLater())
             shown = Hosting.texts(in: window)
             buttons = self.buttons(in: window)

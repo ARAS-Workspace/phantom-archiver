@@ -15,6 +15,5 @@ extension ToolbarSpec {
         .command(.showPreview, symbol: "sidebar.right", label: "toolbar_preview", tip: "toolbar_preview_tooltip"),
         .command(.closeArchive, symbol: "xmark.circle", label: "action_close_archive", tip: "toolbar_close_tooltip"),
         .search(label: "search_label", placeholder: "search_placeholder"),
-        .language,
     ])
 }

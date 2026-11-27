@@ -1,9 +1,9 @@
 import XCTest
 @testable import PhantomArchiver
 
-/// A language chosen with the flag in an archive window's toolbar applies at once: to the menus, the archive windows
-/// and their flags, the Settings window and the names of the Finder Quick Actions. The tests switch the app's own
-/// language, so each one puts back the language and the saved choice it found.
+/// A language chosen in the Settings window's list applies at once: to the menus, the archive windows, the Settings
+/// window and the names of the Finder Quick Actions. The tests switch the app's own language, so each one puts back
+/// the language and the saved choice it found.
 @MainActor
 final class LanguageSwitchTests: XCTestCase {
     private var original: LocalizationManager.Language!
@@ -31,7 +31,7 @@ final class LanguageSwitchTests: XCTestCase {
         return root.subviews.flatMap { child in [child].compactMap { $0 as? T } + views(type, in: child) }
     }
 
-    func testTheFlagSwitchesTheLanguageEverywhere() throws {
+    func testALanguageChosenInSettingsAppliesEverywhere() throws {
         let target = other
         let text = try strings(target)
         // An empty archive window, and one with an archive open, which shows the list
@@ -50,10 +50,10 @@ final class LanguageSwitchTests: XCTestCase {
         defer { settings.orderOut(nil) }
         XCTAssertTrue(Hosting.wakeAccessibility(of: settings), "SwiftUI built no accessibility tree")
 
-        // The empty window's flag, pressed as AppKit sends a toolbar button's action
-        let flag = try XCTUnwrap(archiveWindow.window?.toolbar?.items.last)
-        XCTAssertEqual(flag.toolTip, target.displayName)
-        XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(flag.action), to: flag.target, from: flag))
+        // The Settings window's language list, chosen in as the mouse chooses
+        let lists = views(NSPopUpButton.self, in: settings.contentView)
+        let languages = try XCTUnwrap(lists.first { $0.itemTitles.contains(target.displayName) })
+        Hosting.choose(try XCTUnwrap(languages.itemTitles.firstIndex(of: target.displayName)), in: languages)
         XCTAssertEqual(loc.current, target)
         XCTAssertEqual(Prefs.defaults.string(forKey: LocalizationManager.defaultsKey), target.rawValue)
 
@@ -68,10 +68,10 @@ final class LanguageSwitchTests: XCTestCase {
         Hosting.spin(0.1)
         XCTAssertNotNil(Hosting.control(try XCTUnwrap(text["compress_solid"]), in: settings), "the Settings window kept its language")
 
-        // Archive windows: the toolbar and both flags, the empty window's texts, and the list of the one with an archive
-        XCTAssertTrue(window.toolbar?.items.map(\.label).contains(try XCTUnwrap(text["extract"])) ?? false)
+        // Archive windows: both toolbars, the empty window's texts, and the list of the one with an archive
+        let extract = try XCTUnwrap(text["extract"])
         for shown in [window, try XCTUnwrap(opened.window)] {
-            XCTAssertEqual(shown.toolbar?.items.last?.toolTip, target.other.displayName, "a flag kept the language it switched to")
+            XCTAssertTrue(shown.toolbar?.items.map(\.label).contains(extract) ?? false, "a toolbar kept its language")
         }
         XCTAssertTrue(Hosting.wakeAccessibility(of: window), "SwiftUI built no accessibility tree")
         let shown = try [text["status_no_archive"], text["window_empty_hint"]].map { try XCTUnwrap($0) }

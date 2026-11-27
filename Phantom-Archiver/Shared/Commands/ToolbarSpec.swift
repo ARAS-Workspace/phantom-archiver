@@ -8,7 +8,6 @@ struct ToolbarSpec {
         case menu(Command, symbol: String, label: String, tip: String, items: [(command: Command, title: String)])
         case search(label: String, placeholder: String)
         case navigation(label: String, steps: [Step])
-        case language
     }
 
     struct Step {
@@ -112,8 +111,6 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
             group.subitems = steps.indices.map { button(NSToolbarItem.Identifier("\(id.rawValue).\($0)"), steps[$0].command, steps[$0].symbol) }
             group.isNavigational = true
             item = group
-        case .language:
-            item = languageFlag(id)
         }
         label(item, index)
         return item
@@ -128,36 +125,8 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
         return button
     }
 
-    private func languageFlag(_ id: NSToolbarItem.Identifier) -> NSToolbarItem {
-        let flag = NSToolbarItem(itemIdentifier: id)
-        flag.target = self
-        flag.action = #selector(switchLanguage(_:))
-        flag.isBordered = true
-        let row = NSMenuItem(title: "", action: #selector(switchLanguage(_:)), keyEquivalent: "")
-        row.target = self
-        flag.menuFormRepresentation = row
-        return flag
-    }
-
     @objc private func searchChanged(_ sender: NSSearchField) {
         search(sender.stringValue)
-    }
-
-    /// @witness HostWindowToolbarTests.testTheFlagSwitchesToTheOtherLanguage
-    /// @witness LanguageSwitchTests.testTheFlagSwitchesTheLanguageEverywhere
-    @objc private func switchLanguage(_ sender: Any?) {
-        localization.current = localization.current.other
-    }
-
-    /// @witness HostWindowToolbarTests.testTheFlagSwitchesToTheOtherLanguage
-    static func flag(_ language: LocalizationManager.Language) -> NSImage {
-        let text = NSAttributedString(string: language.flag, attributes: [.font: NSFont.systemFont(ofSize: 17)])
-        let image = NSImage(size: text.size(), flipped: false) { rect in
-            text.draw(in: rect)
-            return true
-        }
-        image.accessibilityDescription = language.displayName
-        return image
     }
 
     /// @witness HostWindowToolbarTests.testTheTextsFollowTheLanguage
@@ -189,11 +158,6 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
                 button.toolTip = loc.t(step.label)
                 button.image?.accessibilityDescription = loc.t(step.label)
             }
-        case .language:
-            let other = loc.current.other
-            item.toolTip = other.displayName
-            item.image = Self.flag(other)
-            item.menuFormRepresentation?.title = "\(other.flag) \(other.displayName)"
         }
     }
 }

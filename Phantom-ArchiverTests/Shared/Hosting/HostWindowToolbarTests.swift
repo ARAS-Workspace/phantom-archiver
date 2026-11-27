@@ -5,9 +5,8 @@ import XCTest
 
 /// A hosted window's AppKit toolbar, built from a ToolbarSpec, and its title and subtitle: each button and menu item
 /// runs its command through the window's model and is enabled as the model allows, the search field reaches the
-/// model, the texts follow the language, the button with a menu is named for VoiceOver, the flag switches the window's
-/// language to the other one, and the title and subtitle follow the model. The language managers save to a suite of
-/// the class's own.
+/// model, the texts follow the language, the button with a menu is named for VoiceOver, and the title and subtitle
+/// follow the model. The language managers save to a suite of the class's own.
 @MainActor
 final class HostWindowToolbarTests: XCTestCase {
     private typealias Model = ToolbarTestModel
@@ -37,7 +36,6 @@ final class HostWindowToolbarTests: XCTestCase {
               items: [(.extractHere, "action_extract_here"), (.extractToFolder, "action_extract_to_folder")]),
         .command(.testArchive, symbol: "checkmark.shield", label: "toolbar_test", tip: "toolbar_test_tooltip"),
         .search(label: "search_label", placeholder: "search_placeholder"),
-        .language,
     ])
 
     private func host(_ model: Model) -> Hosted<Model, Content> {
@@ -60,10 +58,6 @@ final class HostWindowToolbarTests: XCTestCase {
         return flat(window).filter { ($0.accessibilityLabel?() ?? nil) == name || ($0.accessibilityTitle?() ?? nil) == name }
     }
 
-    private func bitmap(_ image: NSImage?) throws -> NSBitmapImageRep {
-        try XCTUnwrap(image?.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
-    }
-
     func testTheItemsAreBuiltFromTheSpec() throws {
         let host = host(Model())
         defer { host.close() }
@@ -72,8 +66,8 @@ final class HostWindowToolbarTests: XCTestCase {
         XCTAssertFalse(toolbar.autosavesConfiguration, "the toolbar's configuration would be saved in the user's settings")
         XCTAssertEqual(host.window?.toolbarStyle, .expanded, "the style is not the spec's")
         let items = toolbar.items
-        XCTAssertEqual(items.map(\.label), [manager.t("extract"), manager.t("toolbar_test"), manager.t("search_label"), ""])
-        XCTAssertEqual(items.map(\.toolTip), [manager.t("toolbar_extract_tooltip"), manager.t("toolbar_test_tooltip"), nil, "Türkçe"])
+        XCTAssertEqual(items.map(\.label), [manager.t("extract"), manager.t("toolbar_test"), manager.t("search_label")])
+        XCTAssertEqual(items.map(\.toolTip), [manager.t("toolbar_extract_tooltip"), manager.t("toolbar_test_tooltip"), nil])
         let menu = try XCTUnwrap(items[0] as? NSMenuToolbarItem)
         XCTAssertEqual(menu.menu.items.map(\.title), [manager.t("action_extract_here"), manager.t("action_extract_to_folder")])
         XCTAssertEqual((items[2] as? NSSearchToolbarItem)?.searchField.placeholderString, manager.t("search_placeholder"))
@@ -145,7 +139,6 @@ final class HostWindowToolbarTests: XCTestCase {
         XCTAssertEqual(items[1].toolTip, manager.t("toolbar_test_tooltip"))
         XCTAssertEqual((items[0] as? NSMenuToolbarItem)?.menu.items.first?.title, manager.t("action_extract_here"))
         XCTAssertEqual((items[2] as? NSSearchToolbarItem)?.searchField.placeholderString, manager.t("search_placeholder"))
-        XCTAssertEqual(items.last?.toolTip, "English", "the flag kept the language it switched to")
         XCTAssertNotEqual(manager.t("action_extract_here"), LocalizationManager.preview(.en, defaults: defaults).t("action_extract_here"))
     }
 
@@ -177,44 +170,6 @@ final class HostWindowToolbarTests: XCTestCase {
         defer { host.close() }
         XCTAssertEqual(host.window?.contentLayoutRect.width, 900)
         XCTAssertTrue(widths.allSatisfy { $0 >= 900 }, "the window shrank to \(widths.min() ?? 0) pt on the way")
-    }
-
-    /// The flag shows the language the window is not in: its flag alone, drawn as ToolbarBuilder draws that language's
-    /// in a button's frame, without which AppKit draws it grey, and its name for the tip, VoiceOver and the row the
-    /// overflow menu shows when the window is too narrow. That row is the flag's own, kept across a switch: the one
-    /// AppKit makes takes the empty label for its title and is made anew whenever the item changes. Pressed, from the
-    /// toolbar or from that row, the flag switches the window's language to that one and then shows the other; the
-    /// app's language stays as it was.
-    func testTheFlagSwitchesToTheOtherLanguage() throws {
-        let app = loc.current
-        let host = host(Model())
-        host.present(.window)
-        defer { host.dismiss() }
-        XCTAssertFalse(Hosting.same(try bitmap(ToolbarBuilder.flag(.tr)), try bitmap(ToolbarBuilder.flag(.en))), "the flags draw alike")
-        func assertShows(_ language: LocalizationManager.Language, _ message: String) throws {
-            let flag = try XCTUnwrap(try items(host).last)
-            XCTAssertEqual(flag.label, "", message)
-            XCTAssertEqual(flag.toolTip, language.displayName, message)
-            XCTAssertEqual(flag.image?.accessibilityDescription, language.displayName, message)
-            XCTAssertEqual(flag.menuFormRepresentation?.title, "\(language.flag) \(language.displayName)", message)
-            XCTAssertTrue(Hosting.same(try bitmap(flag.image), try bitmap(ToolbarBuilder.flag(language))), "\(message): not \(language)'s flag")
-        }
-        try assertShows(.tr, "in English")
-        let window = try XCTUnwrap(host.window)
-        XCTAssertTrue(Hosting.wakeAccessibility(of: window))
-        XCTAssertEqual(elements(named: "Türkçe", in: window).compactMap { $0.accessibilityRole?() ?? nil }, [.button],
-                       "VoiceOver reads no button for the language")
-        let flag = try XCTUnwrap(try items(host).last)
-        XCTAssertTrue(flag.isBordered, "the flag has no button's frame")
-        let row = try XCTUnwrap(flag.menuFormRepresentation)
-        XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(flag.action), to: flag.target, from: flag))
-        XCTAssertEqual(manager.current, .tr)
-        try assertShows(.en, "in Turkish")
-        XCTAssertTrue(flag.menuFormRepresentation === row, "the overflow menu's row is AppKit's, made anew from the empty label")
-        XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(row.action), to: row.target, from: row))
-        XCTAssertEqual(manager.current, .en, "the overflow menu's row switched nothing")
-        try assertShows(.tr, "back in English")
-        XCTAssertEqual(loc.current, app)
     }
 
     /// A group of buttons, Back and Forward, stands before the title as one capsule, Finder's: each is a segment of one

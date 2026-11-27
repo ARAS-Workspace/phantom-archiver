@@ -30,7 +30,7 @@ extension AppDelegate {
     // MARK: Language
 
     /// @witness LanguageSwitchTests.testQuickActionsThatCallThisAppTakeTheNewNames
-    /// @witness LanguageSwitchTests.testTheFlagSwitchesTheLanguageEverywhere
+    /// @witness LanguageSwitchTests.testALanguageChosenInSettingsAppliesEverywhere
     @objc func languageDidChange() {
         if QuickActions.ownedByThisCopy { QuickActions.relocalize() }
     }

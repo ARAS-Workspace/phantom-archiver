@@ -12,25 +12,10 @@ final class LocalizationManager: @unchecked Sendable {
         case tr, en
         var id: String { rawValue }
 
-        var flag: String {
-            switch self {
-            case .tr: return "\u{1F1F9}\u{1F1F7}"
-            case .en: return "\u{1F1FA}\u{1F1F8}"
-            }
-        }
-
         var displayName: String {
             switch self {
             case .tr: return "Türkçe"
             case .en: return "English"
-            }
-        }
-
-        /// @witness LocalizationManagerTests.testEachLanguageNamesTheOther
-        var other: Language {
-            switch self {
-            case .tr: return .en
-            case .en: return .tr
             }
         }
 
