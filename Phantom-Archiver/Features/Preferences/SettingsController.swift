@@ -9,6 +9,11 @@ import SwiftUI
 final class SettingsController: ModelViewController {
     let model: SettingsModel
     private static let levels = CompressionLevel.allCases.map(\.key)
+    private static let languages = LocalizationManager.Language.allCases.sorted {
+        $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending
+    }
+    private let languageName = NSTextField(labelWithString: "")
+    private let language = NSPopUpButton(frame: .zero, pullsDown: false)
     private let quickCompress = NSTextField(labelWithString: "")
     private let behaviour = NSTextField(labelWithString: "")
     private let formatName = NSTextField(labelWithString: "")
@@ -38,6 +43,7 @@ final class SettingsController: ModelViewController {
         for header in [quickCompress, behaviour] { header.font = .boldSystemFont(ofSize: NSFont.systemFontSize) }
         toolStatus.font = .systemFont(ofSize: 12)
         toolStatus.textColor = .secondaryLabelColor
+        language.addItems(withTitles: Self.languages.map(\.displayName))
         format.addItems(withTitles: ArchiveFormat.allCases.indices.map { "\($0)" })
         level.addItems(withTitles: Self.levels)
         let toolColumn = NSStackView(views: [toolStatus, tool])
@@ -45,6 +51,7 @@ final class SettingsController: ModelViewController {
         toolColumn.alignment = .leading
         toolColumn.spacing = 6
         let grid = NSGridView(views: [
+            [languageName, language],
             [NSGridCell.emptyContentView, quickCompress],
             [formatName, format],
             [levelName, level],
@@ -61,8 +68,8 @@ final class SettingsController: ModelViewController {
         grid.rowAlignment = .firstBaseline
         grid.rowSpacing = 8
         grid.columnSpacing = 8
-        for index in [1, 2, 10] { grid.row(at: index).yPlacement = .center }
-        grid.row(at: 5).topPadding = 8
+        for index in [0, 2, 3, 11] { grid.row(at: index).yPlacement = .center }
+        for index in [1, 6] { grid.row(at: index).topPadding = 8 }
         let column = NSStackView(views: [grid])
         column.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
         column.widthAnchor.constraint(equalToConstant: 520).isActive = true
@@ -71,6 +78,8 @@ final class SettingsController: ModelViewController {
 
     override func render() {
         let loc = localization
+        languageName.stringValue = loc.t("prefs_label_language")
+        language.selectItem(at: Self.languages.firstIndex(of: loc.current) ?? 0)
         quickCompress.stringValue = loc.t("prefs_section_quick_compress")
         behaviour.stringValue = loc.t("prefs_section_behaviour")
         formatName.stringValue = loc.t("compress_label_format")
@@ -93,6 +102,7 @@ final class SettingsController: ModelViewController {
     }
 
     private func wire() {
+        controls.on(language) { [unowned self] in localization.current = Self.languages[language.indexOfSelectedItem] }
         controls.on(format) { [unowned self] in model.defaultFormat = ArchiveFormat.allCases[format.indexOfSelectedItem] }
         controls.on(level) { [unowned self] in model.defaultLevel = level.indexOfSelectedItem }
         controls.on(solid) { [unowned self] in model.solid = solid.state == .on }

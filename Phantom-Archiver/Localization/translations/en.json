@@ -229,6 +229,7 @@
     "prefs_reveal_after_extract": "Reveal extracted items in Finder",
     "prefs_reveal_after_compress": "Reveal the new archive in Finder",
     "prefs_check_updates": "Check GitHub for updates once a day",
+    "prefs_label_language": "Language:",
     "prefs_label_rar_tool": "RAR tool:",
     "prefs_rar_installed": "Installed: %@",
     "prefs_rar_system": "Installed: %@ (%@)",

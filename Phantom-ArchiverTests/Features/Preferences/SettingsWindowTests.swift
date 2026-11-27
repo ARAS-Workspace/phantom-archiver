@@ -2,10 +2,11 @@ import AppKit
 import XCTest
 @testable import PhantomArchiver
 
-/// The Settings window, unseen, on a store, a language manager and a RAR tool of the class's own: its checkboxes save
-/// as they are pressed, the RAR tool's button installs and removes, File Associations… is shown, the lists show the
-/// settings and save what is chosen in them, and one window comes forward when it is shown again. Its AppKit controls
-/// are pressed and read through accessibility, as VoiceOver reads them, and its lists chosen in as the mouse chooses.
+/// The Settings window, unseen, on a store, a language manager and a RAR tool of the class's own: the language is
+/// chosen in its list, its checkboxes save as they are pressed, the RAR tool's button installs and removes, File
+/// Associations… is shown, the lists show the settings and save what is chosen in them, and one window comes forward
+/// when it is shown again. Its AppKit controls are pressed and read through accessibility, as VoiceOver reads them, and
+/// its lists chosen in as the mouse chooses.
 @MainActor
 final class SettingsWindowTests: XCTestCase {
     private let suiteName = "Phantom-ArchiverTests-SettingsWindowTests"
@@ -68,7 +69,8 @@ final class SettingsWindowTests: XCTestCase {
                        [true, true, false, false, false])
     }
 
-    /// The window follows a switch of the language it is drawn in, its title and its form; the app's stays as it was.
+    /// The window follows a switch of the language it is drawn in, made elsewhere: its title, its form and its language
+    /// list; the app's stays as it was.
     func testTheWindowFollowsItsLanguage() throws {
         let app = loc.current
         let (host, window) = try shown(model())
@@ -78,9 +80,26 @@ final class SettingsWindowTests: XCTestCase {
         XCTAssertTrue(Hosting.eventually { window.title == self.manager.t("prefs_title") }, "the title kept its language")
         XCTAssertTrue(Hosting.eventually { Hosting.control(self.manager.t("compress_solid"), in: window) != nil },
                       "the form kept its language")
-        for language in LocalizationManager.Language.allCases {
-            XCTAssertNil(Hosting.control("\(language.flag) \(language.displayName)", in: window), "the form still chooses the language")
-        }
+        XCTAssertEqual(Hosting.value(t("prefs_label_language"), in: window), "Türkçe", "the list kept the language")
+    }
+
+    /// The language is chosen in the list at the top, which names each language in itself and shows the one the window
+    /// is drawn in. The one chosen is taken at once, by the window's title and form, and saved; the app's own language
+    /// stays as it was.
+    func testTheLanguageIsChosenInItsList() throws {
+        let app = loc.current
+        let (host, window) = try shown(model())
+        defer { host.dismiss() }
+        let list = try XCTUnwrap(popUps(in: try XCTUnwrap(window.contentView)).first)
+        XCTAssertEqual(list.itemTitles, ["English", "Türkçe"])
+        XCTAssertEqual(Hosting.value(t("prefs_label_language"), in: window), "English")
+        Hosting.choose(1, in: list)
+        XCTAssertEqual(manager.current, .tr)
+        XCTAssertEqual(defaults.string(forKey: LocalizationManager.defaultsKey), "tr")
+        XCTAssertEqual(loc.current, app)
+        XCTAssertTrue(Hosting.eventually { window.title == self.manager.t("prefs_title") }, "the title kept its language")
+        XCTAssertTrue(Hosting.eventually { Hosting.value(self.manager.t("prefs_label_language"), in: window) == "Türkçe" },
+                      "the form kept its language")
     }
 
     /// Without a tool the button installs one; installed, the row names its version and the button removes it.
@@ -142,7 +161,8 @@ final class SettingsWindowTests: XCTestCase {
         let (host, window) = try shown(model)
         defer { host.dismiss() }
         let texts = Hosting.texts(in: window)
-        for key in ["prefs_section_quick_compress", "prefs_section_behaviour", "prefs_label_rar_tool", "prefs_label_files"] {
+        for key in ["prefs_label_language", "prefs_section_quick_compress", "prefs_section_behaviour", "prefs_label_rar_tool",
+                    "prefs_label_files"] {
             XCTAssertTrue(texts.contains(t(key)), key)
         }
         XCTAssertEqual(Hosting.value(t("compress_label_format"), in: window), t("format_rar5"))
@@ -159,9 +179,9 @@ final class SettingsWindowTests: XCTestCase {
         let (host, window) = try shown(model())
         defer { host.dismiss() }
         let lists = popUps(in: try XCTUnwrap(window.contentView))
-        XCTAssertEqual(lists.count, 2, "the format and the level")
-        Hosting.choose(try XCTUnwrap(ArchiveFormat.allCases.firstIndex(of: .sevenZip)), in: lists[0])
-        Hosting.choose(1, in: lists[1])
+        XCTAssertEqual(lists.count, 3, "the language, the format and the level")
+        Hosting.choose(try XCTUnwrap(ArchiveFormat.allCases.firstIndex(of: .sevenZip)), in: lists[1])
+        Hosting.choose(1, in: lists[2])
         XCTAssertEqual(store.defaultFormat, .sevenZip)
         XCTAssertEqual(store.defaultLevel, 1)
     }
