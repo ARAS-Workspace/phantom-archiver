@@ -136,8 +136,6 @@ enum SevenZipBridge {
         case create(archive: String, sources: [String], options: CreateOptions)
     }
 
-    static var version: String { String(cString: sevenzip_get_version()) }
-
     /// @witness WindowsCodePagesTests.testTheAppSetsThemForItsRegionAtLaunch
     /// @witness WindowsZipNamesTests
     static var windowsCodePages: WindowsCodePages? {

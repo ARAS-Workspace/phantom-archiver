@@ -16,7 +16,7 @@ final class SevenZipBridgeTests: XCTestCase {
     func testTheLibraryIsTheReleaseSourceNames() throws {
         let source = try String(contentsOf: Repository.root.appendingPathComponent("Libraries/SevenZipKit/SOURCE"), encoding: .utf8)
         let release = try XCTUnwrap(source.split(separator: "\n").first { $0.hasPrefix("Release:") })
-        XCTAssertEqual(release.split(separator: "/").last?.removingPercentEncoding, "mac-v" + SevenZipBridge.version)
+        XCTAssertEqual(release.split(separator: "/").last?.removingPercentEncoding, "mac-v" + String(cString: sevenzip_get_version()))
     }
 
     func testSevenZipRoundTrip() throws {
@@ -28,6 +28,7 @@ final class SevenZipBridgeTests: XCTestCase {
         XCTAssertTrue(listing.solid)
         XCTAssertFalse(listing.headersEncrypted)
         XCTAssertEqual(Set(listing.items.map(\.path)), ["a.txt", "sub", "sub/b.bin", "sub/çalışma ğüş.txt"])
+        XCTAssertFalse(try XCTUnwrap(listing.items.first { $0.path == "sub/b.bin" }).method.isEmpty, "no method")
 
         let destination = try workspace.makeDirectory("out")
         let extract = run(.extract(archive: archive, destination: destination, items: nil, overwrite: .overwrite, password: nil))

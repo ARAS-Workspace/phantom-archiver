@@ -1,10 +1,5 @@
 import Foundation
 
-enum ArchiveKind {
-    case rar
-    case other
-}
-
 struct ArchiveEntry {
     var name: String
     var isDirectory: Bool
@@ -14,21 +9,15 @@ struct ArchiveEntry {
     var mtime: String = ""
     var crc: String = ""
     var encrypted: Bool = false
-    var attributes: String = ""
-    var compression: String = ""
 
-    var displayName: String { (name as NSString).lastPathComponent }
     var packedSizeKnown: Bool { packedSize > 0 || size == 0 }
 }
 
 struct ArchiveInfo {
     var path: String
-    var kind: ArchiveKind
     var details: String
     var entries: [ArchiveEntry]
     var headersEncrypted: Bool = false
-    var type: String = ""
-    var tarCompressed: Bool = false
     var solid = false
 
     var hasEncryptedFiles: Bool { headersEncrypted || entries.contains { $0.encrypted } }

@@ -26,15 +26,6 @@ enum ArchiveReader {
         return f
     }()
 
-    /// @witness ArchiveReaderTests.testKindFollowsTheContent
-    static func kind(type: String, path: String) -> ArchiveKind {
-        switch type.lowercased() {
-        case "rar", "rar5": return .rar
-        case "": return Formats.kind(of: path)
-        default: return .other
-        }
-    }
-
     private static func info(from listing: SevenZipBridge.Listing, path: String) -> ArchiveInfo {
         let entries = listing.items.map { item -> ArchiveEntry in
             let name = item.path.hasSuffix("/") ? String(item.path.dropLast()) : item.path
@@ -45,7 +36,6 @@ enum ArchiveReader {
             entry.mtime = item.modified.map { modifiedFormat.string(from: $0) } ?? ""
             entry.crc = item.crc.map { String(format: "%08X", $0) } ?? ""
             entry.encrypted = item.encrypted
-            entry.compression = item.method
             return entry
         }
 
@@ -65,11 +55,8 @@ enum ArchiveReader {
         if listing.solid { parts.append("solid") }
         if listing.volumes > 1 { parts.append("\(listing.volumes) volume") }
 
-        var info = ArchiveInfo(
-            path: path, kind: kind(type: listing.type, path: path), details: parts.joined(separator: ", "), entries: entries)
+        var info = ArchiveInfo(path: path, details: parts.joined(separator: ", "), entries: entries)
         info.headersEncrypted = listing.headersEncrypted
-        info.type = listing.type
-        info.tarCompressed = tarCompressed
         info.solid = listing.solid
         info.volumes = max(1, Int(listing.volumes))
         return info

@@ -27,16 +27,12 @@ final class ArchiveReaderTests: XCTestCase {
         let info = try XCTUnwrap(info(archive))
 
         XCTAssertEqual(info.details, "7z, solid")
-        XCTAssertEqual(info.type, "7z")
-        XCTAssertEqual(info.kind, .other)
-        XCTAssertFalse(info.tarCompressed)
         XCTAssertEqual(info.fileCount, 3)
 
         let binary = try XCTUnwrap(info.entries.first { $0.name == "sub/b.bin" })
         XCTAssertEqual(binary.size, 1 << 20)
         XCTAssertNotNil(binary.crc.range(of: #"^[0-9A-F]{8}$"#, options: .regularExpression), binary.crc)
         XCTAssertNotNil(binary.mtime.range(of: #"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$"#, options: .regularExpression), binary.mtime)
-        XCTAssertFalse(binary.compression.isEmpty)
 
         let folder = try XCTUnwrap(info.entries.first { $0.name == "sub" })
         XCTAssertTrue(folder.isDirectory)
@@ -50,7 +46,6 @@ final class ArchiveReaderTests: XCTestCase {
 
         let info = try XCTUnwrap(info(archive))
         XCTAssertEqual(info.details, "tar + gzip")
-        XCTAssertTrue(info.tarCompressed)
     }
 
     /// A compressed tar whose tar would unpack past the space allowed for it is said not to list in the app's words, as
@@ -81,18 +76,11 @@ final class ArchiveReaderTests: XCTestCase {
         XCTAssertTrue(info.hasEncryptedFiles)
     }
 
-    /// The kind follows what 7-Zip finds inside, not the name: a ZIP named .rar is changed through 7-Zip, not rar.
-    func testKindFollowsTheContent() throws {
+    /// The format shown follows what 7-Zip finds inside, not the name: a ZIP named .rar reads as ZIP.
+    func testTheFormatFollowsTheContent() throws {
         let archive = workspace.path("named.rar")
         create(archive, workspace.sources, SevenZipBridge.CreateOptions(format: "zip"))
-        let info = try XCTUnwrap(info(archive))
-        XCTAssertEqual(info.type.lowercased(), "zip")
-        XCTAssertEqual(info.kind, .other)
-
-        XCTAssertEqual(ArchiveReader.kind(type: "Rar5", path: "/a/x.sfx"), .rar)
-        XCTAssertEqual(ArchiveReader.kind(type: "Rar", path: "/a/x.exe"), .rar)
-        XCTAssertEqual(ArchiveReader.kind(type: "7z", path: "/a/x.rar"), .other)
-        XCTAssertEqual(ArchiveReader.kind(type: "", path: "/a/x.r01"), .rar)
+        XCTAssertEqual(try XCTUnwrap(info(archive)).details, "ZIP")
     }
 
     func testNotAnArchiveIsReportedAsSuch() {

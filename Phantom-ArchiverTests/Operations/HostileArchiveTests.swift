@@ -83,7 +83,7 @@ final class HostileArchiveTests: XCTestCase {
         XCTAssertFalse(try extract(HostileArchive.zip([.file("./a.txt", "new")]), as: "there.zip").succeeded, "not asked about a.txt")
         XCTAssertEqual(try String(contentsOfFile: root + "/out-there.zip/a.txt", encoding: .utf8), "kept")
         XCTAssertEqual(["../a/b", "./a", "/a/b", "a", "..", "./"].map(ArchiveInfo.topName(of:)), ["a", "a", "a", "a", nil, nil])
-        let info = ArchiveInfo(path: "/x.zip", kind: .other, details: "ZIP", entries: [])
+        let info = ArchiveInfo(path: "/x.zip", details: "ZIP", entries: [])
         XCTAssertEqual(Ops.topLevelNames(info: info, names: ["../a/b", "./c", "a/d", ".."]), ["a", "c"], "the selection's tops")
     }
 

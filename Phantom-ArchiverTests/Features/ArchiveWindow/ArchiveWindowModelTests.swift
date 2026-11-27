@@ -108,7 +108,7 @@ final class ArchiveWindowModelTests: XCTestCase {
     func testFoldersWhoseNamesReadAlikeStayApart() throws {
         let names = ["/dir/b.txt", "dir/c.txt", "caf\u{E9}/n.txt", "cafe\u{301}/d.txt"]
         let model = ArchiveWindowModel { path, _ in
-            ArchiveInfo(path: path, kind: .other, details: "", entries: names.map { ArchiveEntry(name: $0, isDirectory: false) })
+            ArchiveInfo(path: path, details: "", entries: names.map { ArchiveEntry(name: $0, isDirectory: false) })
         }
         model.open("/x.tar")
         XCTAssertTrue(model.reload())
@@ -371,7 +371,7 @@ final class ArchiveWindowModelTests: XCTestCase {
         // A file in a folder whose name only reads like a selected folder's is not inside it
         let names = ["caf\u{E9}/a.txt", "cafe\u{301}/b.txt", "deep/er/x.txt"]
         let alike = ArchiveWindowModel { path, _ in
-            ArchiveInfo(path: path, kind: .other, details: "", entries: names.map { ArchiveEntry(name: $0, isDirectory: false) })
+            ArchiveInfo(path: path, details: "", entries: names.map { ArchiveEntry(name: $0, isDirectory: false) })
         }
         alike.open("/x.zip")
         XCTAssertTrue(alike.reload())

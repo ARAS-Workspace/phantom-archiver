@@ -10,14 +10,14 @@ enum PreviewArchives {
                      ratio: "\(Int((Double(packed) / Double(size) * 100).rounded(.down)))%", mtime: "2025-07-14 18:42:10", crc: crc)
     }
 
-    static let info = ArchiveInfo(path: path, kind: .other, details: "ZIP", entries: [
+    static let info = ArchiveInfo(path: path, details: "ZIP", entries: [
         ArchiveEntry(name: "Fotoğraflar 2025", isDirectory: true, mtime: "2025-07-14 18:45:02"),
         ArchiveEntry(name: "Fotoğraflar 2025/DCIM", isDirectory: true, mtime: "2025-07-14 18:44:51"),
         entry("Fotoğraflar 2025/DCIM/IMG_2038.HEIC", 3_145_728, 2_139_095, crc: "8F3A21C0"),
         entry("Fotoğraflar 2025/DCIM/IMG_2039.HEIC", 2_936_013, 1_996_489, crc: "1B7C04E9"),
         entry("Fotoğraflar 2025/DCIM/IMG_2040.MOV", 18_874_368, 17_930_650, crc: "C2D95F11"),
         entry("Fotoğraflar 2025/notlar.txt", 1_204, 618, crc: "5E0A9B37"),
-    ], type: "zip")
+    ])
 
     static func window(selecting selected: String? = "IMG_2038.HEIC", filter: String = "", showingPreview: Bool = false,
                        inside folder: String? = nil) -> ArchiveWindow {

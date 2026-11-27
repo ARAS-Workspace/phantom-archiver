@@ -14,10 +14,4 @@ enum Formats {
         if openable.contains(ext) { return true }
         return ext.range(of: #"^r\d\d$"#, options: .regularExpression) != nil
     }
-
-    static func kind(of path: String) -> ArchiveKind {
-        let ext = (path as NSString).pathExtension.lowercased()
-        if ext == "rar" || ext.range(of: #"^r\d\d$"#, options: .regularExpression) != nil { return .rar }
-        return .other
-    }
 }

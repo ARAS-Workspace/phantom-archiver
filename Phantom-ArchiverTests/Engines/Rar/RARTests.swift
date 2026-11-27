@@ -94,7 +94,6 @@ final class RARTests: XCTestCase {
     func testRar5IsListedExtractedAndTested() throws {
         let archive = try makeRar("plain.rar")
         let info = try XCTUnwrap(info(archive))
-        XCTAssertEqual(info.kind, .rar)
         XCTAssertEqual(info.details, "RAR 5")
         XCTAssertEqual(Set(info.entries.map(\.name)), ["a.txt", "sub", "sub/b.bin", "sub/çalışma ğüş.txt"])
         XCTAssertEqual(info.entries.first { $0.name == "sub/b.bin" }?.size, 1 << 20)
