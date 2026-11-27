@@ -15,14 +15,7 @@ final class ArchiveOutlineController: NSViewController {
     let promiseQueue: OperationQueue = {
         let queue = OperationQueue(); queue.maxConcurrentOperationCount = 1; return queue
     }()
-    var dragNodes: [Node] = []
-    var dragDecision: Bool?
-    var dragOverwrite: Dialogs.OverwriteMode?
-    var dragReplaceable: Set<String> = []
-    var dragTempDir: String?
-    var dragExtracted = false
-    var dragExtractOK = false
-    var dragPending = 0
+    var forming: DragOut?
 
     /// @witness UnseenWindowsTests.testAUserSeesTheWindows
     static var columnsAutosaveName: String? { UnseenWindows.isOn ? nil : "ArchiveOutline" }

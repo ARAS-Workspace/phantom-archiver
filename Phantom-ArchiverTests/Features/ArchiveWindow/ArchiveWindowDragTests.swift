@@ -82,37 +82,53 @@ final class ArchiveWindowDragTests: XCTestCase {
     /// what each promise ended with, by path ("ok", or the error's code).
     private func drag(_ paths: [String], from controller: ArchiveWindow, to destination: URL,
                       answering prompter: Answering) throws -> [String: String] {
+        var results: [String: String] = [:]
+        try withPrompter(prompter) {
+            results = keep(try begin(paths, from: controller), of: controller, to: destination)
+        }
+        return results
+    }
+
+    /// A drag of `paths` begun as AppKit begins one: the list gives each item's pasteboard writer, then is told the drag
+    /// has begun with the items it gave writers for.
+    private func begin(_ paths: [String], from controller: ArchiveWindow) throws -> [(Node, NSFilePromiseProvider)] {
         let list = controller.list!
         let outline = list.outline
         outline.expandItem(nil, expandChildren: true)
         let shown = (0..<outline.numberOfRows).compactMap { outline.item(atRow: $0) as? Node }
         let nodes = try paths.map { path in try XCTUnwrap(shown.first { $0.path == path }, path) }
+        let promises = try nodes.map { node in
+            (node, try XCTUnwrap(list.outlineView(outline, pasteboardWriterForItem: node) as? NSFilePromiseProvider, node.path))
+        }
+        list.outlineView(outline, draggingSession: NSDraggingSession(), willBeginAt: .zero, forItems: nodes)
+        return promises
+    }
+
+    /// Keeps `promises` into `destination` as AppKit keeps them, on the provider's queue, off the main thread, while the
+    /// main run loop turns, then lets what the last one handed to the main thread run; each item's path maps to "ok" or
+    /// its error's code.
+    private func keep(_ promises: [(Node, NSFilePromiseProvider)], of controller: ArchiveWindow,
+                      to destination: URL) -> [String: String] {
+        let list = controller.list!
         var results: [String: String] = [:]
         let lock = NSLock()
-        withPrompter(prompter) {
-            list.outlineView(outline, draggingSession: NSDraggingSession(), willBeginAt: .zero, forItems: nodes)
-            for node in nodes {
-                guard let provider = list.outlineView(outline, pasteboardWriterForItem: node) as? NSFilePromiseProvider else {
-                    return XCTFail("\(node.path) is no file promise")
-                }
-                let url = destination.appendingPathComponent(list.filePromiseProvider(provider, fileNameForType: provider.fileType))
-                // Kept on the provider's queue, as AppKit keeps a promise, off the main thread
-                nonisolated(unsafe) let (keeper, promise) = (list, provider)
-                let path = node.path
-                list.promiseQueue.addOperation {
-                    keeper.filePromiseProvider(promise, writePromiseTo: url) { error in
-                        lock.withLock { results[path] = error.map { "\(($0 as NSError).code)" } ?? "ok" }
-                    }
+        for (node, provider) in promises {
+            let url = destination.appendingPathComponent(list.filePromiseProvider(provider, fileNameForType: provider.fileType))
+            nonisolated(unsafe) let (keeper, promise) = (list, provider)
+            let path = node.path
+            list.promiseQueue.addOperation {
+                keeper.filePromiseProvider(promise, writePromiseTo: url) { error in
+                    lock.withLock { results[path] = error.map { "\(($0 as NSError).code)" } ?? "ok" }
                 }
             }
-            // The promises are kept off the main thread and wait on it, so the main run loop turns meanwhile
-            let end = Date(timeIntervalSinceNow: 30)
-            while lock.withLock({ results.count < nodes.count }), Date() < end {
-                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
-            }
-            XCTAssertEqual(lock.withLock { results.count }, nodes.count, "the promises were not all kept")
         }
-        return results
+        let end = Date(timeIntervalSinceNow: 30)
+        while lock.withLock({ results.count < promises.count }), Date() < end {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+        XCTAssertEqual(lock.withLock { results.count }, promises.count, "the promises were not all kept")
+        XCTAssertTrue(Hosting.drainLater(), "what the promises handed to the main thread did not run")
+        return lock.withLock { results }
     }
 
     /// The files under `folder` by path, a folder ending in "/", each file with its size.
@@ -142,6 +158,26 @@ final class ArchiveWindowDragTests: XCTestCase {
         XCTAssertEqual(prompter.asked, [loc.t("drag_extract_confirm_multiple", 2, destination.lastPathComponent)])
         XCTAssertEqual(contents(destination), ["a.txt 100", "b.txt 200"])
         XCTAssertEqual(dragFolders().subtracting(before), [], "the temporary folder stays")
+    }
+
+    /// A drag begun on the list while another's promises are still being kept leaves those promises their own items,
+    /// answer and extraction: the first drag's last item arrives from its own extraction without a second question, and
+    /// no temporary folder stays. The drag lived in the list, so a second one took its place: the first's last promise
+    /// asked again and extracted anew, and the first extraction's folder was left behind.
+    func testADragBegunWhileAnotherIsKeptLeavesItsPromisesTheirOwn() throws {
+        let controller = try opened()
+        let destination = try folder()
+        let before = dragFolders()
+        let prompter = Answering()
+        try withPrompter(prompter) {
+            let first = try begin(["a.txt", "dir/b.txt"], from: controller)
+            XCTAssertEqual(keep([first[0]], of: controller, to: destination), ["a.txt": "ok"])
+            _ = try begin(["dir/b.txt"], from: controller)
+            XCTAssertEqual(keep([first[1]], of: controller, to: destination), ["dir/b.txt": "ok"])
+        }
+        XCTAssertEqual(prompter.asked, [loc.t("drag_extract_confirm_multiple", 2, destination.lastPathComponent)])
+        XCTAssertEqual(contents(destination), ["a.txt 100", "b.txt 200"])
+        XCTAssertEqual(dragFolders().subtracting(before), [], "a temporary folder stays")
     }
 
     func testACancelledDragWritesNothing() throws {
