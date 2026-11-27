@@ -240,6 +240,8 @@ final class ProgressWindowTests: XCTestCase {
         XCTAssertEqual(try pixels(ProgressWindow.icon(for: archive)), try pixels(NSWorkspace.shared.icon(forFile: archive)))
         XCTAssertNotEqual(try pixels(ProgressWindow.icon(for: archive)), type, "the archive's own icon")
         XCTAssertEqual(try pixels(ProgressWindow.icon(for: workspace.path("to be made.7z"))), type)
+        XCTAssertEqual(ProgressWindow.icon(for: workspace.path("to be made.7z")).size, NSSize(width: 32, height: 32),
+                       "the window draws it at 32 pt, the size of a file's own icon")
     }
 
     /// The image drawn at 32 × 32 points.

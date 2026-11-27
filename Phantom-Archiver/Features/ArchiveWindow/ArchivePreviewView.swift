@@ -45,8 +45,8 @@ struct ArchivePreviewView: View {
 
     private static func image(_ icon: ArchiveWindowModel.PreviewIcon) -> NSImage {
         switch icon {
-        case let .archive(name), let .file(name): SystemIcons.icon(ofType: (name as NSString).pathExtension)
-        case .folder: SystemIcons.icon(for: .folder)
+        case let .archive(name), let .file(name): SystemIcons.icon(ofType: (name as NSString).pathExtension, side: IconView.side)
+        case .folder: SystemIcons.icon(for: .folder, side: IconView.side)
         case .several: NSImage(named: NSImage.multipleDocumentsName) ?? NSImage()
         }
     }
@@ -67,6 +67,7 @@ struct ArchivePreviewView: View {
 }
 
 private struct IconView: NSViewRepresentable {
+    static let side: CGFloat = 64
     let image: NSImage
 
     func makeNSView(context: Context) -> NSImageView {
@@ -80,6 +81,6 @@ private struct IconView: NSViewRepresentable {
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSImageView, context: Context) -> CGSize? {
-        CGSize(width: 64, height: 64)
+        CGSize(width: Self.side, height: Self.side)
     }
 }

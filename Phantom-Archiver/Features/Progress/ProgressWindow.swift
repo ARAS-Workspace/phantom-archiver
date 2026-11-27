@@ -24,6 +24,6 @@ enum ProgressWindow {
     /// @witness ProgressWindowTests.testTheIconIsTheArchivesOwnOrItsTypes
     static func icon(for archive: String) -> NSImage {
         if FileManager.default.fileExists(atPath: archive) { return NSWorkspace.shared.icon(forFile: archive) }
-        return SystemIcons.icon(ofType: (archive as NSString).pathExtension)
+        return SystemIcons.icon(ofType: (archive as NSString).pathExtension, side: 32)
     }
 }

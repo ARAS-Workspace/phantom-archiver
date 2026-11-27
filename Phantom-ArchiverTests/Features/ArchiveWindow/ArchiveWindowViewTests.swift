@@ -250,10 +250,14 @@ final class ArchiveWindowViewTests: XCTestCase {
             return views.first { $0.frame.size == CGSize(width: 64, height: 64) }?.image
         }
         let archiveIcon = try XCTUnwrap(icon(), "the panel shows no icon")
+        XCTAssertEqual(archiveIcon.size, NSSize(width: 64, height: 64), "the panel draws a smaller icon scaled up")
         outline.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
         XCTAssertTrue(reads(manager.t("inspector_modified"), in: archive), "the selection's facts are not shown: \(texts(archive))")
         XCTAssertTrue(reads(location, in: archive, false), "the archive's facts stayed beside the selection's: \(texts(archive))")
         XCTAssertTrue(Hosting.eventually { icon().map { $0 !== archiveIcon } ?? false }, "the icon stayed the archive's")
+        let folder = try XCTUnwrap((0..<outline.numberOfRows).first { (outline.item(atRow: $0) as? Node)?.name == "sub" })
+        outline.selectRowIndexes(IndexSet(integer: folder), byExtendingSelection: false)
+        XCTAssertTrue(Hosting.eventually { icon() === SystemIcons.icon(for: .folder, side: 64) }, "the panel draws no folder at its size")
         outline.deselectAll(nil)
         XCTAssertTrue(reads(location, in: archive), "the archive's facts did not come back: \(texts(archive))")
         host.performCommand(try toolbarItem(.showPreview, of: archive))

@@ -44,6 +44,7 @@ final class TypeIconTests: XCTestCase {
         let folder = TypeIcon.icon(for: Node(name: "DCIM", path: "DCIM", isDir: true))
         XCTAssertNil(folder.tint)
         XCTAssertFalse(folder.image.isTemplate, "a folder got a symbol")
+        XCTAssertEqual(folder.image.size, NSSize(width: 16, height: 16), "the list and the path bar draw it at 16 pt")
         let file = TypeIcon.icon(for: Node(name: "a.png", path: "DCIM/a.png", isDir: false))
         XCTAssertTrue(file.image === TypeIcon.image(TypeIcon.Kind(symbol: "photo", color: .systemBlue)))
         XCTAssertEqual(file.tint, .systemBlue)
