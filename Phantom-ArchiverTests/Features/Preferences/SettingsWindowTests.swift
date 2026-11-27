@@ -102,6 +102,21 @@ final class SettingsWindowTests: XCTestCase {
                       "the form kept its language")
     }
 
+    /// A language pack added to the app is listed by its name among the others and chosen as they are.
+    func testAPackAddedToTheAppIsListedAndChosen() throws {
+        let workspace = try Workspace()
+        let folder = try Translations.folderWithAThirdLanguage(in: workspace, missing: "ok")
+        manager = LocalizationManager(defaults: defaults, environment: [DebugVariable.language.name: "en"], packs: folder)
+        let (host, window) = try shown(model())
+        defer { host.dismiss() }
+        let list = try XCTUnwrap(popUps(in: try XCTUnwrap(window.contentView)).first)
+        XCTAssertEqual(list.itemTitles, ["Bahasa Indonesia", "English", "Türkçe"])
+        Hosting.choose(0, in: list)
+        XCTAssertEqual(manager.current.code, "id")
+        let title = Translations.thirdText(try Translations.text("prefs_title", in: "en"))
+        XCTAssertTrue(Hosting.eventually { window.title == title }, window.title)
+    }
+
     /// Without a tool the button installs one; installed, the row names its version and the button removes it.
     func testTheRarToolsButton() throws {
         let model = model()

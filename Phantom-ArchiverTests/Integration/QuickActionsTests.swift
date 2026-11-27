@@ -36,7 +36,7 @@ final class QuickActionsTests: XCTestCase {
         let users = ["Phantom-Archiver: Extract and Trash.workflow", "Phantom-Archiver • Notes.workflow",
                      "Open with Phantom-Archiver Beta.workflow"]
         let other: LocalizationManager.Language = loc.current == .tr ? .en : .tr
-        let strings = try Translations.texts(other.rawValue)
+        let strings = try Translations.texts(other.code)
         let earlier = try XCTUnwrap(strings["quick_action_extract_here"]) + ".workflow"
         for name in users + [earlier] {
             try FileManager.default.createDirectory(atPath: "\(directory)/\(name)/Contents", withIntermediateDirectories: true)

@@ -90,8 +90,8 @@ enum QuickActions {
     }
 
     private static func installed(in directory: String) -> [String] {
-        let own = Set(LocalizationManager.Language.allCases.flatMap { language in
-            let strings = LocalizationManager.loadStrings(for: language)
+        let own = Set(loc.languages.flatMap { language in
+            let strings = loc.texts(of: language)
             return actions.map { (strings[$0.key] ?? $0.key) + ".workflow" }
         })
         let items = (try? FileManager.default.contentsOfDirectory(atPath: directory)) ?? []

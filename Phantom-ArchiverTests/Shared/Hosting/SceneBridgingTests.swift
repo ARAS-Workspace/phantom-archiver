@@ -42,7 +42,7 @@ final class SceneBridgingTests: XCTestCase {
     }
 
     private func text(_ key: String, in language: LocalizationManager.Language) throws -> String {
-        try Translations.text(key, in: language.rawValue)
+        try Translations.text(key, in: language.code)
     }
 
     /// An unseen window hosting Bridged with `options`, in English, and the manager to switch.

@@ -89,7 +89,7 @@ final class PrefsStoreTests: XCTestCase {
         defer { loc.current = original }
         loc.current = original == .tr ? .en : .tr
         XCTAssertEqual(users(), before, "the user's language changed")
-        XCTAssertEqual(Prefs.defaults.string(forKey: LocalizationManager.defaultsKey), loc.current.rawValue)
+        XCTAssertEqual(Prefs.defaults.string(forKey: LocalizationManager.defaultsKey), loc.current.code)
     }
 
     /// The app reaches its settings through Prefs.defaults alone: no other source names the standard defaults.

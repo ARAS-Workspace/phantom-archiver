@@ -9,9 +9,6 @@ import SwiftUI
 final class SettingsController: ModelViewController {
     let model: SettingsModel
     private static let levels = CompressionLevel.allCases.map(\.key)
-    private static let languages = LocalizationManager.Language.allCases.sorted {
-        $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending
-    }
     private let languageName = NSTextField(labelWithString: "")
     private let language = NSPopUpButton(frame: .zero, pullsDown: false)
     private let quickCompress = NSTextField(labelWithString: "")
@@ -43,7 +40,7 @@ final class SettingsController: ModelViewController {
         for header in [quickCompress, behaviour] { header.font = .boldSystemFont(ofSize: NSFont.systemFontSize) }
         toolStatus.font = .systemFont(ofSize: 12)
         toolStatus.textColor = .secondaryLabelColor
-        language.addItems(withTitles: Self.languages.map(\.displayName))
+        language.addItems(withTitles: localization.languages.map(\.name))
         format.addItems(withTitles: ArchiveFormat.allCases.indices.map { "\($0)" })
         level.addItems(withTitles: Self.levels)
         let toolColumn = NSStackView(views: [toolStatus, tool])
@@ -79,7 +76,7 @@ final class SettingsController: ModelViewController {
     override func render() {
         let loc = localization
         languageName.stringValue = loc.t("prefs_label_language")
-        language.selectItem(at: Self.languages.firstIndex(of: loc.current) ?? 0)
+        language.selectItem(at: loc.languages.firstIndex { $0.code == loc.current.code } ?? 0)
         quickCompress.stringValue = loc.t("prefs_section_quick_compress")
         behaviour.stringValue = loc.t("prefs_section_behaviour")
         formatName.stringValue = loc.t("compress_label_format")
@@ -102,7 +99,7 @@ final class SettingsController: ModelViewController {
     }
 
     private func wire() {
-        controls.on(language) { [unowned self] in localization.current = Self.languages[language.indexOfSelectedItem] }
+        controls.on(language) { [unowned self] in localization.current = localization.languages[language.indexOfSelectedItem] }
         controls.on(format) { [unowned self] in model.defaultFormat = ArchiveFormat.allCases[format.indexOfSelectedItem] }
         controls.on(level) { [unowned self] in model.defaultLevel = level.indexOfSelectedItem }
         controls.on(solid) { [unowned self] in model.solid = solid.state == .on }

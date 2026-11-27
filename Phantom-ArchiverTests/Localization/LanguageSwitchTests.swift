@@ -23,7 +23,7 @@ final class LanguageSwitchTests: XCTestCase {
     private var other: LocalizationManager.Language { loc.current == .tr ? .en : .tr }
 
     private func strings(_ language: LocalizationManager.Language) throws -> [String: String] {
-        try Translations.texts(language.rawValue)
+        try Translations.texts(language.code)
     }
 
     private func views<T: NSView>(_ type: T.Type, in root: NSView?) -> [T] {
@@ -52,10 +52,10 @@ final class LanguageSwitchTests: XCTestCase {
 
         // The Settings window's language list, chosen in as the mouse chooses
         let lists = views(NSPopUpButton.self, in: settings.contentView)
-        let languages = try XCTUnwrap(lists.first { $0.itemTitles.contains(target.displayName) })
-        Hosting.choose(try XCTUnwrap(languages.itemTitles.firstIndex(of: target.displayName)), in: languages)
+        let languages = try XCTUnwrap(lists.first { $0.itemTitles.contains(target.name) })
+        Hosting.choose(try XCTUnwrap(languages.itemTitles.firstIndex(of: target.name)), in: languages)
         XCTAssertEqual(loc.current, target)
-        XCTAssertEqual(Prefs.defaults.string(forKey: LocalizationManager.defaultsKey), target.rawValue)
+        XCTAssertEqual(Prefs.defaults.string(forKey: LocalizationManager.defaultsKey), target.code)
 
         // Menus
         let menus = NSApp.mainMenu?.items.compactMap { $0.submenu?.title } ?? []

@@ -22,7 +22,7 @@ final class HostingTests: XCTestCase {
     }
 
     private func manager(_ language: LocalizationManager.Language) -> LocalizationManager {
-        LocalizationManager(defaults: defaults, environment: [DebugVariable.language.name: language.rawValue])
+        LocalizationManager(defaults: defaults, environment: [DebugVariable.language.name: language.code])
     }
 
     private struct Title: View {
@@ -68,7 +68,7 @@ final class HostingTests: XCTestCase {
     }
 
     func testASwitchedLanguageDrawsAsIfChosenFirst() throws {
-        for language in LocalizationManager.Language.allCases {
+        for language in loc.languages {
             let fresh = try Hosting.image(Title().environment(manager(language)))
             let switching = manager(language == .tr ? .en : .tr)
             let host = Hosting.view(Title().environment(switching))

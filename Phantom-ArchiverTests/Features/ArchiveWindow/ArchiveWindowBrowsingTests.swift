@@ -214,7 +214,7 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
     }
 
     private func text(_ key: String) throws -> String {
-        try Translations.text(key, in: loc.current.rawValue)
+        try Translations.text(key, in: loc.current.code)
     }
 
     // MARK: Sorting

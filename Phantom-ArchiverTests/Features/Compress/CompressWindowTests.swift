@@ -203,7 +203,7 @@ final class CompressWindowTests: XCTestCase {
     /// length of its labels.
     func testTheRowsLineUpAtTheRightMargin() throws {
         let suite = try XCTUnwrap(UserDefaults(suiteName: suiteName))
-        for language in LocalizationManager.Language.allCases {
+        for language in loc.languages {
             let manager = LocalizationManager.preview(language, defaults: suite)
             let host = HostedAppKit(model: model(), spec: WindowSpec(title: { _ in "" }), localization: manager) {
                 CompressFormController(model: $0, localization: $1)

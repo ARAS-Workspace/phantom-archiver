@@ -25,7 +25,7 @@ final class PreviewCatalogTests: XCTestCase {
         for entry in PreviewCatalog.entries {
             for scheme in [ColorScheme.light, .dark] {
                 var drawn: [NSBitmapImageRep] = []
-                for language in LocalizationManager.Language.allCases {
+                for language in loc.languages {
                     let fresh = try image(entry, scheme, LocalizationManager.preview(language, defaults: defaults))
                     drawn.append(fresh)
                     let switching = LocalizationManager.preview(language == .tr ? .en : .tr, defaults: defaults)

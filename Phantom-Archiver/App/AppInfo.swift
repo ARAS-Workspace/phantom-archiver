@@ -34,7 +34,7 @@ enum AppInfo {
     static func helpPage(_ page: HelpPage, language: LocalizationManager.Language) -> URL {
         switch page {
         case .readme:
-            return repository.appendingPathComponent(language == .tr ? "blob/main/README_TR.md" : "blob/main/README.md")
+            return repository.appendingPathComponent("blob/main/" + (language.readme ?? "README.md"))
         case .changelog:
             return repository.appendingPathComponent("blob/main/CHANGELOG")
         }

@@ -29,7 +29,7 @@ final class LicencesTests: XCTestCase {
     ]
 
     private func manager(_ language: LocalizationManager.Language) -> LocalizationManager {
-        LocalizationManager(defaults: defaults, environment: [DebugVariable.language.name: language.rawValue])
+        LocalizationManager(defaults: defaults, environment: [DebugVariable.language.name: language.code])
     }
 
     func testLicencesShowsEveryTextTheAppCarries() throws {
@@ -48,7 +48,7 @@ final class LicencesTests: XCTestCase {
     func testTheTextsAreNamedInTheAppsLanguage() throws {
         let model = LicencesModel(texts: [:])
         for language in [LocalizationManager.Language.en, .tr] {
-            let strings = try Translations.texts(language.rawValue)
+            let strings = try Translations.texts(language.code)
             let manager = manager(language)
             XCTAssertEqual(LicenceDocument.allCases.map { model.title($0, loc: manager) },
                            [AppInfo.name, try XCTUnwrap(strings["licence_third_party"]), "7-Zip", "GNU LGPL 2.1"], "\(language)")

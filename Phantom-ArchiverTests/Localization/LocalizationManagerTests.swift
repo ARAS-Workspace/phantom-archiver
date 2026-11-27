@@ -20,13 +20,49 @@ final class LocalizationManagerTests: XCTestCase {
     }
 
     private func text(_ key: String, in language: LocalizationManager.Language) throws -> String {
-        try Translations.text(key, in: language.rawValue)
+        try Translations.text(key, in: language.code)
     }
 
-    func testLanguageIdentifiers() {
-        XCTAssertEqual(LocalizationManager.Language(identifier: "tr-TR"), .tr)
-        XCTAssertEqual(LocalizationManager.Language(identifier: "en-GB"), .en)
-        XCTAssertEqual(LocalizationManager.Language(identifier: "de"), .en)
+    /// A pack put in the folder is a language without a change to the code: listed by its name among the bundle's, its
+    /// own README missing, chosen, saved by its code and read, a text it lacks read in English, and chosen again at the
+    /// next launch.
+    func testAPackAddedToTheFolderIsALanguage() throws {
+        let workspace = try Workspace()
+        let folder = try Translations.folderWithAThirdLanguage(in: workspace, missing: "ok")
+        let manager = LocalizationManager(defaults: defaults, environment: [DebugVariable.language.name: "en"], packs: folder)
+        XCTAssertEqual(manager.languages.map(\.name), ["Bahasa Indonesia", "English", "Türkçe"])
+        XCTAssertEqual(manager.languages.map(\.code), ["id", "en", "tr"])
+        let third = try XCTUnwrap(manager.languages.first)
+        XCTAssertNil(third.readme)
+        manager.current = third
+        XCTAssertEqual(defaults.string(forKey: LocalizationManager.defaultsKey), "id")
+        XCTAssertEqual(manager.t("cancel"), Translations.thirdText(try Translations.text("cancel", in: "en")))
+        let running = String(format: try Translations.text("quit_running_message", in: "en"), 2)
+        XCTAssertEqual(manager.t("quit_running_message", 2), Translations.thirdText(running))
+        XCTAssertEqual(manager.t("ok"), try Translations.text("ok", in: "en"), "a text the pack lacks is not read in English")
+        XCTAssertEqual(LocalizationManager(defaults: defaults, environment: [:], packs: folder).current, third, "the saved choice is lost")
+    }
+
+    /// Only a pack named for the language its metadata names is a language: a file of another kind, a table of texts
+    /// without metadata, and a pack under another language's name are left out.
+    func testOnlyPacksNamedForTheirLanguageAreLanguages() throws {
+        let workspace = try Workspace()
+        let folder = try Translations.folderWithAThirdLanguage(in: workspace, missing: "ok")
+        let fm = FileManager.default
+        try fm.moveItem(at: folder.appendingPathComponent("id.json"), to: folder.appendingPathComponent("fr.json"))
+        try Data(#"{"ok": "OK"}"#.utf8).write(to: folder.appendingPathComponent("it.json"))
+        try fm.copyItem(at: folder.appendingPathComponent("tr.json"), to: folder.appendingPathComponent("tr.txt"))
+        let manager = LocalizationManager(defaults: defaults, environment: [DebugVariable.language.name: "en"], packs: folder)
+        XCTAssertEqual(manager.languages.map(\.code), ["en", "tr"])
+    }
+
+    /// A saved language whose pack is gone is no choice: the language is the one chosen without a saved choice.
+    func testASavedLanguageWithoutItsPackIsNoChoice() {
+        defaults.set("xx", forKey: LocalizationManager.defaultsKey)
+        let manager = LocalizationManager(defaults: defaults, environment: [:])
+        defaults.removeObject(forKey: LocalizationManager.defaultsKey)
+        XCTAssertEqual(manager.current, LocalizationManager(defaults: defaults, environment: [:]).current)
+        XCTAssertNotEqual(manager.t("menu_file"), "menu_file")
     }
 
     func testTheSavedChoiceWins() throws {
@@ -49,7 +85,7 @@ final class LocalizationManagerTests: XCTestCase {
         let observer = NotificationCenter.default.addObserver(forName: LocalizationManager.didChange, object: manager,
                                                               queue: nil) { _ in
             let saved = self.defaults.string(forKey: LocalizationManager.defaultsKey) ?? "unsaved"
-            announced.append("\(manager.current.rawValue) \(manager.t("menu_file")) \(saved)")
+            announced.append("\(manager.current.code) \(manager.t("menu_file")) \(saved)")
         }
         defer { NotificationCenter.default.removeObserver(observer) }
         manager.current = .tr
@@ -84,7 +120,7 @@ final class LocalizationManagerTests: XCTestCase {
     /// Operations read their texts on their own threads, while the main thread may be changing the language.
     func testTextsCanBeReadOffTheMainThreadWhileTheLanguageChanges() throws {
         let manager = LocalizationManager(defaults: defaults, environment: [DebugVariable.language.name: "en"])
-        let texts = Set(try LocalizationManager.Language.allCases.map { try text("menu_file", in: $0) })
+        let texts = Set(try loc.languages.map { try text("menu_file", in: $0) })
         let readers = 4
         let read = expectation(description: "every text read off the main thread is one of the two")
         read.expectedFulfillmentCount = readers
@@ -94,7 +130,7 @@ final class LocalizationManagerTests: XCTestCase {
             }
         }
         for _ in 0..<100 {
-            for language in LocalizationManager.Language.allCases { manager.current = language }
+            for language in loc.languages { manager.current = language }
         }
         wait(for: [read], timeout: 10)
     }

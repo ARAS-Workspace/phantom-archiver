@@ -26,7 +26,7 @@ final class MenuBarTests: XCTestCase {
     private var languages: [LocalizationManager.Language] { [loc.current, loc.current == .tr ? .en : .tr] }
 
     private func strings(_ language: LocalizationManager.Language) throws -> [String: String] {
-        try Translations.texts(language.rawValue)
+        try Translations.texts(language.code)
     }
 
     func testEveryMenuHasItsItemsInOrderWithTheirKeysInBothLanguages() throws {
@@ -141,5 +141,8 @@ final class MenuBarTests: XCTestCase {
                 "open https://github.com/ARAS-Workspace/phantom-archiver/blob/main/CHANGELOG",
             ], "\(language)")
         }
+        let third = LocalizationManager.Language(code: "id", name: "Bahasa Indonesia", readme: nil)
+        XCTAssertEqual(AppInfo.helpPage(.readme, language: third).absoluteString,
+                       "https://github.com/ARAS-Workspace/phantom-archiver/blob/main/README.md", "a language without a README of its own")
     }
 }

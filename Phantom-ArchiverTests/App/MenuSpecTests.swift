@@ -11,11 +11,11 @@ final class MenuSpecTests: XCTestCase {
     /// A manager in `language` over a suite nothing is saved to.
     private func manager(_ language: LocalizationManager.Language) throws -> LocalizationManager {
         LocalizationManager(defaults: try XCTUnwrap(UserDefaults(suiteName: "Phantom-ArchiverTests-MenuSpec")),
-                            environment: [DebugVariable.language.name: language.rawValue])
+                            environment: [DebugVariable.language.name: language.code])
     }
 
     private func strings(_ language: LocalizationManager.Language) throws -> [String: String] {
-        try Translations.texts(language.rawValue)
+        try Translations.texts(language.code)
     }
 
     private func commands(_ items: [MenuSpec.Item]) -> [Command] {
@@ -26,7 +26,7 @@ final class MenuSpecTests: XCTestCase {
     }
 
     func testTheMenuBarInEnglishAndTurkish() throws {
-        for language in LocalizationManager.Language.allCases {
+        for language in loc.languages {
             let text = try strings(language)
             let spec = MenuSpec(loc: try manager(language), appName: appName)
             XCTAssertEqual(spec.menus.map(\.role), [nil, nil, nil, nil, nil, .windows, .help], "\(language)")
@@ -40,7 +40,7 @@ final class MenuSpecTests: XCTestCase {
     }
 
     func testTheArchiveWindowsContextMenuInEnglishAndTurkish() throws {
-        for language in LocalizationManager.Language.allCases {
+        for language in loc.languages {
             let menu = MenuSpec.menu("", MenuSpec.archiveContextMenu(loc: try manager(language)), appTarget: nil, recent: nil)
             assertInOrder(MenuBarTable.contextMenu, in: menu, text: try strings(language), appName: appName, exactly: true,
                           "\(language) context menu")

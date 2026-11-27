@@ -4,7 +4,7 @@ import SwiftUI
 enum PreviewVariant: CaseIterable {
     case light, dark, turkish
 
-    var language: LocalizationManager.Language { self == .turkish ? .tr : .en }
+    var code: String { self == .turkish ? "tr" : "en" }
     var scheme: ColorScheme { self == .dark ? .dark : .light }
 }
 
@@ -37,7 +37,7 @@ enum PreviewCatalog {
 
     static func preview(_ id: String, _ variant: PreviewVariant) -> some View {
         guard let entry = entries.first(where: { $0.id == id }) else { preconditionFailure("No preview entry \(id)") }
-        return view(entry, loc: .preview(variant.language))
+        return view(entry, loc: .preview(code: variant.code))
             .preferredColorScheme(variant.scheme)
     }
 }

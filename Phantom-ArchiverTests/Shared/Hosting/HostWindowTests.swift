@@ -25,11 +25,11 @@ final class HostWindowTests: XCTestCase {
     }
 
     private func manager(_ language: LocalizationManager.Language) -> LocalizationManager {
-        LocalizationManager(defaults: defaults, environment: [DebugVariable.language.name: language.rawValue])
+        LocalizationManager(defaults: defaults, environment: [DebugVariable.language.name: language.code])
     }
 
     private func text(_ key: String, in language: LocalizationManager.Language) throws -> String {
-        try Translations.text(key, in: language.rawValue)
+        try Translations.text(key, in: language.code)
     }
 
     /// A window for `model`, or a model of its own, closed after the test.
