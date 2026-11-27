@@ -56,18 +56,51 @@ final class LocalizationManagerTests: XCTestCase {
         XCTAssertEqual(manager.languages.map(\.code), ["en", "tr"])
     }
 
-    /// A saved language whose pack is gone is no choice: the language is the one chosen without a saved choice.
+    /// Without a saved choice the language is the first of the system's preferred languages a pack is for, as macOS
+    /// picks an app's language: a region or script of a pack's language is that language, a language without a pack
+    /// is passed over, and without one the language is English. Nothing is saved until the user chooses in Settings.
+    func testWithoutASavedChoiceTheSystemsLanguageIsTaken() throws {
+        let workspace = try Workspace()
+        let folder = try Translations.folderWithAThirdLanguage(in: workspace, missing: "ok")
+        let cases: [(preferred: [String], code: String)] = [
+            (["tr-TR"], "tr"), (["de-DE", "tr-TR", "en-US"], "tr"), (["en-TR", "tr-TR"], "en"), (["en-GB", "tr"], "en"),
+            (["id-ID", "en-US"], "id"), (["fr-FR"], "en"), (["zh-Hans-CN", "pt-BR"], "en"), ([], "en"),
+        ]
+        for (preferred, code) in cases {
+            let manager = LocalizationManager(defaults: defaults, environment: [:], packs: folder, preferredLanguages: preferred)
+            XCTAssertEqual(manager.current.code, code, "\(preferred)")
+        }
+        XCTAssertNil(defaults.string(forKey: LocalizationManager.defaultsKey), "the system's language was saved")
+    }
+
+    /// Unless the test gives them, the preferred languages are the system's: macOS's own list, given here in the
+    /// argument domain as a launch argument gives it, which is never saved, and put back as it was found.
+    func testThePreferredLanguagesAreTheSystemsUnlessGiven() {
+        let standard = UserDefaults.standard
+        let arguments = standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        defer {
+            standard.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+            standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        }
+        standard.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+        standard.setVolatileDomain(arguments.merging(["AppleLanguages": ["tr-TR"]]) { $1 }, forName: UserDefaults.argumentDomain)
+        XCTAssertEqual(Locale.preferredLanguages, ["tr-TR"])
+        XCTAssertEqual(LocalizationManager(defaults: defaults, environment: [:]).current.code, "tr")
+    }
+
+    /// A choice saved in Settings wins over the system's languages; a saved language whose pack is gone is no choice.
     func testASavedLanguageWithoutItsPackIsNoChoice() {
+        defaults.set("en", forKey: LocalizationManager.defaultsKey)
+        XCTAssertEqual(LocalizationManager(defaults: defaults, environment: [:], preferredLanguages: ["tr-TR"]).current.code, "en")
         defaults.set("xx", forKey: LocalizationManager.defaultsKey)
-        let manager = LocalizationManager(defaults: defaults, environment: [:])
-        defaults.removeObject(forKey: LocalizationManager.defaultsKey)
-        XCTAssertEqual(manager.current, LocalizationManager(defaults: defaults, environment: [:]).current)
-        XCTAssertNotEqual(manager.t("menu_file"), "menu_file")
+        let manager = LocalizationManager(defaults: defaults, environment: [:], preferredLanguages: ["tr-TR"])
+        XCTAssertEqual(manager.current.code, "tr")
+        XCTAssertEqual(manager.t("menu_file"), try? Translations.text("menu_file", in: "tr"))
     }
 
     func testTheSavedChoiceWins() throws {
         defaults.set("tr", forKey: LocalizationManager.defaultsKey)
-        let manager = LocalizationManager(defaults: defaults, environment: [:])
+        let manager = LocalizationManager(defaults: defaults, environment: [:], preferredLanguages: ["en-US"])
         XCTAssertEqual(manager.current, .tr)
         XCTAssertEqual(manager.t("menu_file"), try text("menu_file", in: .tr))
     }

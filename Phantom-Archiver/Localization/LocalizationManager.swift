@@ -55,10 +55,10 @@ final class LocalizationManager: @unchecked Sendable {
     }
 
     init(defaults: UserDefaults = Prefs.defaults, environment: [String: String] = ProcessInfo.processInfo.environment,
-         packs folder: URL = LocalizationManager.bundledPacks) {
+         packs folder: URL = LocalizationManager.bundledPacks, preferredLanguages: [String] = Locale.preferredLanguages) {
         let found = Self.packs(in: folder)
         let packs = Dictionary(found.map { ($0.metadata.code, $0) }) { first, _ in first }
-        let language = Self.resolveLanguage(packs, defaults: defaults, environment: environment)
+        let language = Self.resolveLanguage(packs, defaults: defaults, environment: environment, preferredLanguages: preferredLanguages)
         self.packs = packs
         languages = found.map(\.metadata)
         self.defaults = defaults
@@ -87,13 +87,14 @@ final class LocalizationManager: @unchecked Sendable {
     /// @witness LocalizationManagerTests.testTheSavedChoiceWins
     /// @witness LocalizationManagerTests.testPhantomArchiverLangOverridesTheSavedChoice
     /// @witness LocalizationManagerTests.testASavedLanguageWithoutItsPackIsNoChoice
-    private static func resolveLanguage(_ packs: [String: Pack], defaults: UserDefaults, environment: [String: String]) -> Language {
-        let chosen = [DebugVariable.language.value(in: environment), defaults.string(forKey: defaultsKey),
-                      Bundle.main.preferredLocalizations.first]
-        for code in chosen.compactMap({ $0 }) {
+    /// @witness LocalizationManagerTests.testWithoutASavedChoiceTheSystemsLanguageIsTaken
+    private static func resolveLanguage(_ packs: [String: Pack], defaults: UserDefaults, environment: [String: String],
+                                        preferredLanguages: [String]) -> Language {
+        for code in [DebugVariable.language.value(in: environment), defaults.string(forKey: defaultsKey)].compactMap({ $0 }) {
             if let pack = packs[code] { return pack.metadata }
         }
-        return packs[english]?.metadata ?? Language(code: english, name: "English", readme: nil)
+        let system = Bundle.preferredLocalizations(from: Array(packs.keys), forPreferences: preferredLanguages + [english]).first
+        return system.flatMap { packs[$0] }?.metadata ?? Language(code: english, name: "English", readme: nil)
     }
 
     /// @witness LocalizationManagerTests.testOnlyPacksNamedForTheirLanguageAreLanguages
