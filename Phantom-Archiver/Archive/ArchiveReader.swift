@@ -13,7 +13,7 @@ enum ArchiveReader {
         case .failure(let failure):
             if failure.code.isPasswordProblem { return .wrongPassword }
             return .error(RarResult(code: 2, output: "ERROR: " + RarResult.message(for: failure.code, failure.message),
-                                    notAnArchive: failure.code == .notArchive))
+                                    notArchive: failure.code == .notArchive))
         case .success(let listing):
             return .ok(info(from: listing, path: path))
         }

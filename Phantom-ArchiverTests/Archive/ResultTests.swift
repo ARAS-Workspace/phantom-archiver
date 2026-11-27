@@ -25,6 +25,16 @@ final class ResultTests: XCTestCase {
         XCTAssertFalse(result(.dataError, error: "CRC Failed : a.txt").wrongPassword)
     }
 
+    /// A password problem and an archive 7-Zip cannot open are its codes alone: its lines name the files, and a file can
+    /// be named with the words of either.
+    func testTheFlagsAreTheCodesNotTheWords() {
+        let named = result(.dataError, error: "CRC Failed : Wrong password.txt",
+                           messages: ["ERROR: CRC Failed : Wrong password.txt", "ERROR: Data Error : Cannot open encrypted archive.bin"])
+        XCTAssertFalse(named.wrongPassword, named.output)
+        XCTAssertFalse(result(.failed, error: "Cannot open the file as archive.zip").notArchive)
+        XCTAssertTrue(result(.notArchive).notArchive)
+    }
+
     func testFailuresCarryTheirMessage() {
         let failed = result(.dataError, error: "Data Error : sub/b.bin", messages: ["ERROR: Data Error : sub/b.bin"])
         XCTAssertFalse(failed.ok)
@@ -33,6 +43,15 @@ final class ResultTests: XCTestCase {
         XCTAssertTrue(unlisted.output.contains("Disk full"))
         XCTAssertTrue(result(.notArchive, error: "Cannot open the file as archive").notArchive)
         XCTAssertTrue(result(.cancelled).cancelled)
+    }
+
+    /// rar's banner, trial and evaluation lines are left out of what is told, also when no line names an error and the
+    /// last lines are told instead (the lines rar 7.23 prints before it adds anything).
+    func testRarsBannerIsLeftOutOfTheSummary() {
+        let output = "\nRAR 7.23   Copyright (c) 1993-2026 Alexander Roshal   27 Jun 2026\n"
+            + "Trial version             Type 'rar -?' for help\n\nEvaluation copy. Please register.\n\n"
+            + "Creating archive out.rar\n\nAdding    a.txt   OK \nDone"
+        XCTAssertEqual(RarResult(code: 2, output: output).errorSummary, "Creating archive out.rar\nAdding    a.txt   OK\nDone")
     }
 
     /// A compressed tar that would unpack past the free space is said in the app's words, not the library's.

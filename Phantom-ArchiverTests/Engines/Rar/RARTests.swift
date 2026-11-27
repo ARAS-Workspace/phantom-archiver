@@ -223,14 +223,24 @@ final class RARTests: XCTestCase {
         XCTAssertGreaterThan(info.volumes, 1)
     }
 
-    func testRarOutputTellsAWrongPassword() throws {
-        let archive = try makeRar("data.rar", ["-ppw"])
-        let wrong = runRarJob(["t", "-p", "--", archive], password: "wrong")
-        XCTAssertFalse(wrong.ok)
-        XCTAssertTrue(wrong.wrongPassword, wrong.output)
-        let right = runRarJob(["t", "-p", "--", archive], password: "pw")
-        XCTAssertTrue(right.ok, right.output)
-        XCTAssertFalse(right.wrongPassword)
+    /// What rar could not add, as an operation shows it: rar's own lines (exit 6, "Cannot open", the reason), without
+    /// its banner, trial or evaluation lines. The app runs rar only to add (`rar a`), never to read; the test ran
+    /// `rar t` with a wrong password, which the app never does.
+    func testWhatRarCannotAddIsToldWithoutItsBanner() throws {
+        let locked = workspace.path("src/locked.txt")
+        try Data("locked\n".utf8).write(to: URL(fileURLWithPath: locked))
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: locked) }
+        let result = runRarJob(RarRunner.addArguments + ["--", workspace.path("locked.rar"), locked, workspace.path("src/a.txt")])
+        XCTAssertFalse(result.ok, result.output)
+        XCTAssertEqual(result.code, 6, result.output)
+        XCTAssertTrue(result.errorSummary.contains("Cannot open \(locked)"), result.errorSummary)
+        XCTAssertTrue(result.errorSummary.contains("Permission denied"), result.errorSummary)
+        for banner in ["RAR ", "Trial version", "Evaluation copy"] {
+            XCTAssertFalse(result.errorSummary.components(separatedBy: "\n").contains { $0.hasPrefix(banner) }, result.errorSummary)
+        }
+        XCTAssertTrue(result.output.contains("Trial version") || result.output.contains("RAR "), "rar printed no banner: \(result.output)")
+        XCTAssertFalse(result.wrongPassword)
     }
 
     /// The Quick Action modes on RAR, in a second copy of the app given the same rar (CommandLineModeTests).

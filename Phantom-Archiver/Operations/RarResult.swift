@@ -1,22 +1,15 @@
 import Foundation
 
 /// @witness ResultTests
-/// @witness RARTests.testRarOutputTellsAWrongPassword
+/// @witness RARTests.testWhatRarCannotAddIsToldWithoutItsBanner
 struct RarResult {
     let code: Int32
     let output: String
     var cancelled: Bool = false
-    var passwordProblem: Bool = false
-    var notAnArchive: Bool = false
+    var wrongPassword: Bool = false
+    var notArchive: Bool = false
 
     var ok: Bool { code == 0 || code == 1 }
-    var wrongPassword: Bool {
-        passwordProblem || code == 11 || output.contains("Incorrect password") || output.contains("Wrong password")
-            || output.contains("Cannot open encrypted archive")
-    }
-    var notArchive: Bool {
-        notAnArchive || output.contains("is not RAR archive") || output.contains("Cannot open the file as archive")
-    }
 
     var errorSummary: String {
         let lines = output.components(separatedBy: "\n")
@@ -60,7 +53,7 @@ extension RarResult {
         }
         self.init(code: code, output: lines.joined(separator: "\n"),
                   cancelled: outcome.code == .cancelled,
-                  passwordProblem: outcome.code.isPasswordProblem,
-                  notAnArchive: outcome.code == .notArchive)
+                  wrongPassword: outcome.code.isPasswordProblem,
+                  notArchive: outcome.code == .notArchive)
     }
 }

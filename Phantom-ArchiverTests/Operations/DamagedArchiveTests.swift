@@ -227,6 +227,28 @@ final class DamagedArchiveTests: XCTestCase {
         assertToldOnce(answers, "extract_failed_title", asked: 0, file: "z-small.bin", "a solid archive")
     }
 
+    /// An archive without a password whose damaged file is named like a password problem is told as damaged, without a
+    /// password question: whether a password was wrong is 7-Zip's code alone, never the words of its lines, which name
+    /// the files. A damaged "Wrong password.txt" in a ZIP without a password asked for one, and cancelling said nothing.
+    func testADamagedFileNamedLikeAPasswordProblemAsksNoPassword() throws {
+        let folder = try workspace.makeDirectory("src-named")
+        try random(256 * 1024).write(to: URL(fileURLWithPath: "\(folder)/Wrong password.txt"))
+        let archive = workspace.path("named.zip")
+        create(archive, ["\(folder)/Wrong password.txt"], SevenZipBridge.CreateOptions(format: "zip"))
+        var bytes = try Data(contentsOf: URL(fileURLWithPath: archive))
+        bytes[bytes.count / 2] ^= 0xFF
+        try bytes.write(to: URL(fileURLWithPath: archive))
+        XCTAssertEqual(run(.test(archive: archive, password: nil)).code, .dataError)
+        guard case .ok(let info) = ArchiveReader.list(archive, password: nil) else { return XCTFail("\(archive) did not list") }
+
+        var answers = Answers(nil)
+        withPrompter(answers) { XCTAssertFalse(finished { Ops.test(info: info, password: nil, host: nil, completion: $0) }) }
+        assertToldOnce(answers, "test_failed_title", asked: 0, file: "Wrong password.txt", "Test")
+        answers = Answers(nil)
+        XCTAssertFalse(try extract(info, accepted: false, answering: answers))
+        assertToldOnce(answers, "extract_failed_title", asked: 0, file: "Wrong password.txt", "Extract")
+    }
+
     /// The window hands on what its password has done: once its archive, names locked, has listed with it, Test says
     /// what 7-Zip found without asking.
     func testTheWindowHandsOnItsAcceptedPassword() throws {
