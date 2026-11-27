@@ -90,7 +90,7 @@ final class ExtractOperationTests: XCTestCase {
         try handle.close()
         let outcome = run(.test(archive: info.path, password: nil))
         XCTAssertEqual(outcome.code, .warning, "7-Zip does not warn about the tail")
-        let warning = RarResult(outcome).errorSummary
+        let warning = OperationResult(outcome).errorSummary
         XCTAssertFalse(warning.isEmpty)
         let tested = printed { XCTAssertTrue(finished { Ops.test(info: info, password: nil, host: nil, completion: $0) }) }
         XCTAssertTrue(tested.contains("\(loc.t("test_warnings_title")): \(warning)"), tested)

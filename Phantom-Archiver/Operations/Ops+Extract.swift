@@ -80,7 +80,7 @@ extension Ops {
         let password = extraction.password
         let operation = SevenZipBridge.Operation.extract(archive: info.path, destination: extraction.dest, items: extraction.names,
                                                          overwrite: extraction.overwrite, password: password)
-        func finish(_ result: RarResult) {
+        func finish(_ result: OperationResult) {
             if result.cancelled { completion(false, password); return }
             if result.wrongPassword, !extraction.accepted {
                 switch retry(after: password, archive: info.path) {

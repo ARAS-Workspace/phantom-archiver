@@ -1,8 +1,8 @@
 import Foundation
 
-/// @witness ResultTests
+/// @witness OperationResultTests
 /// @witness RARTests.testWhatRarCannotAddIsToldWithoutItsBanner
-struct RarResult {
+struct OperationResult {
     let code: Int32
     let output: String
     var cancelled: Bool = false
@@ -16,7 +16,7 @@ struct RarResult {
             .map { $0.replacingOccurrences(of: "\u{8}", with: "").trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
             .filter {
-                !$0.hasPrefix("UNRAR ") && !$0.hasPrefix("RAR ") && !$0.hasPrefix("Trial version") && !$0.hasPrefix("Evaluation copy")
+                !$0.hasPrefix("RAR ") && !$0.hasPrefix("Trial version") && !$0.hasPrefix("Evaluation copy")
             }
         let interesting = lines.filter { line in
             line.contains("error") || line.contains("Error") || line.contains("ERROR") || line.contains("Incorrect")
@@ -29,31 +29,5 @@ struct RarResult {
         }
         let chosen = interesting.isEmpty ? Array(lines.suffix(6)) : Array(interesting.suffix(8))
         return chosen.joined(separator: "\n")
-    }
-}
-
-extension RarResult {
-    /// @witness ResultTests.testACompressedTarPastTheFreeSpaceIsSaidInTheAppsWords
-    /// @witness ArchiveReaderTests.testACompressedTarPastTheSpaceAllowedIsSaidInTheAppsWords
-    static func message(for code: SevenZipBridge.Code, _ message: String) -> String {
-        code == .noSpace ? loc.t("compressed_tar_no_space") : message
-    }
-
-    init(_ outcome: SevenZipBridge.Outcome) {
-        var lines = outcome.messages
-        let error = Self.message(for: outcome.code, outcome.error)
-        if !error.isEmpty, !lines.contains(where: { $0.contains(error) }) {
-            lines.append("ERROR: " + error)
-        }
-        let code: Int32
-        switch outcome.code {
-        case .ok: code = 0
-        case .warning: code = 1
-        default: code = 2
-        }
-        self.init(code: code, output: lines.joined(separator: "\n"),
-                  cancelled: outcome.code == .cancelled,
-                  wrongPassword: outcome.code.isPasswordProblem,
-                  notArchive: outcome.code == .notArchive)
     }
 }

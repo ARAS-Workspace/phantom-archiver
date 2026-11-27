@@ -16,7 +16,7 @@ final class RarJob {
     /// @witness PasswordTests.testJobsRunningTogetherKeepTheirOwnPasswords
     /// @witness LargeFileTests.testCancellingStopsAtOnceAndLeavesNothingBehind
     /// @witness RarJobTests
-    func start(_ args: [String], cwd: String? = nil, password: String? = nil, completion: @escaping (RarResult) -> Void) {
+    func start(_ args: [String], cwd: String? = nil, password: String? = nil, completion: @escaping (OperationResult) -> Void) {
         let process = RarRunner.makeProcess(args, cwd: cwd)
         if let password {
             let input = Pipe()
@@ -45,14 +45,14 @@ final class RarJob {
         ended.notify(queue: queue) { [weak self] in
             guard let self else { return }
             self.reader.finish()
-            let result = RarResult(code: process.terminationStatus, output: self.reader.log, cancelled: self.cancelled)
+            let result = OperationResult(code: process.terminationStatus, output: self.reader.log, cancelled: self.cancelled)
             MainLoop.later { completion(result) }
         }
         self.process = process
         do { try process.run() } catch {
             handle.readabilityHandler = nil
             MainLoop.later {
-                completion(RarResult(code: -1, output: loc.t("could_not_run", error.localizedDescription)))
+                completion(OperationResult(code: -1, output: loc.t("could_not_run", error.localizedDescription)))
             }
         }
     }

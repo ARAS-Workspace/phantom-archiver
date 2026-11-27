@@ -2,9 +2,9 @@ import XCTest
 @testable import PhantomArchiver
 
 /// The library's outcomes in the shape the operations branch on.
-final class ResultTests: XCTestCase {
-    private func result(_ code: SevenZipBridge.Code, error: String = "", messages: [String] = []) -> RarResult {
-        RarResult(SevenZipBridge.Outcome(code: code, error: error, messages: messages))
+final class OperationResultTests: XCTestCase {
+    private func result(_ code: SevenZipBridge.Code, error: String = "", messages: [String] = []) -> OperationResult {
+        OperationResult(SevenZipBridge.Outcome(code: code, error: error, messages: messages))
     }
 
     func testSuccessAndWarnings() {
@@ -51,7 +51,7 @@ final class ResultTests: XCTestCase {
         let output = "\nRAR 7.23   Copyright (c) 1993-2026 Alexander Roshal   27 Jun 2026\n"
             + "Trial version             Type 'rar -?' for help\n\nEvaluation copy. Please register.\n\n"
             + "Creating archive out.rar\n\nAdding    a.txt   OK \nDone"
-        XCTAssertEqual(RarResult(code: 2, output: output).errorSummary, "Creating archive out.rar\nAdding    a.txt   OK\nDone")
+        XCTAssertEqual(OperationResult(code: 2, output: output).errorSummary, "Creating archive out.rar\nAdding    a.txt   OK\nDone")
     }
 
     /// A compressed tar that would unpack past the free space is said in the app's words, not the library's.

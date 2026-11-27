@@ -105,7 +105,7 @@ extension Ops {
         let step = steps[index]
         let suffix = steps.count > 1 ? " (\(index + 1)/\(steps.count))" : ""
         let progress = OperationProgress(action: step.action, archive: archive, step: suffix)
-        let next: (RarResult) -> Void = { result in
+        let next: (OperationResult) -> Void = { result in
             step.cleanup?()
             if result.cancelled {
                 steps[(index + 1)...].forEach { $0.cleanup?() }

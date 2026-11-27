@@ -72,17 +72,17 @@ final class RARTests: XCTestCase {
     /// rar switches run the way the operations run them, through RarJob, with the password it asks for and what it
     /// reports along the way.
     private func runRarJob(_ args: [String], password: String? = nil, cwd: String? = nil,
-                           onEvent: ((RarJob.Event) -> Void)? = nil) -> RarResult {
+                           onEvent: ((RarJob.Event) -> Void)? = nil) -> OperationResult {
         let job = RarJob()
         job.onEvent = onEvent
         let done = expectation(description: "rar finished")
-        var result: RarResult?
+        var result: OperationResult?
         job.start(args, cwd: cwd, password: password) { outcome in
             result = outcome
             done.fulfill()
         }
         withExtendedLifetime(job) { wait(for: [done], timeout: 120) }
-        return result ?? RarResult(code: -1, output: "rar did not finish")
+        return result ?? OperationResult(code: -1, output: "rar did not finish")
     }
 
     /// The SFX module RARLAB ships beside rar.
@@ -117,8 +117,8 @@ final class RARTests: XCTestCase {
         XCTAssertTrue(info.hasEncryptedFiles)
         XCTAssertFalse(info.headersEncrypted)
 
-        XCTAssertTrue(RarResult(try extract(archive, into: "none")).wrongPassword)
-        XCTAssertTrue(RarResult(try extract(archive, password: "wrong", into: "wrong")).wrongPassword)
+        XCTAssertTrue(OperationResult(try extract(archive, into: "none")).wrongPassword)
+        XCTAssertTrue(OperationResult(try extract(archive, password: "wrong", into: "wrong")).wrongPassword)
         XCTAssertEqual(try extract(archive, password: "pw", into: "out").code, .ok)
         assertSourcesExtracted(into: "out")
     }

@@ -7,7 +7,7 @@ enum Ops {
     /// @witness SevenZipBridgeTests.testProgressAndItemsReachTheMainQueue
     /// @witness DockProgressTests.testAnOperationIsOnTheDockWhileItRuns
     static func runJob(_ progress: OperationProgress, operation: SevenZipBridge.Operation, host: NSWindow?,
-                       completion: @escaping (RarResult) -> Void) {
+                       completion: @escaping (OperationResult) -> Void) {
         MainActor.assumeIsolated {
             let end = OperationCenter.begin(progress)
             let window = ProgressWindow.present(progress, on: host)
@@ -18,7 +18,7 @@ enum Ops {
             progress.onCancel = { job.cancel() }
             job.start(operation) { outcome in
                 finish(progress, window)
-                completion(RarResult(outcome))
+                completion(OperationResult(outcome))
                 end()
             }
         }
@@ -27,7 +27,7 @@ enum Ops {
     /// @witness RARTests.testARarOperationCountsUntilItHasReported
     /// @witness LargeFileTests.testRarNamesEachFileWhileItPacksThem
     static func runRar(_ progress: OperationProgress, args: [String], password: String? = nil, cwd: String? = nil, host: NSWindow?,
-                       completion: @escaping (RarResult) -> Void) {
+                       completion: @escaping (OperationResult) -> Void) {
         MainActor.assumeIsolated {
             let end = OperationCenter.begin(progress)
             let window = ProgressWindow.present(progress, on: host)

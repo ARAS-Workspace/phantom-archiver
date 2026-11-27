@@ -4,7 +4,7 @@ enum ArchiveReader {
     enum ListOutcome {
         case ok(ArchiveInfo)
         case wrongPassword
-        case error(RarResult)
+        case error(OperationResult)
     }
 
     /// @witness ArchiveReaderTests
@@ -12,7 +12,7 @@ enum ArchiveReader {
         switch SevenZipBridge.list(path, password: password) {
         case .failure(let failure):
             if failure.code.isPasswordProblem { return .wrongPassword }
-            return .error(RarResult(code: 2, output: "ERROR: " + RarResult.message(for: failure.code, failure.message),
+            return .error(OperationResult(code: 2, output: "ERROR: " + OperationResult.message(for: failure.code, failure.message),
                                     notArchive: failure.code == .notArchive))
         case .success(let listing):
             return .ok(info(from: listing, path: path))

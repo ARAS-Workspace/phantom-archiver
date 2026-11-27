@@ -5,7 +5,7 @@ enum SevenZipBridge {
 
     // MARK: - Result
 
-    /// @witness ResultTests
+    /// @witness OperationResultTests
     enum Code {
         case ok
         case warning
