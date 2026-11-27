@@ -141,7 +141,7 @@ final class LaunchQuestionsTests: XCTestCase {
         Prefs.defaults.removeObject(forKey: UpdateChecker.skipKey)
         withEnvironment([.version: "1.0.0", .update: "skip"]) {
             _ = openSheet()
-            UpdateChecker.handle(release: ["tag_name": "mac-v9.9.1"], manual: false)
+            UpdateChecker.handle(release: ["tag_name": "v9.9.1"], manual: false)
             spin(2)
             XCTAssertNil(Prefs.defaults.string(forKey: UpdateChecker.skipKey), "the alert came over the sheet")
             closeSheets()
@@ -153,17 +153,17 @@ final class LaunchQuestionsTests: XCTestCase {
     func testAnUpdateCheckFromTheMenuAnswersAtOnce() {
         withEnvironment([.version: "1.0.0", .update: "skip"]) {
             Prefs.defaults.set("9.9.1", forKey: UpdateChecker.skipKey)
-            UpdateChecker.handle(release: ["tag_name": "mac-v9.9.2"], manual: false)
+            UpdateChecker.handle(release: ["tag_name": "v9.9.2"], manual: false)
             XCTAssertTrue(eventually(timeout: 1) { Prefs.defaults.string(forKey: UpdateChecker.skipKey) == "9.9.2" })
             _ = openSheet()
-            UpdateChecker.handle(release: ["tag_name": "mac-v9.9.3"], manual: true)
+            UpdateChecker.handle(release: ["tag_name": "v9.9.3"], manual: true)
             XCTAssertEqual(Prefs.defaults.string(forKey: UpdateChecker.skipKey), "9.9.3")
         }
     }
 
     /// A version the user skipped stays away from the daily check and still comes when the user asks from the menu.
     func testASkippedVersionStaysAwayOnlyFromTheDailyCheck() {
-        let release: [String: Any] = ["tag_name": "mac-v9.9.1"]
+        let release: [String: Any] = ["tag_name": "v9.9.1"]
         let title = loc.t("update_available_title", "9.9.1")
         Prefs.defaults.set("9.9.1", forKey: UpdateChecker.skipKey)
         withEnvironment([.version: "1.0.0"]) {
@@ -177,7 +177,7 @@ final class LaunchQuestionsTests: XCTestCase {
     func testAWaitingUpdateAlertStaysAwayOnceTheMenuShowedIt() {
         Prefs.defaults.removeObject(forKey: UpdateChecker.skipKey)
         for (answer, version) in [("skip", "9.9.1"), ("later", "9.9.2")] {
-            let release: [String: Any] = ["tag_name": "mac-v" + version]
+            let release: [String: Any] = ["tag_name": "v" + version]
             let title = loc.t("update_available_title", version)
             withEnvironment([.version: "1.0.0", .update: answer]) {
                 let output = printed {

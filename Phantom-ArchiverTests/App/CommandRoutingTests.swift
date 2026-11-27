@@ -68,8 +68,8 @@ final class CommandRoutingTests: XCTestCase {
             return printed { XCTAssertTrue(NSApp.sendAction(.performCommand, to: item.target, from: item), command.rawValue) }
         }
         let readme = loc.current == .tr ? "README_TR.md" : "README.md"
-        XCTAssertEqual(try send(.openHelp), "open https://github.com/ARAS-Workspace/MacRAR/blob/main/\(readme)\n")
-        XCTAssertEqual(try send(.openReleaseNotes), "open https://github.com/ARAS-Workspace/MacRAR/blob/main/CHANGELOG\n")
+        XCTAssertEqual(try send(.openHelp), "open https://github.com/ARAS-Workspace/phantom-archiver/blob/main/\(readme)\n")
+        XCTAssertEqual(try send(.openReleaseNotes), "open https://github.com/ARAS-Workspace/phantom-archiver/blob/main/CHANGELOG\n")
         try withEnvironment([.placement: "elsewhere"]) {
             let said = try send(.installQuickActions)
             XCTAssertTrue(said.hasPrefix(loc.t("quick_actions_need_applications_title", AppInfo.name) + ": "), said)

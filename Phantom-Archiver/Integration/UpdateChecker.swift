@@ -4,8 +4,8 @@ import AppKit
 /// @witness LaunchQuestionsTests.testASkippedVersionStaysAwayOnlyFromTheDailyCheck
 /// @witness LaunchQuestionsTests.testAWaitingUpdateAlertStaysAwayOnceTheMenuShowedIt
 enum UpdateChecker {
-    static let repo = "ARAS-Workspace/MacRAR"
-    static let releasesPage = URL(string: "https://github.com/ARAS-Workspace/MacRAR/releases/latest")!
+    static let repo = "ARAS-Workspace/phantom-archiver"
+    static let releasesPage = URL(string: "https://github.com/\(repo)/releases/latest")!
     static let lastCheckKey = "UpdateLastCheck"
     static let skipKey = "UpdateSkippedVersion"
     static var announced: Set<String> = []
@@ -36,7 +36,6 @@ enum UpdateChecker {
         }.resume()
     }
 
-    /// @witness UpdateCheckerTests.testAPatchRoundReleaseIsNeverOfferedIsAKnownIssue
     /// @witness LaunchQuestionsTests.testAnUpdateCheckFromTheMenuAnswersAtOnce
     static func handle(release json: [String: Any], manual: Bool) {
         guard let tag = json["tag_name"] as? String else {
@@ -60,10 +59,7 @@ enum UpdateChecker {
 
     /// @witness UpdateCheckerTests.testReleaseTagsNameTheirVersion
     static func version(fromTag tag: String) -> String {
-        for prefix in ["mac-v", "v"] where tag.hasPrefix(prefix) {
-            return String(tag.dropFirst(prefix.count))
-        }
-        return tag
+        tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
     }
 
     /// @witness UpdateCheckerTests.testVersionsAreOrderedByTheirReleaseNumbers

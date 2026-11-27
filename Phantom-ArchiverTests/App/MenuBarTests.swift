@@ -138,8 +138,8 @@ final class MenuBarTests: XCTestCase {
                     .trimmingCharacters(in: .whitespacesAndNewlines)
             }
             XCTAssertEqual(opened, [
-                "open https://github.com/ARAS-Workspace/MacRAR/blob/main/\(readmes[language] ?? "")",
-                "open https://github.com/ARAS-Workspace/MacRAR/blob/main/CHANGELOG",
+                "open https://github.com/ARAS-Workspace/phantom-archiver/blob/main/\(readmes[language] ?? "")",
+                "open https://github.com/ARAS-Workspace/phantom-archiver/blob/main/CHANGELOG",
             ], "\(language)")
         }
     }
