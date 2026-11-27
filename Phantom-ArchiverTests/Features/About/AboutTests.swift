@@ -51,7 +51,7 @@ final class AboutTests: XCTestCase {
             .name(AppInfo.name),
             .detail(String(format: try text("about_version", in: .en), AppInfo.version)),
             .detail(copyright),
-            .link("github.com/\(UpdateChecker.repo)", AppDelegate.repository),
+            .link("github.com/\(UpdateChecker.repo)", AppInfo.repository),
         ])
     }
 
@@ -96,7 +96,7 @@ final class AboutTests: XCTestCase {
         for language in [LocalizationManager.Language.en, .tr] {
             XCTAssertEqual(Array(model().lines(manager(language)).dropFirst(4)),
                            [.notice(notice, link: try text("about_lgpl", in: language), licence: .lgpl),
-                            .source(try text("about_sevenzip_source", in: language), AppDelegate.sevenZipSource)], "\(language)")
+                            .source(try text("about_sevenzip_source", in: language), AppInfo.sevenZipSource)], "\(language)")
         }
     }
 
@@ -121,7 +121,7 @@ final class AboutTests: XCTestCase {
     func testTheRepositoryLinkGoesThroughTheDebugAnswers() throws {
         let model = try shownModel()
         let link = try XCTUnwrap(model.lines(loc).first { if case .link = $0 { true } else { false } })
-        XCTAssertEqual(printed { model.open(link) }, "open \(AppDelegate.repository.absoluteString)\n")
+        XCTAssertEqual(printed { model.open(link) }, "open \(AppInfo.repository.absoluteString)\n")
     }
 
     /// About offers 7-Zip's source, as section 6 of the LGPL asks of an app that links it statically: one of its lines

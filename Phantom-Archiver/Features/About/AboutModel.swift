@@ -9,13 +9,13 @@ struct AboutIdentity: Equatable {
     var copyright: String
     var repository: URL
     var sevenZipNotice: String
-    var sevenZipSource = AppDelegate.sevenZipSource
+    var sevenZipSource = AppInfo.sevenZipSource
 
     @MainActor static var bundled: AboutIdentity {
         let licence = Bundle.main.url(forResource: LicenceDocument.sevenZip.resource, withExtension: nil)
             .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
         return AboutIdentity(name: AppInfo.name, version: AppInfo.version, copyright: AppInfo.copyright,
-                             repository: AppDelegate.repository, sevenZipNotice: sevenZipNotice(in: licence) ?? "")
+                             repository: AppInfo.repository, sevenZipNotice: sevenZipNotice(in: licence) ?? "")
     }
 
     /// @witness AboutTests.testAboutCreditsOnlyTheHolderAnd7ZipWhileTheLicenceKeepsTheOriginalLine

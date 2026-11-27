@@ -103,20 +103,22 @@ final class ArchiveWindowTests: XCTestCase {
     // MARK: The app
 
     /// A window reaches the app only through the router it was made with: the app's windows have the app's, and no code
-    /// of the archive window names AppDelegate, which it reached through AppDelegate.shared in nine places.
+    /// of a feature names AppDelegate. The archive window reached it through AppDelegate.shared in nine places, and
+    /// About read its links from it.
     func testTheWindowReachesTheAppOnlyThroughItsRouter() throws {
         XCTAssertFalse(app.windows.isEmpty)
         XCTAssertTrue(app.windows.allSatisfy { $0.router === app }, "a window of the app's has another router")
-        let folder = Repository.sources.appendingPathComponent("Features/ArchiveWindow")
+        let folder = Repository.sources.appendingPathComponent("Features")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
         var found: [String] = []
-        for name in try FileManager.default.contentsOfDirectory(atPath: folder.path) where name.hasSuffix(".swift") {
-            let lines = try String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8).components(separatedBy: "\n")
+        for case let url as URL in files where url.pathExtension == "swift" {
+            let lines = try String(contentsOf: url, encoding: .utf8).components(separatedBy: "\n")
             for (index, line) in lines.enumerated()
             where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") && line.contains("AppDelegate") {
-                found.append("\(name):\(index + 1)")
+                found.append("\(url.lastPathComponent):\(index + 1)")
             }
         }
-        XCTAssertEqual(found, [], "the archive window names the app")
+        XCTAssertEqual(found, [], "a feature names the app")
     }
 
     // MARK: Drops

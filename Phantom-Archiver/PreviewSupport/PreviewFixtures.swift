@@ -5,7 +5,7 @@ import Foundation
 enum PreviewFixtures {
     static let identity = AboutIdentity(
         name: "Phantom-Archiver", version: "1.0.0 (7)", copyright: "\u{A9} 2026 R\u{131}za Emre ARAS",
-        repository: AppDelegate.repository, sevenZipNotice: "7-Zip Copyright (C) 1999-2026 Igor Pavlov.")
+        repository: AppInfo.repository, sevenZipNotice: "7-Zip Copyright (C) 1999-2026 Igor Pavlov.")
 
     static func aboutModel() -> AboutModel {
         AboutModel(identity: identity, openPage: { _ in }, showLicence: { _ in })
