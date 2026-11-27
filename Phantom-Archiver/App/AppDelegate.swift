@@ -154,19 +154,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// @witness ArchiveWindowTests.testOpeningAVolumeSetOpensItOnce
     /// @witness ArchiveWindowTests.testAFileThatDoesNotOpenAtLaunchLeavesAWindow
     func handleOpen(_ rawFiles: [String]) {
+        openOrCreate(rawFiles, reuse: nil, host: nil)
+    }
+
+    /// @witness OpenFilesTests.testFinderAndADropTakeItemsByOneRule
+    func openOrCreate(_ paths: [String], reuse: ArchiveWindow?, host: NSWindow?) {
         var seen = Set<String>()
-        let unique = rawFiles.map { Self.resolved($0) }.filter { seen.insert($0).inserted }
-        let files = VolumeSets.firstVolumes(unique)
-        let archives = files.filter { Self.isArchive($0) }
+        let files = VolumeSets.firstVolumes(paths.filter { seen.insert(Self.resolved($0)).inserted })
+        for archive in files where Self.isArchive(archive) { openArchive(archive, reuse: reuse) }
         let others = files.filter { !Self.isArchive($0) }
-        for archive in archives { openArchive(archive, reuse: nil) }
-        if !others.isEmpty {
-            compressWithDialog(items: others, host: nil) { [weak self] path in
-                if let path {
-                    self?.openArchive(path, reuse: nil)
-                } else if self?.windows.isEmpty == true {
-                    self?.showEmptyWindow()
-                }
+        guard !others.isEmpty else { return }
+        compressWithDialog(items: others, host: host) { [weak self, weak reuse] path in
+            if let path {
+                self?.openArchive(path, reuse: reuse)
+            } else if self?.windows.isEmpty == true {
+                self?.showEmptyWindow()
             }
         }
     }

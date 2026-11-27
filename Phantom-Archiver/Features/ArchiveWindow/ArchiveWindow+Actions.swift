@@ -170,19 +170,9 @@ extension ArchiveWindow {
     /// @witness ArchiveWindowTests.testOpeningAVolumeSetOpensItOnce
     /// @witness ArchiveWindowTests.testAnArchiveDroppedOntoAnEmptyWindowOpensInIt
     func handleDrop(_ urls: [URL]) {
-        MainLoop.later { [weak self] in self?.openOrCreateArchives(from: urls) }
-    }
-
-    private func openOrCreateArchives(from urls: [URL]) {
-        let picked = VolumeSets.firstVolumes(urls.map { $0.path })
-        for archive in picked where AppDelegate.isArchive(archive) {
-            AppDelegate.shared.openArchive(archive, reuse: self)
-        }
-        let others = picked.filter { !AppDelegate.isArchive($0) }
-        if !others.isEmpty {
-            AppDelegate.shared.compressWithDialog(items: others, host: window) { [weak self] path in
-                if let self, let path { AppDelegate.shared.openArchive(path, reuse: self) }
-            }
+        MainLoop.later { [weak self] in
+            guard let self else { return }
+            AppDelegate.shared.openOrCreate(urls.map(\.path), reuse: self, host: window)
         }
     }
 }

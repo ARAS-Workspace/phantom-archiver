@@ -7,10 +7,11 @@ import XCTest
 /// the tests opened them from the command line or through handleOpen.
 @MainActor
 final class OpenFilesTests: XCTestCase {
-    /// Keeps the item count of each Create Archive form it is asked to show, and cancels it; every other question
-    /// fails the test.
+    /// Keeps the item count and the archive's path of each Create Archive form it is asked to show, and cancels it;
+    /// every other question fails the test.
     private final class Forms: Prompter {
         private(set) var itemCounts: [Int] = []
+        private(set) var paths: [String] = []
 
         func ask(_ question: Question) -> Answer {
             XCTFail("asked \(question.title)")
@@ -34,6 +35,7 @@ final class OpenFilesTests: XCTestCase {
 
         func createArchive(_ form: CompressFormModel, on host: NSWindow?, completion: @escaping (CompressOptions?) -> Void) {
             itemCounts.append(MainActor.assumeIsolated { form.itemCount })
+            paths.append(MainActor.assumeIsolated { form.path })
             completion(nil)
         }
     }
@@ -92,6 +94,39 @@ final class OpenFilesTests: XCTestCase {
             Hosting.spin(0.5)
         }
         XCTAssertEqual(forms.itemCounts, [2])
+    }
+
+    /// Finder and a drop onto a window take items by one rule: one item given twice, itself and through a link to it, is
+    /// taken once, and each item is taken as it was given, a link by its own name. Finder took a link by its target's
+    /// name, so Create Archive named the archive after the target, and a drop took an item and a link to it as two.
+    func testFinderAndADropTakeItemsByOneRule() throws {
+        let folder = workspace.path("src/sub"), link = workspace.path("Link to sub")
+        try FileManager.default.createSymbolicLink(atPath: link, withDestinationPath: folder)
+        let forms = Forms()
+        let window = try XCTUnwrap(app.windows.first)
+        withPrompter(forms) {
+            app.application(NSApp, openFiles: [link])
+            XCTAssertTrue(Hosting.eventually { forms.itemCounts.count == 1 })
+            window.handleDrop([URL(fileURLWithPath: folder), URL(fileURLWithPath: link)])
+            XCTAssertTrue(Hosting.eventually { forms.itemCounts.count == 2 })
+        }
+        XCTAssertEqual(forms.itemCounts, [1, 1], "the drop took the folder and the link to it as two")
+        XCTAssertEqual(forms.paths.map { ($0 as NSString).deletingPathExtension }, [link, folder], "\(forms.paths)")
+    }
+
+    /// Files handed over while the app has no window, as when Finder starts it with them, leave an empty window once
+    /// their Create Archive is cancelled, so the app is not left up with nothing to show. The test host does not quit
+    /// when its last window closes.
+    func testACancelledFormWithNoWindowLeavesAnEmptyOne() {
+        for controller in app.windows { controller.close() }
+        XCTAssertTrue(app.windows.isEmpty)
+        let forms = Forms()
+        withPrompter(forms) {
+            app.application(NSApp, openFiles: [workspace.path("src/sub")])
+            XCTAssertTrue(Hosting.eventually { !forms.itemCounts.isEmpty })
+        }
+        XCTAssertTrue(Hosting.eventually { app.windows.count == 1 }, "\(app.windows.count) windows")
+        XCTAssertNil(app.windows.first?.model.archivePath)
     }
 
     /// An archive handed over while a window runs modally waits for the run to end, and opens then.
