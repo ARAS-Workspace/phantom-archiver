@@ -36,7 +36,6 @@ final class HostWindowToolbarTests: XCTestCase {
         .menu(.extractTo, symbol: "arrow.down.circle", label: "extract", tip: "toolbar_extract_tooltip",
               items: [(.extractHere, "action_extract_here"), (.extractToFolder, "action_extract_to_folder")]),
         .command(.testArchive, symbol: "checkmark.shield", label: "toolbar_test", tip: "toolbar_test_tooltip"),
-        .flexibleSpace,
         .search(label: "search_label", placeholder: "search_placeholder"),
         .language,
     ])
@@ -44,7 +43,7 @@ final class HostWindowToolbarTests: XCTestCase {
     private func host(_ model: Model) -> Hosted<Model, Content> {
         // Resizable and wide from the start, as the archive window: a window that starts small and grows to its content
         // squeezes the toolbar's title to no width while it lays out, which AppKit logs as conflicting constraints
-        var windowSpec = WindowSpec(chrome: .appKit(title: { _ in model.name }), style: [.titled, .closable, .resizable],
+        var windowSpec = WindowSpec(title: { _ in model.name }, style: [.titled, .closable, .resizable],
                                     sizing: .resizable(min: NSSize(width: 600, height: 200), initial: NSSize(width: 900, height: 300)))
         windowSpec.subtitle = { loc in loc.t("status_matches", model.name.count) }
         windowSpec.toolbar = spec
@@ -73,12 +72,11 @@ final class HostWindowToolbarTests: XCTestCase {
         XCTAssertFalse(toolbar.autosavesConfiguration, "the toolbar's configuration would be saved in the user's settings")
         XCTAssertEqual(host.window?.toolbarStyle, .expanded, "the style is not the spec's")
         let items = toolbar.items
-        XCTAssertEqual(items.map(\.label), [manager.t("extract"), manager.t("toolbar_test"), "", manager.t("search_label"), ""])
-        XCTAssertEqual(items.map(\.toolTip), [manager.t("toolbar_extract_tooltip"), manager.t("toolbar_test_tooltip"), nil, nil, "Türkçe"])
+        XCTAssertEqual(items.map(\.label), [manager.t("extract"), manager.t("toolbar_test"), manager.t("search_label"), ""])
+        XCTAssertEqual(items.map(\.toolTip), [manager.t("toolbar_extract_tooltip"), manager.t("toolbar_test_tooltip"), nil, "Türkçe"])
         let menu = try XCTUnwrap(items[0] as? NSMenuToolbarItem)
         XCTAssertEqual(menu.menu.items.map(\.title), [manager.t("action_extract_here"), manager.t("action_extract_to_folder")])
-        XCTAssertEqual(items[2].itemIdentifier, .flexibleSpace)
-        XCTAssertEqual((items[3] as? NSSearchToolbarItem)?.searchField.placeholderString, manager.t("search_placeholder"))
+        XCTAssertEqual((items[2] as? NSSearchToolbarItem)?.searchField.placeholderString, manager.t("search_placeholder"))
     }
 
     /// Each button, the button with a menu itself and each of its menu items run their commands, sent up the responder
@@ -146,7 +144,7 @@ final class HostWindowToolbarTests: XCTestCase {
         XCTAssertEqual(items[0].image?.accessibilityDescription, manager.t("extract"), "VoiceOver kept the old name")
         XCTAssertEqual(items[1].toolTip, manager.t("toolbar_test_tooltip"))
         XCTAssertEqual((items[0] as? NSMenuToolbarItem)?.menu.items.first?.title, manager.t("action_extract_here"))
-        XCTAssertEqual((items[3] as? NSSearchToolbarItem)?.searchField.placeholderString, manager.t("search_placeholder"))
+        XCTAssertEqual((items[2] as? NSSearchToolbarItem)?.searchField.placeholderString, manager.t("search_placeholder"))
         XCTAssertEqual(items.last?.toolTip, "English", "the flag kept the language it switched to")
         XCTAssertNotEqual(manager.t("action_extract_here"), LocalizationManager.preview(.en, defaults: defaults).t("action_extract_here"))
     }
@@ -226,7 +224,7 @@ final class HostWindowToolbarTests: XCTestCase {
     /// keeps no selected segment to send.
     func testANavigationGroupStandsBeforeTheTitleAndRunsItsCommands() throws {
         let model = Model()
-        var windowSpec = WindowSpec(chrome: .appKit(title: { _ in model.name }), style: [.titled, .closable, .resizable],
+        var windowSpec = WindowSpec(title: { _ in model.name }, style: [.titled, .closable, .resizable],
                                     sizing: .resizable(min: NSSize(width: 600, height: 200), initial: NSSize(width: 900, height: 300)))
         windowSpec.toolbar = ToolbarSpec(name: "NavigationToolbar", style: .unified, items: [
             .navigation(label: "toolbar_back_forward", steps: [

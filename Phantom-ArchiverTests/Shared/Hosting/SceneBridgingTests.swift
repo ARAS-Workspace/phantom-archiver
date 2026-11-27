@@ -2,9 +2,11 @@ import SwiftUI
 import XCTest
 @testable import PhantomArchiver
 
-/// A SwiftUI title and toolbar reach the AppKit window that hosts them (NSHostingController.sceneBridgingOptions) and
-/// follow a language switch, on the macOS the tests run on: 26 in CI, 27 locally. HostWindow's windows rely on it;
-/// where it fails, they build their title and toolbar in AppKit instead and renew them on LocalizationManager.didChange.
+/// A measurement of the platform, not of the app: a SwiftUI title and toolbar reach the AppKit window that hosts them
+/// (NSHostingController.sceneBridgingOptions) and follow a language switch, on the macOS the tests run on: 26 in CI, 27
+/// locally. HostWindow's windows do not use it: they build their title and toolbar in AppKit and renew them on
+/// LocalizationManager.didChange, and their hosting controllers bridge nothing. Moving the windows to a SwiftUI title or
+/// toolbar would reopen that choice, and this is what it would rest on.
 /// The language managers save to one suite of the class's own, emptied before and after each test.
 @MainActor
 final class SceneBridgingTests: XCTestCase {

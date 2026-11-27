@@ -10,7 +10,7 @@ enum AboutWindows {
     static func showAbout() {
         let host = about ?? Hosted(
             model: AboutModel(identity: .bundled, openPage: Dialogs.open, showLicence: showLicences),
-            spec: WindowSpec(chrome: .appKit(title: { loc in loc.t("menu_about", AppInfo.name) }))
+            spec: WindowSpec(title: { loc in loc.t("menu_about", AppInfo.name) })
         ) { AboutView(model: $0) }
         about = host
         show(host)
@@ -19,7 +19,7 @@ enum AboutWindows {
     static func showLicences(_ document: LicenceDocument) {
         let host = licences ?? Hosted(
             model: LicencesModel(texts: LicencesModel.bundled()),
-            spec: WindowSpec(chrome: .appKit(title: { loc in loc.t("licences_title") }),
+            spec: WindowSpec(title: { loc in loc.t("licences_title") },
                              style: [.titled, .closable, .miniaturizable, .resizable],
                              sizing: .resizable(min: NSSize(width: 480, height: 320), initial: NSSize(width: 640, height: 520)))
         ) { LicencesView(model: $0) }

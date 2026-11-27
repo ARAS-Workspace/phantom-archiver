@@ -9,7 +9,6 @@ struct ToolbarSpec {
         case search(label: String, placeholder: String)
         case navigation(label: String, steps: [Step])
         case language
-        case flexibleSpace
     }
 
     struct Step {
@@ -70,8 +69,7 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
     }
 
     private func identifier(_ index: Int) -> NSToolbarItem.Identifier {
-        if case .flexibleSpace = spec.items[index] { return .flexibleSpace }
-        return NSToolbarItem.Identifier("\(spec.name).\(index)")
+        NSToolbarItem.Identifier("\(spec.name).\(index)")
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -116,8 +114,6 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
             item = group
         case .language:
             item = languageFlag(id)
-        case .flexibleSpace:
-            return nil
         }
         label(item, index)
         return item
@@ -198,8 +194,6 @@ final class ToolbarBuilder: NSObject, NSToolbarDelegate {
             item.toolTip = other.displayName
             item.image = Self.flag(other)
             item.menuFormRepresentation?.title = "\(other.flag) \(other.displayName)"
-        case .flexibleSpace:
-            break
         }
     }
 }

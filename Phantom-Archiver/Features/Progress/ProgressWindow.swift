@@ -7,7 +7,7 @@ enum ProgressWindow {
 
     static func make(_ progress: OperationProgress) -> HostedAppKit<OperationProgress> {
         let icon = icon(for: progress.archive)
-        return HostedAppKit(model: progress, spec: WindowSpec(chrome: .appKit(title: { _ in AppInfo.name }), style: [.titled])) {
+        return HostedAppKit(model: progress, spec: WindowSpec(title: { _ in AppInfo.name }, style: [.titled])) {
             OperationProgressController(model: $0, icon: icon, localization: $1)
         }
     }

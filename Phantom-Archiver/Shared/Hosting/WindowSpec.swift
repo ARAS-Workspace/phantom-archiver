@@ -1,21 +1,15 @@
 import AppKit
 import SwiftUI
 
-/// @witness SceneBridgingTests
 /// @witness HostWindowTests.testAWindowFollowsItsContent
-/// @witness HostWindowTests.testABridgedTitleIsThereFromTheStartAndFollowsTheLanguage
+/// @witness HostWindowTests.testTheTitleFollowsTheLanguage
 struct WindowSpec {
-    enum Chrome {
-        case appKit(title: @MainActor (LocalizationManager) -> String)
-        case bridged(NSHostingSceneBridgingOptions)
-    }
-
     enum Sizing {
         case fitContent
         case resizable(min: NSSize, initial: NSSize)
     }
 
-    var chrome: Chrome
+    var title: @MainActor (LocalizationManager) -> String
     var style: NSWindow.StyleMask = [.titled, .closable]
     var sizing: Sizing = .fitContent
     var subtitle: (@MainActor (LocalizationManager) -> String)?

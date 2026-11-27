@@ -5,7 +5,7 @@ enum SettingsWindow {
     private(set) static var shown: HostedAppKit<SettingsModel>?
 
     static func make(_ model: SettingsModel, localization: LocalizationManager = loc) -> HostedAppKit<SettingsModel> {
-        HostedAppKit(model: model, spec: WindowSpec(chrome: .appKit(title: { loc in loc.t("prefs_title") })), localization: localization) {
+        HostedAppKit(model: model, spec: WindowSpec(title: { loc in loc.t("prefs_title") }), localization: localization) {
             SettingsController(model: $0, localization: $1)
         }
     }

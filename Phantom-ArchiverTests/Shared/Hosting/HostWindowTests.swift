@@ -36,7 +36,7 @@ final class HostWindowTests: XCTestCase {
     /// A window for `model`, or a model of its own, closed after the test.
     private func make(_ model: TestModel? = nil, sizing: WindowSpec.Sizing = .fitContent,
                       style: NSWindow.StyleMask = [.titled, .closable]) -> Hosted<TestModel, TestView> {
-        let spec = WindowSpec(chrome: .appKit(title: { _ in "Test" }), style: style, sizing: sizing)
+        let spec = WindowSpec(title: { _ in "Test" }, style: style, sizing: sizing)
         let host = Hosted(model: model ?? TestModel(), spec: spec) { TestView(model: $0) }
         opened.append(host)
         return host
@@ -151,7 +151,7 @@ final class HostWindowTests: XCTestCase {
     func testTheModalReturnsWhatTheModelFinishesWith() {
         func ask(_ action: @escaping @MainActor (NSWindow, AskModel) -> Void) -> String? {
             let model = AskModel()
-            let host = Hosted(model: model, spec: WindowSpec(chrome: .appKit(title: { _ in "Ask" }))) { AskView(model: $0) }
+            let host = Hosted(model: model, spec: WindowSpec(title: { _ in "Ask" })) { AskView(model: $0) }
             var outcome: String? = "unset"
             Hosting.whileModal({ action($0, model) }, run: { outcome = host.runModally() })
             return outcome
@@ -162,7 +162,7 @@ final class HostWindowTests: XCTestCase {
     }
 
     func testTheModalsCloseButtonCancels() {
-        let host = Hosted(model: AskModel(), spec: WindowSpec(chrome: .appKit(title: { _ in "Ask" }))) { AskView(model: $0) }
+        let host = Hosted(model: AskModel(), spec: WindowSpec(title: { _ in "Ask" })) { AskView(model: $0) }
         var outcome: String? = "unset"
         Hosting.whileModal({ $0.performClose(nil) }, run: { outcome = host.runModally() })
         XCTAssertNil(outcome)
@@ -171,14 +171,14 @@ final class HostWindowTests: XCTestCase {
     func testAClosedWindowLetsGoOfItsModel() {
         weak var model: TestModel?, host: HostWindow?, window: NSWindow?
         autoreleasepool {
-            let shown = Hosted(model: TestModel(), spec: WindowSpec(chrome: .appKit(title: { _ in "Test" }))) { TestView(model: $0) }
+            let shown = Hosted(model: TestModel(), spec: WindowSpec(title: { _ in "Test" })) { TestView(model: $0) }
             (model, host, window) = (shown.model, shown, shown.window)
             shown.present(.window)
             shown.close()
         }
         weak var modal: AskModel?
         autoreleasepool {
-            let asked = Hosted(model: AskModel(), spec: WindowSpec(chrome: .appKit(title: { _ in "Ask" }))) { AskView(model: $0) }
+            let asked = Hosted(model: AskModel(), spec: WindowSpec(title: { _ in "Ask" })) { AskView(model: $0) }
             modal = asked.model
             Hosting.whileModal({ $0.performClose(nil) }, run: { _ = asked.runModally() })
         }
@@ -193,7 +193,7 @@ final class HostWindowTests: XCTestCase {
     /// title the SwiftUI content gives as well never reaches the window.
     func testTheTitleFollowsTheLanguage() throws {
         let english = manager(.en)
-        let spec = WindowSpec(chrome: .appKit(title: { $0.t("menu_about", "Test Archiver") }))
+        let spec = WindowSpec(title: { $0.t("menu_about", "Test Archiver") })
         let host = Hosted(model: TestModel(), spec: spec, localization: english) { TitledView(model: $0) }
         opened.append(host)
         host.present(.window)
@@ -206,20 +206,5 @@ final class HostWindowTests: XCTestCase {
         english.current = .tr
         Hosting.spin(0.2)
         XCTAssertEqual(window.title, try about(.tr))
-        XCTAssertEqual(host.bridging, [])
-    }
-
-    /// SwiftUI's chrome: the title is bridged in from the start, and follows the language.
-    func testABridgedTitleIsThereFromTheStartAndFollowsTheLanguage() throws {
-        let english = manager(.en)
-        let host = Hosted(model: TestModel(), spec: WindowSpec(chrome: .bridged(.title)), localization: english) { TitledView(model: $0) }
-        opened.append(host)
-        host.present(.window)
-        let window = try XCTUnwrap(host.window)
-        let title = try text("prefs_title", in: .en), turkish = try text("prefs_title", in: .tr)
-        XCTAssertTrue(Hosting.eventually { window.title == title }, window.title)
-        english.current = .tr
-        XCTAssertTrue(Hosting.eventually { window.title == turkish }, window.title)
-        XCTAssertEqual(host.bridging, .title)
     }
 }

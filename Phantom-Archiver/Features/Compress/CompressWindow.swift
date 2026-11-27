@@ -6,7 +6,7 @@ import AppKit
 @MainActor
 enum CompressWindow {
     static func make(_ model: CompressFormModel) -> HostedAppKit<CompressFormModel> {
-        HostedAppKit(model: model, spec: WindowSpec(chrome: .appKit(title: { loc in loc.t("compress_title") }))) {
+        HostedAppKit(model: model, spec: WindowSpec(title: { loc in loc.t("compress_title") })) {
             CompressFormController(model: $0, localization: $1)
         }
     }

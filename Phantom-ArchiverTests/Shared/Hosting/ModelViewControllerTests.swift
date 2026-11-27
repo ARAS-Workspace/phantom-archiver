@@ -26,7 +26,7 @@ final class ModelViewControllerTests: XCTestCase {
     }
 
     private func host() -> HostedAppKit<SampleModel> {
-        HostedAppKit(model: SampleModel(), spec: WindowSpec(chrome: .appKit(title: { _ in "Sample" })), localization: manager) {
+        HostedAppKit(model: SampleModel(), spec: WindowSpec(title: { _ in "Sample" }), localization: manager) {
             SampleController(model: $0, localization: $1)
         }
     }
@@ -99,7 +99,7 @@ final class ModelViewControllerTests: XCTestCase {
     /// passed: a failure means they never followed in the run, not that they were read too early.
     func testAModalRunFromTheMainQueueFollowsTheModel() {
         let model = SampleModel()
-        let host = HostedAppKit(model: model, spec: WindowSpec(chrome: .appKit(title: { _ in "Sample " + model.text })),
+        let host = HostedAppKit(model: model, spec: WindowSpec(title: { _ in "Sample " + model.text }),
                                 localization: manager) { SampleController(model: $0, localization: $1) }
         var followed: [Bool] = []
         var returned = false

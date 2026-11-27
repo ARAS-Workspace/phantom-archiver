@@ -4,7 +4,7 @@ import AppKit
 @MainActor
 enum PromptWindow {
     static func make(_ model: PromptModel) -> HostedAppKit<PromptModel> {
-        HostedAppKit(model: model, spec: WindowSpec(chrome: .appKit(title: { _ in "" }), style: [.titled])) {
+        HostedAppKit(model: model, spec: WindowSpec(title: { _ in "" }, style: [.titled])) {
             PromptController(model: $0, localization: $1)
         }
     }

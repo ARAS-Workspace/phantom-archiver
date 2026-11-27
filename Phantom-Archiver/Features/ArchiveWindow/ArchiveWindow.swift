@@ -54,7 +54,7 @@ final class ArchiveWindow: HostedModel {
     static func make(savedFrame: NSWindow.PersistableFrameDescriptor? = nil, model: ArchiveWindowModel? = nil,
                      localization: LocalizationManager = loc, router: (any WindowRouter)? = nil) -> ArchiveWindow {
         let archive = ArchiveWindow(model: model, localization: localization, router: router)
-        var spec = WindowSpec(chrome: .appKit(title: { [weak archive] _ in archive?.model.title ?? AppInfo.name }),
+        var spec = WindowSpec(title: { [weak archive] _ in archive?.model.title ?? AppInfo.name },
                               style: [.titled, .closable, .miniaturizable, .resizable],
                               sizing: .resizable(min: ArchiveWindowView.listMinimum, initial: NSSize(width: 900, height: 560)))
         spec.subtitle = { [weak archive] _ in archive?.model.subtitle ?? "" }

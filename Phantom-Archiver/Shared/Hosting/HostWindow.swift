@@ -3,16 +3,14 @@ import SwiftUI
 
 /// @witness HostWindowTests
 /// @witness HostWindowCommandTests
-/// @witness SceneBridgingTests
 /// @witness HostWindowToolbarTests.testAResizableWindowNeverShrinksWhileItTakesItsContent
 @MainActor
 class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NSToolbarItemValidation, @MainActor CommandResponder {
     private(set) static var registered: [HostWindow] = []
     private(set) var presentations = 0
-    private(set) var bridging: NSHostingSceneBridgingOptions = []
     private let target: any HostedModel
     private let localization: LocalizationManager
-    private let title: (@MainActor (LocalizationManager) -> String)?
+    private let title: @MainActor (LocalizationManager) -> String
     private let subtitle: (@MainActor (LocalizationManager) -> String)?
     private var toolbarBuilder: ToolbarBuilder?
     private var pending: Timer?
@@ -22,7 +20,7 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
     fileprivate init(target: any HostedModel, spec: WindowSpec, localization: LocalizationManager, content: NSViewController) {
         self.target = target
         self.localization = localization
-        if case .appKit(let title) = spec.chrome { self.title = title } else { title = nil }
+        title = spec.title
         subtitle = spec.subtitle
         var initial = NSSize(width: 100, height: 100)
         if case .resizable(_, let size) = spec.sizing { initial = size }
@@ -32,21 +30,16 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
         UnseenWindows.apply(to: window)
         super.init(window: window)
         window.delegate = self
-        switch spec.chrome {
-        case .appKit:
-            followChrome()
-            NotificationCenter.default.addObserver(
-                self, selector: #selector(languageDidChange), name: LocalizationManager.didChange, object: localization)
-            if let toolbar = spec.toolbar {
-                let builder = ToolbarBuilder(spec: toolbar, localization: localization,
-                                             search: { [weak self] in self?.target.search($0) },
-                                             validate: { [weak self] in self?.validateToolbarItem($0) ?? false })
-                toolbarBuilder = builder
-                window.toolbar = builder.toolbar()
-                window.toolbarStyle = toolbar.style
-            }
-        case .bridged(let options):
-            bridging = options
+        followChrome()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(languageDidChange), name: LocalizationManager.didChange, object: localization)
+        if let toolbar = spec.toolbar {
+            let builder = ToolbarBuilder(spec: toolbar, localization: localization,
+                                         search: { [weak self] in self?.target.search($0) },
+                                         validate: { [weak self] in self?.validateToolbarItem($0) ?? false })
+            toolbarBuilder = builder
+            window.toolbar = builder.toolbar()
+            window.toolbarStyle = toolbar.style
         }
         if case .resizable = spec.sizing { content.view.setFrameSize(initial) }
         window.contentViewController = content
@@ -69,7 +62,7 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
     }
 
     @objc private func languageDidChange() {
-        if let title { window?.title = title(localization) }
+        window?.title = title(localization)
         if let toolbar = window?.toolbar { toolbarBuilder?.relabel(toolbar) }
     }
 
@@ -77,9 +70,8 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
     /// @witness HostWindowTests.testTheTitleFollowsTheLanguage
     /// @witness ModelViewControllerTests.testAModalRunFromTheMainQueueFollowsTheModel
     private func followChrome() {
-        guard title != nil || subtitle != nil else { return }
         withObservationTracking {
-            if let title { window?.title = title(localization) }
+            window?.title = title(localization)
             if let subtitle { window?.subtitle = subtitle(localization) }
         } onChange: { [weak self] in
             MainLoop.later { self?.followChrome() }
@@ -213,7 +205,7 @@ final class Hosted<Model: HostedModel, Root: View>: HostWindow {
         case .fitContent: hosting.sizingOptions = [.preferredContentSize]
         case .resizable: hosting.sizingOptions = [.minSize]
         }
-        if case .bridged(let options) = spec.chrome { hosting.sceneBridgingOptions = options } else { hosting.sceneBridgingOptions = [] }
+        hosting.sceneBridgingOptions = []
         super.init(target: model, spec: spec, localization: localization, content: hosting)
     }
 

@@ -14,7 +14,7 @@ final class HostWindowCommandTests: XCTestCase {
     }
 
     private func shown(_ model: TestModel) throws -> (Hosted<TestModel, TestView>, NSWindow) {
-        let made = Hosted(model: model, spec: WindowSpec(chrome: .appKit(title: { _ in "Commands" }))) { TestView(model: $0) }
+        let made = Hosted(model: model, spec: WindowSpec(title: { _ in "Commands" })) { TestView(model: $0) }
         host = made
         made.present(.window)
         return (made, try XCTUnwrap(made.window))

@@ -205,7 +205,7 @@ final class CompressWindowTests: XCTestCase {
         let suite = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         for language in LocalizationManager.Language.allCases {
             let manager = LocalizationManager.preview(language, defaults: suite)
-            let host = HostedAppKit(model: model(), spec: WindowSpec(chrome: .appKit(title: { _ in "" })), localization: manager) {
+            let host = HostedAppKit(model: model(), spec: WindowSpec(title: { _ in "" }), localization: manager) {
                 CompressFormController(model: $0, localization: $1)
             }
             host.present(.window)
