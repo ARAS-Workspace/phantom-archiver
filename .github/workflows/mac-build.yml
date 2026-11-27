@@ -2,7 +2,7 @@ name: Phantom-Archiver - Build Validation
 
 on:
   push:
-    branches: [ "dev/phantom-archiver" ]
+    branches: [ "main" ]
 
 permissions: {}
 
@@ -17,6 +17,9 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
+
+      - name: Show the toolchain
+        run: xcodebuild -version && swift --version
 
       - name: Verify SevenZipKit checksum
         run: (cd Libraries/SevenZipKit && shasum -a 256 -c CHECKSUM.sha256)
