@@ -8,7 +8,7 @@ struct ArchiveWindowView: View {
     let archive: ArchiveWindow
 
     static let listMinimum = CGSize(width: 560, height: 300)
-    static let panelWidth: CGFloat = 260
+    static let firstPreviewWidth: CGFloat = 260
     static let previewWidths: ClosedRange<CGFloat> = 200...600
 
     var body: some View {

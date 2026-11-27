@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// @witness ArchiveWindowViewTests.testInfoOpensAndClosesThePanel
+/// @witness ArchiveWindowViewTests.testThePreviewButtonOpensAndClosesThePanel
 /// @witness ArchiveWindowViewTests.testThePanelsButtonsExtractItsSubject
 /// @witness PreviewCatalogTests.testEveryEntryDrawsInBothLanguagesAndSchemesAndFollowsASwitch
 struct ArchivePreviewView: View {

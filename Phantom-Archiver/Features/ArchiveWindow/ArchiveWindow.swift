@@ -11,7 +11,7 @@ final class ArchiveWindow: HostedModel {
 
     let model: ArchiveWindowModel
     var showsPreview = false
-    private(set) var previewWidth = ArchiveWindowView.panelWidth
+    private(set) var previewWidth = ArchiveWindowView.firstPreviewWidth
     @ObservationIgnored let localization: LocalizationManager
     @ObservationIgnored let router: (any WindowRouter)?
     @ObservationIgnored private(set) var list: ArchiveOutlineController!

@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// @witness ArchiveWindowViewTests.testInfoOpensAndClosesThePanel
+/// @witness ArchiveWindowViewTests.testThePreviewButtonOpensAndClosesThePanel
 /// @witness ArchiveWindowViewTests.testThePathBarGoesWhereItIsPressed
 struct FixedImage: NSViewRepresentable {
     let image: NSImage

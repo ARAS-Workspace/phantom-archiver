@@ -3,8 +3,8 @@ import XCTest
 @testable import PhantomArchiver
 
 /// The archive window as it is drawn, unseen, and read as VoiceOver reads it: its title, subtitle and toolbar, the
-/// empty window's hint, Open and New, the status line and the text for a search that finds nothing, the info panel
-/// that Info opens and closes, the list in the window's language, the list in the responder chain where Quick Look
+/// empty window's hint, Open and New, the status line and the text for a search that finds nothing, the preview
+/// panel that Preview opens and closes, the list in the window's language, the list in the responder chain where Quick Look
 /// looks for it, and the window let go once it has closed. The windows draw in a language manager saving to a suite of
 /// the class's own; the questions get the debug answers.
 @MainActor
@@ -69,7 +69,7 @@ final class ArchiveWindowViewTests: XCTestCase {
         XCTAssertEqual(window.toolbar?.items.map(\.label), labels.map { manager.t($0) } + [""],
                        "the flag comes last, beside the search field")
         XCTAssertEqual(window.toolbar?.items.last?.toolTip, manager.current.other.displayName)
-        XCTAssertFalse(archive.showsPreview, "the info panel came up open")
+        XCTAssertFalse(archive.showsPreview, "the preview panel came up open")
 
         let path = workspace.path("pack.zip")
         create(path, workspace.sources, SevenZipBridge.CreateOptions(format: "zip"))
@@ -231,10 +231,10 @@ final class ArchiveWindowViewTests: XCTestCase {
         XCTAssertTrue(Hosting.eventually { archive.model.folder.path == "sub" }, "the selected folder was not gone into")
     }
 
-    /// Info on the toolbar opens the panel with the archive's facts, the selection's in their place as it changes, as
+    /// Preview on the toolbar opens the panel with the archive's facts, the selection's in their place as it changes, as
     /// Finder's preview shows one subject, and closes it, at once after opening too: SwiftUI's inspector, used first,
     /// reopened itself when it was closed within 0.3 s of opening.
-    func testInfoOpensAndClosesThePanel() throws {
+    func testThePreviewButtonOpensAndClosesThePanel() throws {
         let archive = try shown()
         let host = try XCTUnwrap(archive.host)
         let location = manager.t("inspector_location")
@@ -292,7 +292,7 @@ final class ArchiveWindowViewTests: XCTestCase {
         press("action_extract_selected_to", asking: "panel_extract_selected_destination")
     }
 
-    /// The window keeps room for the list, and for the info panel beside it while it is open: AppKit is given the least
+    /// The window keeps room for the list, and for the preview panel beside it while it is open: AppKit is given the least
     /// size the content needs, and a window narrower than that grows when the panel opens.
     func testTheWindowKeepsRoomForTheListAndThePanel() throws {
         let archive = try shown()
