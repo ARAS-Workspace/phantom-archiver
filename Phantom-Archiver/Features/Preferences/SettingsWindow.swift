@@ -14,7 +14,6 @@ enum SettingsWindow {
         let host = shown ?? make(SettingsModel())
         shown = host
         host.model.reload()
-        Dialogs.activate()
-        if host.window?.isVisible == true { host.showWindow(nil) } else { host.present(.window) }
+        host.bringToFront()
     }
 }

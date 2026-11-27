@@ -44,7 +44,7 @@ struct CompressOptions: Equatable {
         return options.writtenPath
     }
 
-    private var mx: Int32 { [0, 1, 3, 5, 7, 9][max(0, min(5, level))] }
+    private var mx: Int32 { CompressionLevel.nearest(level).mx }
 
     /// @witness CompressOptionsTests.testVolumeSizes
     var volumeBytes: UInt64? {

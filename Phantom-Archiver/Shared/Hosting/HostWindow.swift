@@ -122,6 +122,13 @@ class HostWindow: NSWindowController, NSWindowDelegate, NSMenuItemValidation, NS
         }
     }
 
+    /// @witness SettingsWindowTests
+    /// @witness AboutTests
+    func bringToFront() {
+        Dialogs.activate()
+        if window?.isVisible == true { showWindow(nil) } else { present(.window) }
+    }
+
     /// @witness HostWindowTests.testADelayedWindowNeverShowsForAnInstantOperation
     func dismiss() {
         pending?.invalidate()
@@ -235,4 +242,11 @@ final class HostedAppKit<Model: HostedModel>: HostWindow {
 extension HostedAppKit where Model: ModalModel {
     /// @witness ModelViewControllerTests.testTheModalReturnsWhatTheModelFinishesWith
     func runModally() -> Model.Outcome? { runModally(model) }
+
+    /// @witness CompressWindowTests
+    /// @witness PromptWindowTests
+    func run() -> Model.Outcome? {
+        defer { close() }
+        return runModally()
+    }
 }

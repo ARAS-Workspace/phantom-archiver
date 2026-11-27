@@ -37,10 +37,7 @@ extension AppDelegate {
                 opts.password = DebugVariable.password.value()
                 opts.encryptNames = DebugVariable.encryptNames.value() != nil
             }
-            Ops.compress(items: existing, options: opts, host: nil) { ok, path in
-                if ok, Prefs.revealAfterCompress { Ops.revealInFinder(path) }
-                self.finishCommand()
-            }
+            self.compress(existing, options: opts, host: nil) { _, _ in self.finishCommand() }
         case .compressDialog(let items):
             let existing = items.filter { FileManager.default.fileExists(atPath: $0) }
             guard !existing.isEmpty else { self.finishCommand(); return }

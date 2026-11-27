@@ -36,7 +36,9 @@ final class PrefsStore {
         set { defaults.set(newValue.rawValue, forKey: "DefaultFormat") }
     }
     var defaultLevel: Int {
-        get { defaults.object(forKey: "DefaultLevel") == nil ? 3 : max(0, min(5, defaults.integer(forKey: "DefaultLevel"))) }
+        get {
+            defaults.object(forKey: "DefaultLevel") == nil ? 3 : CompressionLevel.nearest(defaults.integer(forKey: "DefaultLevel")).rawValue
+        }
         set { defaults.set(newValue, forKey: "DefaultLevel") }
     }
     var solid: Bool { get { defaults.bool(forKey: "DefaultSolid") } set { defaults.set(newValue, forKey: "DefaultSolid") } }
@@ -57,7 +59,7 @@ final class PrefsStore {
         get {
             guard defaults.object(forKey: "CreateArchiveFormat") != nil,
                   let format = ArchiveFormat(rawValue: defaults.integer(forKey: "CreateArchiveFormat")) else { return nil }
-            return CreateChoices(format: format, level: max(0, min(5, defaults.integer(forKey: "CreateArchiveLevel"))),
+            return CreateChoices(format: format, level: CompressionLevel.nearest(defaults.integer(forKey: "CreateArchiveLevel")).rawValue,
                                  solid: defaults.bool(forKey: "CreateArchiveSolid"),
                                  recoveryRecord: defaults.bool(forKey: "CreateArchiveRecovery"))
         }

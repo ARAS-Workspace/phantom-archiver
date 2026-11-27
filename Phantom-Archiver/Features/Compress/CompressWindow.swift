@@ -12,9 +12,7 @@ enum CompressWindow {
     }
 
     static func run(_ model: CompressFormModel) -> CompressOptions? {
-        let window = make(model)
-        defer { window.close() }
-        return window.runModally()
+        make(model).run()
     }
 
     /// @witness ArchiveWindowTests.testItemsDroppedOntoAnOpenArchiveOpenOrCreateArchives

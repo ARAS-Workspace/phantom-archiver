@@ -10,8 +10,6 @@ enum PromptWindow {
     }
 
     static func run(_ model: PromptModel) -> PromptModel.Reply? {
-        let window = make(model)
-        defer { window.close() }
-        return window.runModally()
+        make(model).run()
     }
 }

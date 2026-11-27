@@ -29,7 +29,6 @@ enum AboutWindows {
     }
 
     private static func show(_ host: HostWindow) {
-        Dialogs.activate()
-        if host.window?.isVisible == true { host.showWindow(nil) } else { host.present(.window) }
+        host.bringToFront()
     }
 }

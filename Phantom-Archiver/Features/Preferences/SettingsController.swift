@@ -8,7 +8,7 @@ import SwiftUI
 @MainActor
 final class SettingsController: ModelViewController {
     let model: SettingsModel
-    private static let levels = ["level_store", "level_fastest", "level_fast", "level_normal", "level_good", "level_best"]
+    private static let levels = CompressionLevel.allCases.map(\.key)
     private let quickCompress = NSTextField(labelWithString: "")
     private let behaviour = NSTextField(labelWithString: "")
     private let formatName = NSTextField(labelWithString: "")

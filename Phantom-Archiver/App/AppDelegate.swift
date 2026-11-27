@@ -238,10 +238,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, Window
         let form = MainActor.assumeIsolated { CompressFormModel(options: opts, itemCount: items.count) }
         Dialogs.createArchive(form, on: host) { chosen in
             guard let chosen else { completion(nil); return }
-            Ops.compress(items: items, options: chosen, host: host) { ok, path in
-                if ok, Prefs.revealAfterCompress { Ops.revealInFinder(path) }
-                completion(ok ? path : nil)
-            }
+            self.compress(items, options: chosen, host: host) { ok, path in completion(ok ? path : nil) }
+        }
+    }
+
+    /// @witness CommandLineModeTests
+    func compress(_ items: [String], options: CompressOptions, host: NSWindow?, then done: @escaping (Bool, String) -> Void) {
+        Ops.compress(items: items, options: options, host: host) { ok, path in
+            if ok, Prefs.revealAfterCompress { Ops.revealInFinder(path) }
+            done(ok, path)
         }
     }
 }

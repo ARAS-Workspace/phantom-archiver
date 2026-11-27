@@ -9,6 +9,8 @@ struct ArchivePreviewView: View {
     @Environment(LocalizationManager.self) private var loc
     let archive: ArchiveWindow
 
+    private static let iconSide: CGFloat = 64
+
     private static let titles: [Command: String] = [
         .extractHere: "action_extract_here", .extractTo: "action_extract_to",
         .extractSelectedHere: "action_extract_selected_here", .extractSelectedTo: "action_extract_selected_to",
@@ -19,7 +21,7 @@ struct ArchivePreviewView: View {
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        IconView(image: Self.image(preview.icon))
+                        FixedImage(image: Self.image(preview.icon), scaling: .scaleProportionallyUpOrDown, side: Self.iconSide)
                             .accessibilityHidden(true)
                         Text(preview.title)
                             .font(.headline)
@@ -45,8 +47,8 @@ struct ArchivePreviewView: View {
 
     private static func image(_ icon: ArchiveWindowModel.PreviewIcon) -> NSImage {
         switch icon {
-        case let .archive(name), let .file(name): SystemIcons.icon(ofType: (name as NSString).pathExtension, side: IconView.side)
-        case .folder: SystemIcons.icon(for: .folder, side: IconView.side)
+        case let .archive(name), let .file(name): SystemIcons.icon(ofType: (name as NSString).pathExtension, side: iconSide)
+        case .folder: SystemIcons.icon(for: .folder, side: iconSide)
         case .several: NSImage(named: NSImage.multipleDocumentsName) ?? NSImage()
         }
     }
@@ -63,24 +65,5 @@ struct ArchivePreviewView: View {
             }
         }
         .font(.callout)
-    }
-}
-
-private struct IconView: NSViewRepresentable {
-    static let side: CGFloat = 64
-    let image: NSImage
-
-    func makeNSView(context: Context) -> NSImageView {
-        let view = NSImageView(image: image)
-        view.imageScaling = .scaleProportionallyUpOrDown
-        return view
-    }
-
-    func updateNSView(_ view: NSImageView, context: Context) {
-        view.image = image
-    }
-
-    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSImageView, context: Context) -> CGSize? {
-        CGSize(width: Self.side, height: Self.side)
     }
 }

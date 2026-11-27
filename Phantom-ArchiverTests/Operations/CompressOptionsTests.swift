@@ -68,6 +68,15 @@ final class CompressOptionsTests: XCTestCase {
         XCTAssertFalse(create.options.encryptHeaders)
     }
 
+    /// Each of the six levels packs with its 7-Zip level (-mx): store 0, then 1, 3, 5, 7 and 9; a level saved out of
+    /// range packs as the nearest.
+    func testEachLevelPacksWithItsSevenZipLevel() throws {
+        for (level, mx) in zip(-1...6, [0, 0, 1, 3, 5, 7, 9, 9] as [Int32]) {
+            let create = try XCTUnwrap(sevenZip(options(.sevenZip) { $0.level = level }.buildSteps(items: ["/src/a"])[0]))
+            XCTAssertEqual(create.options.level, mx, "level \(level)")
+        }
+    }
+
     func testZipUsesAESWithAPassword() throws {
         let create = try XCTUnwrap(sevenZip(options(.zip) { $0.password = "pw"; $0.level = 0 }.buildSteps(items: ["/src/a"])[0]))
         XCTAssertEqual(create.options.format, "zip")

@@ -8,7 +8,7 @@ import SwiftUI
 @MainActor
 final class CompressFormController: ModelViewController {
     let model: CompressFormModel
-    private static let levels = ["level_store", "level_fastest", "level_fast", "level_normal", "level_good", "level_best"]
+    private static let levels = CompressionLevel.allCases.map(\.key)
     private static let names = ["compress_label_archive", "compress_label_format", "compress_label_level", "compress_label_password",
                                 "compress_label_password_repeat", "compress_label_volumes", "compress_label_options"]
     private let header = NSTextField(labelWithString: "")
