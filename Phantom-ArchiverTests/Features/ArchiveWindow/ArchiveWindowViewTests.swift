@@ -30,9 +30,10 @@ final class ArchiveWindowViewTests: XCTestCase {
         workspace = nil
     }
 
-    /// A window up, unseen, in the class's language manager, with a ZIP of the sources open in it unless `empty`.
+    /// A window up, unseen, in the class's language manager and routed through the app, with a ZIP of the sources open in
+    /// it unless `empty`.
     func shown(empty: Bool = false) throws -> ArchiveWindow {
-        let archive = ArchiveWindow.make(localization: manager)
+        let archive = ArchiveWindow.make(localization: manager, router: AppDelegate.shared)
         addTeardownBlock { archive.close() }
         archive.show()
         if !empty {

@@ -1,7 +1,7 @@
 import AppKit
 import UniformTypeIdentifiers
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WindowRouter {
 
     static var shared: AppDelegate!
 
@@ -135,7 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @discardableResult
     func showEmptyWindow() -> ArchiveWindow {
         let archive = MainActor.assumeIsolated {
-            let archive = ArchiveWindow.make()
+            let archive = ArchiveWindow.make(router: self)
             archive.show()
             return archive
         }
@@ -143,8 +143,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return archive
     }
 
-    func windowClosed(_ archive: ArchiveWindow) {
+    func closed(_ archive: ArchiveWindow) {
         windows.removeAll { $0 === archive }
+    }
+
+    /// @witness ArchiveWindowTests.testAnArchiveInsideOpensInAWindowOfItsOwn
+    func window(for origin: ArchiveWindowModel.Origin) -> ArchiveWindow? {
+        MainActor.assumeIsolated { windows.first { $0.model.origin == origin } }
     }
 
     static func resolved(_ path: String) -> String {
@@ -187,7 +192,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             } else if let empty = windows.first(where: { $0.model.info == nil && $0.model.archivePath == nil }) {
                 archive = empty
             } else {
-                archive = ArchiveWindow.make()
+                archive = ArchiveWindow.make(router: self)
                 windows.append(archive)
                 created = true
             }
@@ -217,7 +222,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// @witness ArchiveWindowTests.testAnArchiveInsideOpensInAWindowOfItsOwn
     func openNested(_ path: String, from origin: ArchiveWindowModel.Origin, copy: String) {
         MainActor.assumeIsolated {
-            let archive = ArchiveWindow.make()
+            let archive = ArchiveWindow.make(router: self)
             windows.append(archive)
             archive.copy = copy
             archive.show()

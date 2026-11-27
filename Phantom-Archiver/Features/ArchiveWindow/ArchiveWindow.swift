@@ -13,6 +13,7 @@ final class ArchiveWindow: HostedModel {
     var showsPreview = false
     private(set) var previewWidth = ArchiveWindowView.panelWidth
     @ObservationIgnored let localization: LocalizationManager
+    @ObservationIgnored let router: (any WindowRouter)?
     @ObservationIgnored private(set) var list: ArchiveOutlineController!
     @ObservationIgnored private(set) var host: Host?
     @ObservationIgnored var copy: String?
@@ -39,9 +40,10 @@ final class ArchiveWindow: HostedModel {
         Self.previewWidthStore?.set(Double(previewWidth), forKey: Self.previewWidthKey)
     }
 
-    init(model: ArchiveWindowModel? = nil, localization: LocalizationManager = loc) {
+    init(model: ArchiveWindowModel? = nil, localization: LocalizationManager = loc, router: (any WindowRouter)? = nil) {
         self.model = model ?? ArchiveWindowModel()
         self.localization = localization
+        self.router = router
         if let saved = Self.previewWidthStore?.object(forKey: Self.previewWidthKey) as? Double { previewWidth = saved }
         list = ArchiveOutlineController(archive: self)
         list.applyLanguage(localization)
@@ -50,8 +52,8 @@ final class ArchiveWindow: HostedModel {
     /// @witness ArchiveWindowPlacementTests.testAWindowOpensAtTheFrameSavedAndAsLarge
     /// @witness ArchiveWindowPlacementTests.testAWindowWithNothingSavedOpensInTheMiddle
     static func make(savedFrame: NSWindow.PersistableFrameDescriptor? = nil, model: ArchiveWindowModel? = nil,
-                     localization: LocalizationManager = loc) -> ArchiveWindow {
-        let archive = ArchiveWindow(model: model, localization: localization)
+                     localization: LocalizationManager = loc, router: (any WindowRouter)? = nil) -> ArchiveWindow {
+        let archive = ArchiveWindow(model: model, localization: localization, router: router)
         var spec = WindowSpec(chrome: .appKit(title: { [weak archive] _ in archive?.model.title ?? AppInfo.name }),
                               style: [.titled, .closable, .miniaturizable, .resizable],
                               sizing: .resizable(min: ArchiveWindowView.listMinimum, initial: NSSize(width: 900, height: 560)))
@@ -139,7 +141,7 @@ final class ArchiveWindow: HostedModel {
     }
 
     func didClose() {
-        AppDelegate.shared.windowClosed(self)
+        router?.closed(self)
         dropCopy()
         list.clearPreview()
         let closed = host

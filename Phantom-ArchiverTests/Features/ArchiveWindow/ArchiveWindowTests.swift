@@ -72,9 +72,10 @@ final class ArchiveWindowTests: XCTestCase {
         return archive
     }
 
-    /// A window with `archive` open in it, outside the app's list of windows: a target to drop onto.
+    /// A window with `archive` open in it, outside the app's list of windows and routed through the app: a target to
+    /// drop onto.
     private func window(showing archive: String) throws -> ArchiveWindow {
-        let controller = ArchiveWindow.make()
+        let controller = ArchiveWindow.make(router: app)
         controller.show()
         controller.open(archive)
         XCTAssertNotNil(controller.model.info, "\(archive) did not open")
@@ -97,6 +98,25 @@ final class ArchiveWindowTests: XCTestCase {
         let end = Date(timeIntervalSinceNow: timeout)
         while !condition(), Date() < end { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05)) }
         return condition()
+    }
+
+    // MARK: The app
+
+    /// A window reaches the app only through the router it was made with: the app's windows have the app's, and no code
+    /// of the archive window names AppDelegate, which it reached through AppDelegate.shared in nine places.
+    func testTheWindowReachesTheAppOnlyThroughItsRouter() throws {
+        XCTAssertFalse(app.windows.isEmpty)
+        XCTAssertTrue(app.windows.allSatisfy { $0.router === app }, "a window of the app's has another router")
+        let folder = Repository.sources.appendingPathComponent("Features/ArchiveWindow")
+        var found: [String] = []
+        for name in try FileManager.default.contentsOfDirectory(atPath: folder.path) where name.hasSuffix(".swift") {
+            let lines = try String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8).components(separatedBy: "\n")
+            for (index, line) in lines.enumerated()
+            where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") && line.contains("AppDelegate") {
+                found.append("\(name):\(index + 1)")
+            }
+        }
+        XCTAssertEqual(found, [], "the archive window names the app")
     }
 
     // MARK: Drops
@@ -435,7 +455,7 @@ final class ArchiveWindowTests: XCTestCase {
         var locked = SevenZipBridge.CreateOptions(format: "7z", password: "pw")
         locked.encryptHeaders = true
         create(workspace.path("locked.7z"), workspace.sources, locked)
-        let shown = ArchiveWindow.make()
+        let shown = ArchiveWindow.make(router: app)
         app.windows.append(shown)
         shown.show()
         shown.open(try makeArchive("shown.zip"))

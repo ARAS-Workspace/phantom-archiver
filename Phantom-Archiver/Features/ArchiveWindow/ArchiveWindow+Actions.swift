@@ -4,8 +4,8 @@ extension ArchiveWindow {
     /// @witness ArchiveWindowCommandTests
     func perform(_ command: Command) {
         switch command {
-        case .openArchive: AppDelegate.shared.openChosen(reuse: self)
-        case .newArchive: AppDelegate.shared.compressChosen(host: window, reuse: self)
+        case .openArchive: router?.openChosen(reuse: self)
+        case .newArchive: router?.compressChosen(host: window, reuse: self)
         case .extractHere: extractHere()
         case .extractToFolder: extractToFolder()
         case .extractTo: extractTo()
@@ -139,15 +139,15 @@ extension ArchiveWindow {
             }
         }
         guard let origin = model.origin(of: first), !opening.contains(origin) else { return }
-        if let shown = AppDelegate.shared.windows.first(where: { $0.model.origin == origin }) {
+        if let shown = router?.window(for: origin) {
             shown.window?.makeKeyAndOrderFront(nil)
             return
         }
         opening.insert(origin)
-        extractCopy(of: set.isEmpty ? [node] : set) { [weak self] copy in
+        extractCopy(of: set.isEmpty ? [node] : set) { [weak self, router] copy in
             self?.opening.remove(origin)
             guard let copy else { return }
-            AppDelegate.shared.openNested(ArchiveWindowModel.extracted(first, in: copy), from: origin, copy: copy)
+            router?.openNested(ArchiveWindowModel.extracted(first, in: copy), from: origin, copy: copy)
         }
     }
 
@@ -172,7 +172,7 @@ extension ArchiveWindow {
     func handleDrop(_ urls: [URL]) {
         MainLoop.later { [weak self] in
             guard let self else { return }
-            AppDelegate.shared.openOrCreate(urls.map(\.path), reuse: self, host: window)
+            router?.openOrCreate(urls.map(\.path), reuse: self, host: window)
         }
     }
 }
