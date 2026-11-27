@@ -15,6 +15,34 @@ final class PromptWindowTests: XCTestCase {
         return returned
     }
 
+    /// A question with boxes as the associations question has them, three groups and the third one warned, whatever the
+    /// Mac's own handlers are.
+    private func associations() -> PromptModel {
+        let current = Phrase.key("assoc_current", "Archive Utility")
+        let images = Phrase { $0.t("assoc_current", "DiskImageMounter") + "  •  " + $0.t("assoc_disk_images_warning") }
+        return PromptModel(
+            title: .key("assoc_title", "Phantom-Archiver"), message: .key("assoc_message"),
+            buttons: [.key("assoc_make_default"), .key("assoc_not_now")],
+            choices: [
+                .init(title: "RAR: RAR, part1.rar, R00", detail: current, warns: false, isOn: true),
+                .init(title: "ZIP, 7z", detail: current, warns: false, isOn: true),
+                .init(title: .key("assoc_group_disk_images"), detail: images, warns: true, isOn: false),
+            ])
+    }
+
+    private var errorWithDetails: PromptModel {
+        .error(title: .key("extract_failed_title"), detail: "Yedek.7z: CRC Failed",
+               details: "ERROR: Data Error : belgeler/rapor.pdf\nERROR: CRC Failed : belgeler/tablo.numbers\n\nArchives with Errors: 1")
+    }
+
+    private var information: PromptModel {
+        .info(title: .key("test_passed_title"), detail: .key("test_passed_message", "Yedek.7z"))
+    }
+
+    private var overwrite: PromptModel {
+        .overwrite(existing: ["rapor.pdf", "tablo.numbers"], dest: "/Users/me/Masaüstü")
+    }
+
     /// A confirmation with two buttons, as dragging an item out asks one.
     private func confirmation() -> PromptModel {
         PromptModel(title: .key("drag_extract_confirm_single", "rapor.pdf", "Masaüstü"), message: .text("Yedek.7z"),
@@ -22,7 +50,7 @@ final class PromptWindowTests: XCTestCase {
     }
 
     func testAReplyNamesTheButtonTheBoxesAndThePassword() {
-        let model = PreviewPrompts.associations()
+        let model = associations()
         XCTAssertEqual(model.chosen, [true, true, false])
         var replies: [PromptModel.Reply?] = []
         model.finish = { replies.append($0) }
@@ -32,7 +60,7 @@ final class PromptWindowTests: XCTestCase {
         model.press(1)
         XCTAssertEqual(replies, [PromptModel.Reply(button: 1, suppressed: false, chosen: [0], password: "secret")],
                        "suppressed without a box against seeing it again")
-        let notAgain = PreviewPrompts.notAgain()
+        let notAgain = PromptModel.question(QuickActions.placementQuestion)
         notAgain.finish = { replies.append($0) }
         notAgain.suppressed = true
         notAgain.press(0)
@@ -44,12 +72,12 @@ final class PromptWindowTests: XCTestCase {
     }
 
     func testEscPressesCancel() {
-        XCTAssertEqual(run(PreviewPrompts.overwrite()) { _ = Hosting.press(.escape, in: $0) }, .some(PromptModel.Reply(button: 3)))
+        XCTAssertEqual(run(overwrite) { _ = Hosting.press(.escape, in: $0) }, .some(PromptModel.Reply(button: 3)))
     }
 
     /// Without a button named Cancel, as an alert has none, Esc presses nothing.
     func testWithoutCancelEscPressesNothing() {
-        let returned = run(PreviewPrompts.associations()) { window in
+        let returned = run(associations()) { window in
             XCTAssertFalse(Hosting.press(.escape, in: window))
             XCTAssertTrue(NSApp.modalWindow === window, "the window went")
             Hosting.press(.return, in: window)
@@ -58,7 +86,7 @@ final class PromptWindowTests: XCTestCase {
     }
 
     func testTheBoxesReachTheReply() {
-        let returned = run(PreviewPrompts.associations()) { window in
+        let returned = run(associations()) { window in
             XCTAssertTrue(Hosting.texts(in: window).contains(loc.t("assoc_current", "Archive Utility")), "a box's note is not shown")
             XCTAssertTrue(Hosting.press("ZIP, 7z", in: window))
             XCTAssertTrue(Hosting.press(loc.t("assoc_group_disk_images"), in: window))
@@ -68,7 +96,7 @@ final class PromptWindowTests: XCTestCase {
     }
 
     func testTheBoxAgainstSeeingItAgainReachesTheReply() {
-        let returned = run(PreviewPrompts.notAgain()) { window in
+        let returned = run(PromptModel.question(QuickActions.placementQuestion)) { window in
             XCTAssertTrue(Hosting.press(loc.t("dont_show_again"), in: window))
             Hosting.press(.return, in: window)
         }
@@ -77,7 +105,7 @@ final class PromptWindowTests: XCTestCase {
 
     /// The password typed reaches the reply, shown or hidden: showing it puts it in a plain field, which keeps it.
     func testThePasswordReachesTheReplyShownOrHidden() {
-        let returned = run(PreviewPrompts.password()) { [unowned self] window in
+        let returned = run(PromptModel.password(archiveName: "Yedek.7z", wrong: false)) { [unowned self] window in
             XCTAssertEqual(fields(in: window.contentView).count, 1, "the password is shown in two fields")
             let secure = try? XCTUnwrap(fields(in: window.contentView).first as? NSSecureTextField)
             let editing = (window.firstResponder as? NSTextView)?.delegate as? NSTextField
@@ -97,7 +125,7 @@ final class PromptWindowTests: XCTestCase {
     }
 
     func testTheErrorsSecondButtonIsPressed() {
-        let returned = run(PreviewPrompts.error()) { window in
+        let returned = run(errorWithDetails) { window in
             func texts(_ element: AnyObject) -> [String] {
                 let own = ((element as? NSObject)?.value(forKey: "accessibilityValue") as? String).map { [$0] } ?? []
                 return own + ((element.accessibilityChildren?() ?? nil) ?? []).flatMap { texts($0 as AnyObject) }
@@ -127,7 +155,7 @@ final class PromptWindowTests: XCTestCase {
             return order
         }
         XCTAssertEqual(buttons(confirmation()), [loc.t("cancel"), loc.t("extract")])
-        XCTAssertEqual(buttons(PreviewPrompts.overwrite()),
+        XCTAssertEqual(buttons(overwrite),
                        [loc.t("overwrite_replace"), loc.t("overwrite_rename"), loc.t("overwrite_skip"), loc.t("cancel")])
     }
 
@@ -143,7 +171,7 @@ final class PromptWindowTests: XCTestCase {
 
     /// The caution and the app's icon fill their room: the caution, drawn at the size it comes in, stood small.
     func testTheIconsFillTheirRoom() throws {
-        for model in [PreviewPrompts.error(), PreviewPrompts.information()] {
+        for model in [errorWithDetails, information] {
             let content = PromptController(model: model, localization: loc).view
             content.layoutSubtreeIfNeeded()
             let icon = try XCTUnwrap(content.subviews.flatMap { [$0] + $0.subviews }.compactMap { $0 as? NSImageView }.first)
@@ -159,7 +187,7 @@ final class PromptWindowTests: XCTestCase {
     }
 
     func testTheWindowHasNoTitleNorCloseButton() throws {
-        let window = PromptWindow.make(PreviewPrompts.information())
+        let window = PromptWindow.make(information)
         defer { window.close() }
         let shown = try XCTUnwrap(window.window)
         XCTAssertEqual(shown.title, "")
@@ -178,7 +206,8 @@ final class PromptWindowTests: XCTestCase {
         var drawn: [NSBitmapImageRep] = []
         for app in [LocalizationManager.Language.en, .tr] {
             loc.current = app
-            drawn.append(try Hosting.image(of: PromptController(model: PreviewPrompts.password(), localization: turkish).view))
+            let password = PromptModel.password(archiveName: "Yedek.7z", wrong: false)
+            drawn.append(try Hosting.image(of: PromptController(model: password, localization: turkish).view))
         }
         assertSameImage(drawn[0], drawn[1], "the window read the app's language")
     }

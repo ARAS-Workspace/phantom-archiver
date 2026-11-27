@@ -3,6 +3,16 @@ import Foundation
 /// @witness QuickActionsTests
 /// @witness LargeFileTests.testQuickActionPacksThem
 enum QuickActions {
+    /// @witness PlacementTests.testADownloadedCopySaysWhyAtLaunch
+    static var placementQuestion: Question {
+        var question = Question(topic: .question)
+        question.title = .key("quick_actions_need_applications_title", AppInfo.name)
+        question.message = .key("quick_actions_need_applications_message", AppInfo.name, AppInfo.name)
+        question.buttons.append(.key("ok"))
+        question.suppression = .key("dont_show_again")
+        return question
+    }
+
     struct Action {
         let key: String
         let flag: String?

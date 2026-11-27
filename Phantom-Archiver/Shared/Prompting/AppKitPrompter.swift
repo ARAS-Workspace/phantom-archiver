@@ -13,12 +13,9 @@ struct AppKitPrompter: Prompter {
     }
 
     func ask(_ question: Question) -> Answer {
-        let cancel = question.buttons.firstIndex { $0.read(loc) == loc.t("cancel") }
-        let reply = MainActor.assumeIsolated {
-            PromptWindow.run(PromptModel(
-                title: question.title, message: question.message, buttons: question.buttons, cancelButton: cancel,
-                suppression: question.suppression,
-                choices: question.choices.map { PromptModel.Choice(title: $0.title, detail: $0.detail, warns: $0.warns, isOn: $0.isOn) }))
+        let (cancel, reply) = MainActor.assumeIsolated {
+            let model = PromptModel.question(question)
+            return (model.cancelButton, PromptWindow.run(model))
         }
         guard let reply else { return Answer(button: cancel ?? question.buttons.count - 1) }
         return Answer(button: reply.button, suppressed: reply.suppressed, chosen: reply.chosen)
@@ -32,41 +29,29 @@ struct AppKitPrompter: Prompter {
     }
 
     private func error(_ title: String, _ detail: String, details: String?) {
-        let message = detail.isEmpty ? loc.t("unknown_error") : detail
-        let full = (details ?? "").replacingOccurrences(of: "\u{8}", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let shown = !full.isEmpty && full != detail ? full : nil
-        let buttons: [Phrase] = shown == nil ? [.text(loc.t("ok"))] : [.text(loc.t("ok")), .text(loc.t("error_copy_details"))]
-        let reply = MainActor.assumeIsolated {
-            PromptWindow.run(PromptModel(icon: .caution, title: .text(title), message: .text(message), buttons: buttons, details: shown))
+        let (shown, reply) = MainActor.assumeIsolated {
+            let model = PromptModel.error(title: .text(title), detail: detail, details: details)
+            return (model.details, PromptWindow.run(model))
         }
         if let shown, reply?.button == 1 { copy(shown) }
     }
 
     private func info(_ title: String, _ detail: String) {
         _ = MainActor.assumeIsolated {
-            PromptWindow.run(PromptModel(title: .text(title), message: .text(detail), buttons: [.text(loc.t("ok"))]))
+            PromptWindow.run(PromptModel.info(title: .text(title), detail: .text(detail)))
         }
     }
 
     func askPassword(archiveName: String, wrong: Bool) -> String? {
         let reply = MainActor.assumeIsolated {
-            PromptWindow.run(PromptModel(
-                icon: .lock, title: .text(wrong ? loc.t("password_wrong_title") : loc.t("password_required_title")),
-                message: .text(loc.t("password_prompt_message", archiveName)),
-                buttons: [.text(loc.t("ok")), .text(loc.t("cancel"))], cancelButton: 1, asksPassword: true))
+            PromptWindow.run(PromptModel.password(archiveName: archiveName, wrong: wrong))
         }
         guard let reply, reply.button == 0 else { return nil }
         return reply.password
     }
 
     func askOverwrite(existing: [String], dest: String) -> Dialogs.OverwriteMode {
-        let shown = existing.prefix(5).joined(separator: ", ") + (existing.count > 5 ? " …" : "")
-        let buttons = ["overwrite_replace", "overwrite_rename", "overwrite_skip", "cancel"].map { Phrase.text(loc.t($0)) }
-        let reply = MainActor.assumeIsolated {
-            PromptWindow.run(PromptModel(
-                title: .text(loc.t("overwrite_title")),
-                message: .text(loc.t("overwrite_message", (dest as NSString).lastPathComponent, shown)), buttons: buttons, cancelButton: 3))
-        }
+        let reply = MainActor.assumeIsolated { PromptWindow.run(PromptModel.overwrite(existing: existing, dest: dest)) }
         switch reply?.button {
         case 0: return .overwrite
         case 1: return .rename

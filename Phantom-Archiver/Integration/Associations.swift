@@ -61,20 +61,25 @@ enum Associations {
 
     @discardableResult
     static func show(firstLaunch: Bool = false) -> Bool {
-        var question = Question(topic: .associations)
-        question.title = .key("assoc_title", AppInfo.name)
-        let message = firstLaunch ? "assoc_message_first_launch" : "assoc_message"
-        question.message = Phrase { $0.t(message) + "\n\n" + $0.t("assoc_confirm_note") }
         let groups = Self.groups
-        question.choices = groups.map(choice(for:))
-        question.buttons.append(.key("assoc_make_default"))
-        question.buttons.append(.key("assoc_not_now"))
-        let answer = Dialogs.ask(question)
+        let answer = Dialogs.ask(question(firstLaunch: firstLaunch))
         guard answer.button == 0 else { return false }
         let chosen = answer.chosen.map { groups[$0] }.flatMap { types(for: $0.exts) }.filter { !isMine($0) }
         if chosen.isEmpty { return true }
         apply(chosen)
         return true
+    }
+
+    /// @witness PrompterTests.testTheAssociationsQuestionListsTheGroups
+    static func question(firstLaunch: Bool) -> Question {
+        var question = Question(topic: .associations)
+        question.title = .key("assoc_title", AppInfo.name)
+        let message = firstLaunch ? "assoc_message_first_launch" : "assoc_message"
+        question.message = Phrase { $0.t(message) + "\n\n" + $0.t("assoc_confirm_note") }
+        question.choices = groups.map(choice(for:))
+        question.buttons.append(.key("assoc_make_default"))
+        question.buttons.append(.key("assoc_not_now"))
+        return question
     }
 
     private static func choice(for group: Group) -> Question.Choice {

@@ -17,8 +17,14 @@ final class AppKitWindowsTests: XCTestCase {
             ("progress", ProgressWindow.make(progress)),
             ("Create Archive", CompressWindow.make(PreviewFixtures.form("/Users/me/Desktop/Fotoğraflar 2025.zip", .zip))),
             ("Settings", SettingsWindow.make(PreviewFixtures.settings(rarVersion: "7.23"))),
-        ] + [("error", PreviewPrompts.error()), ("password", PreviewPrompts.password()), ("associations", PreviewPrompts.associations()),
-             ("overwrite", PreviewPrompts.overwrite()), ("not again", PreviewPrompts.notAgain())].map { ($0.0, PromptWindow.make($0.1)) }
+        ] + [
+            ("error", PromptModel.error(title: .key("extract_failed_title"), detail: "Yedek.7z: CRC Failed",
+                                        details: "ERROR: Data Error : belgeler/rapor.pdf\nArchives with Errors: 1")),
+            ("password", PromptModel.password(archiveName: "Yedek.7z", wrong: false)),
+            ("associations", PromptModel.question(Associations.question(firstLaunch: false))),
+            ("overwrite", PromptModel.overwrite(existing: ["rapor.pdf", "tablo.numbers"], dest: "/Users/me/Masaüstü")),
+            ("not again", PromptModel.question(QuickActions.placementQuestion)),
+        ].map { ($0.0, PromptWindow.make($0.1)) }
     }
 
     func testEveryControlKeepsItsMarginFromTheEdges() throws {

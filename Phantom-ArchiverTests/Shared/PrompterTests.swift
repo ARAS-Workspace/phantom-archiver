@@ -61,6 +61,23 @@ final class PrompterTests: XCTestCase {
         ])
     }
 
+    /// The associations question asked at the first launch says so; asked from Settings it does not.
+    @MainActor
+    func testTheFirstLaunchAsksTheAssociationsQuestionInItsOwnWords() {
+        XCTAssertTrue(Associations.question(firstLaunch: true).message.read(loc).hasPrefix(loc.t("assoc_message_first_launch") + "\n\n"))
+        XCTAssertTrue(Associations.question(firstLaunch: false).message.read(loc).hasPrefix(loc.t("assoc_message") + "\n\n"))
+    }
+
+    /// The question about items already there names five of them at most, and says there are more.
+    @MainActor
+    func testTheOverwriteQuestionNamesFiveItemsAtMost() {
+        let names = (1...7).map { "item\($0).txt" }
+        let message = PromptModel.overwrite(existing: names, dest: "/a/Desktop").message.read(loc)
+        XCTAssertEqual(message, loc.t("overwrite_message", "Desktop", names.prefix(5).joined(separator: ", ") + " …"))
+        XCTAssertEqual(PromptModel.overwrite(existing: ["a.txt"], dest: "/a/Desktop").message.read(loc),
+                       loc.t("overwrite_message", "Desktop", "a.txt"))
+    }
+
     /// The associations question lists every group of types, ticked as it starts, without an alert to look into.
     func testTheAssociationsQuestionListsTheGroups() throws {
         let screen = UnseenScreen()

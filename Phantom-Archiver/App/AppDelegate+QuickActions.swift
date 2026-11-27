@@ -6,12 +6,7 @@ extension AppDelegate {
         guard QuickActions.placement == .downloaded,
               !Prefs.defaults.bool(forKey: QuickActions.placementWarningOffKey) else { return }
         Dialogs.whenIdle {
-            var question = Question(topic: .question)
-            question.title = .key("quick_actions_need_applications_title", AppInfo.name)
-            question.message = .key("quick_actions_need_applications_message", AppInfo.name, AppInfo.name)
-            question.buttons.append(.key("ok"))
-            question.suppression = .key("dont_show_again")
-            if Dialogs.ask(question).suppressed {
+            if Dialogs.ask(QuickActions.placementQuestion).suppressed {
                 Prefs.defaults.set(true, forKey: QuickActions.placementWarningOffKey)
             }
         }

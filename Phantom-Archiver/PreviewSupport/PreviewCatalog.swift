@@ -101,14 +101,36 @@ extension PreviewCatalog {
 
     static let prompts: [PreviewEntry] = [
         PreviewEntry("Question associations") {
-            AppKitPreview { PromptController(model: PreviewPrompts.associations(), localization: $0) }
+            AppKitPreview { PromptController(model: .question(Associations.question(firstLaunch: false)), localization: $0) }
         },
-        PreviewEntry("Question not again") { AppKitPreview { PromptController(model: PreviewPrompts.notAgain(), localization: $0) } },
-        PreviewEntry("Question update") { AppKitPreview { PromptController(model: PreviewPrompts.update(), localization: $0) } },
-        PreviewEntry("Error with details") { AppKitPreview { PromptController(model: PreviewPrompts.error(), localization: $0) } },
-        PreviewEntry("Information") { AppKitPreview { PromptController(model: PreviewPrompts.information(), localization: $0) } },
-        PreviewEntry("Password") { AppKitPreview { PromptController(model: PreviewPrompts.password(), localization: $0) } },
-        PreviewEntry("Overwrite") { AppKitPreview { PromptController(model: PreviewPrompts.overwrite(), localization: $0) } },
+        PreviewEntry("Question not again") {
+            AppKitPreview { PromptController(model: .question(QuickActions.placementQuestion), localization: $0) }
+        },
+        PreviewEntry("Question update") {
+            AppKitPreview { PromptController(model: .question(UpdateChecker.question(latest: "1.1.0")), localization: $0) }
+        },
+        PreviewEntry("Error with details") {
+            AppKitPreview {
+                PromptController(model: .error(title: .key("extract_failed_title"), detail: "Yedek.7z: CRC Failed",
+                                               details: "ERROR: Data Error : belgeler/rapor.pdf\n"
+                                                   + "ERROR: CRC Failed : belgeler/tablo.numbers\n\nArchives with Errors: 1"),
+                                 localization: $0)
+            }
+        },
+        PreviewEntry("Information") {
+            AppKitPreview {
+                PromptController(model: .info(title: .key("test_passed_title"), detail: .key("test_passed_message", "Yedek.7z")),
+                                 localization: $0)
+            }
+        },
+        PreviewEntry("Password") {
+            AppKitPreview { PromptController(model: .password(archiveName: "Yedek.7z", wrong: false), localization: $0) }
+        },
+        PreviewEntry("Overwrite") {
+            AppKitPreview {
+                PromptController(model: .overwrite(existing: ["rapor.pdf", "tablo.numbers"], dest: "/Users/me/Masaüstü"), localization: $0)
+            }
+        },
     ]
 
     static let archiveWindow: [PreviewEntry] = [
