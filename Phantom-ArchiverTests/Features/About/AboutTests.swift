@@ -30,8 +30,7 @@ final class AboutTests: XCTestCase {
     }
 
     private func text(_ key: String, in language: LocalizationManager.Language) throws -> String {
-        let url = try XCTUnwrap(Bundle.main.url(forResource: language.rawValue, withExtension: "json", subdirectory: "translations"))
-        return try XCTUnwrap(JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))[key], key)
+        try Translations.text(key, in: language.rawValue)
     }
 
     /// A model whose links go nowhere, of this build's identity unless another is given.

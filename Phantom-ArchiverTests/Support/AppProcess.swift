@@ -89,9 +89,7 @@ extension XCTestCase {
 
     /// A string from en.json, the language the copies run in.
     func english(_ key: String) throws -> String {
-        let url = try XCTUnwrap(Bundle.main.url(forResource: "en", withExtension: "json", subdirectory: "translations"))
-        let table = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))
-        return try XCTUnwrap(table[key], key)
+        try Translations.text(key, in: "en")
     }
 }
 

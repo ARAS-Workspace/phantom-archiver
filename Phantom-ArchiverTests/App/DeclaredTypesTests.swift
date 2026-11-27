@@ -74,8 +74,7 @@ final class DeclaredTypesTests: XCTestCase {
             + (try declarations()).compactMap { $0["UTTypeDescription"] as? String }
         XCTAssertEqual(Set(names), ["RAR Archive", "RAR Volume", "Archive"])
         for language in ["en", "tr"] {
-            let url = try XCTUnwrap(Bundle.main.url(forResource: language, withExtension: "json", subdirectory: "translations"))
-            let text = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))
+            let text = try Translations.texts(language)
             let path = try XCTUnwrap(
                 Bundle.main.path(forResource: "InfoPlist", ofType: "strings", inDirectory: nil, forLocalization: language),
                 "no \(language).lproj/InfoPlist.strings")

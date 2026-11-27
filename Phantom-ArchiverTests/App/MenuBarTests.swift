@@ -26,8 +26,7 @@ final class MenuBarTests: XCTestCase {
     private var languages: [LocalizationManager.Language] { [loc.current, loc.current == .tr ? .en : .tr] }
 
     private func strings(_ language: LocalizationManager.Language) throws -> [String: String] {
-        let url = try XCTUnwrap(Bundle.main.url(forResource: language.rawValue, withExtension: "json", subdirectory: "translations"))
-        return try JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))
+        try Translations.texts(language.rawValue)
     }
 
     func testEveryMenuHasItsItemsInOrderWithTheirKeysInBothLanguages() throws {

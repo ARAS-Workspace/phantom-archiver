@@ -23,8 +23,7 @@ final class LanguageSwitchTests: XCTestCase {
     private var other: LocalizationManager.Language { loc.current == .tr ? .en : .tr }
 
     private func strings(_ language: LocalizationManager.Language) throws -> [String: String] {
-        let url = try XCTUnwrap(Bundle.main.url(forResource: language.rawValue, withExtension: "json", subdirectory: "translations"))
-        return try JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))
+        try Translations.texts(language.rawValue)
     }
 
     private func views<T: NSView>(_ type: T.Type, in root: NSView?) -> [T] {

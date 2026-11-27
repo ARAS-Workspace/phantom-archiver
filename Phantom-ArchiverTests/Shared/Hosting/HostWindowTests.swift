@@ -29,8 +29,7 @@ final class HostWindowTests: XCTestCase {
     }
 
     private func text(_ key: String, in language: LocalizationManager.Language) throws -> String {
-        let url = try XCTUnwrap(Bundle.main.url(forResource: language.rawValue, withExtension: "json", subdirectory: "translations"))
-        return try XCTUnwrap(JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))[key], key)
+        try Translations.text(key, in: language.rawValue)
     }
 
     /// A window for `model`, or a model of its own, closed after the test.

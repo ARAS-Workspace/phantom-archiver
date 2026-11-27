@@ -59,7 +59,7 @@ targets:
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/lgpl-2.1.txt
       # Finder names the archive kinds the app declares in the user's
       # language: InfoPlist.strings for each language, written from the
-      # kind_* texts in translations/<language>.json, so that the Turkish
+      # data.kind_* texts in translations/<language>.json, so that the Turkish
       # stays in tr.json alone. A .strings file may be a property list.
       - name: Localize the archive kinds
         script: |
@@ -69,9 +69,9 @@ targets:
             folder="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/${language}.lproj"
             strings="${folder}/InfoPlist.strings"
             # Read before written: a missing or empty text stops the build instead of naming a kind ""
-            rar_archive=$(plutil -extract kind_rar_archive raw -o - "${json}")
-            rar_volume=$(plutil -extract kind_rar_volume raw -o - "${json}")
-            archive=$(plutil -extract kind_archive raw -o - "${json}")
+            rar_archive=$(plutil -extract data.kind_rar_archive raw -o - "${json}")
+            rar_volume=$(plutil -extract data.kind_rar_volume raw -o - "${json}")
+            archive=$(plutil -extract data.kind_archive raw -o - "${json}")
             : "${rar_archive:?kind_rar_archive is empty in ${json}}" "${rar_volume:?kind_rar_volume is empty in ${json}}" \
               "${archive:?kind_archive is empty in ${json}}"
             mkdir -p "${folder}"

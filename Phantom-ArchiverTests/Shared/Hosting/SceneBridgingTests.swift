@@ -42,8 +42,7 @@ final class SceneBridgingTests: XCTestCase {
     }
 
     private func text(_ key: String, in language: LocalizationManager.Language) throws -> String {
-        let url = try XCTUnwrap(Bundle.main.url(forResource: language.rawValue, withExtension: "json", subdirectory: "translations"))
-        return try XCTUnwrap(JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))[key], key)
+        try Translations.text(key, in: language.rawValue)
     }
 
     /// An unseen window hosting Bridged with `options`, in English, and the manager to switch.

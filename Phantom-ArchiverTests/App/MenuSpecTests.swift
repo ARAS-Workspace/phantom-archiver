@@ -15,8 +15,7 @@ final class MenuSpecTests: XCTestCase {
     }
 
     private func strings(_ language: LocalizationManager.Language) throws -> [String: String] {
-        let url = try XCTUnwrap(Bundle.main.url(forResource: language.rawValue, withExtension: "json", subdirectory: "translations"))
-        return try JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))
+        try Translations.texts(language.rawValue)
     }
 
     private func commands(_ items: [MenuSpec.Item]) -> [Command] {

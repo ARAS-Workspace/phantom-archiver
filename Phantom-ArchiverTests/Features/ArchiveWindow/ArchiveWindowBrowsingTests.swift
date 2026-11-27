@@ -214,8 +214,7 @@ final class ArchiveWindowBrowsingTests: XCTestCase {
     }
 
     private func text(_ key: String) throws -> String {
-        let url = try XCTUnwrap(Bundle.main.url(forResource: loc.current.rawValue, withExtension: "json", subdirectory: "translations"))
-        return try XCTUnwrap(JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))[key], key)
+        try Translations.text(key, in: loc.current.rawValue)
     }
 
     // MARK: Sorting

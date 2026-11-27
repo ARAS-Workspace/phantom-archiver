@@ -101,8 +101,23 @@ final class LocalizationManager: @unchecked Sendable {
     static func loadStrings(for language: Language) -> [String: String] {
         guard let url = Bundle.main.url(forResource: language.rawValue, withExtension: "json", subdirectory: "translations"),
               let data = try? Data(contentsOf: url),
-              let dict = try? JSONDecoder().decode([String: String].self, from: data)
+              let pack = try? JSONDecoder().decode(Pack.self, from: data)
         else { return [:] }
-        return dict
+        return pack.data
+    }
+}
+
+// MARK: - Language packs
+
+extension LocalizationManager {
+    struct Metadata: Decodable, Equatable, Sendable {
+        let code: String
+        let name: String
+        let readme: String?
+    }
+
+    struct Pack: Decodable, Sendable {
+        let metadata: Metadata
+        let data: [String: String]
     }
 }

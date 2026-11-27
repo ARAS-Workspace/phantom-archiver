@@ -48,8 +48,7 @@ final class LicencesTests: XCTestCase {
     func testTheTextsAreNamedInTheAppsLanguage() throws {
         let model = LicencesModel(texts: [:])
         for language in [LocalizationManager.Language.en, .tr] {
-            let url = try XCTUnwrap(Bundle.main.url(forResource: language.rawValue, withExtension: "json", subdirectory: "translations"))
-            let strings = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))
+            let strings = try Translations.texts(language.rawValue)
             let manager = manager(language)
             XCTAssertEqual(LicenceDocument.allCases.map { model.title($0, loc: manager) },
                            [AppInfo.name, try XCTUnwrap(strings["licence_third_party"]), "7-Zip", "GNU LGPL 2.1"], "\(language)")

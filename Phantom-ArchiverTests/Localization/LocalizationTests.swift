@@ -1,35 +1,55 @@
 import XCTest
 @testable import PhantomArchiver
 
-/// en.json and tr.json stay in step with each other and with every key the sources ask for.
+/// Every language pack in the bundle, translations/<code>.json, says which language it is and stays in step with
+/// English, the pack the others are read against, which has every key the sources ask for.
 final class LocalizationTests: XCTestCase {
-    private func table(_ language: String) throws -> [String: String] {
-        let url = try XCTUnwrap(Bundle.main.url(forResource: language, withExtension: "json", subdirectory: "translations"),
-                                "\(language).json is not in the app bundle")
-        return try JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))
-    }
-
     private func specifiers(_ text: String) throws -> [String] {
         let specifier = try NSRegularExpression(pattern: #"%(?:\d+\$)?[-+ #0]*\d*(?:\.\d+)?(?:ll|l|h)?[@dDuUxXoOfeEgGcCsSp%]"#)
         let range = NSRange(text.startIndex..., in: text)
         return specifier.matches(in: text, range: range).map { (text as NSString).substring(with: $0.range) }.sorted()
     }
 
-    func testBothLanguagesHaveTheSameKeys() throws {
-        let english = try table("en"), turkish = try table("tr")
-        XCTAssertEqual(Set(english.keys).subtracting(turkish.keys), [], "missing in tr.json")
-        XCTAssertEqual(Set(turkish.keys).subtracting(english.keys), [], "missing in en.json")
+    /// Each pack's metadata names its own file's code, the language's name as Settings shows it, and the README Help
+    /// opens for it, if it has one of its own; no two packs share a name.
+    func testEveryPackSaysWhichLanguageItIs() throws {
+        let codes = try Translations.codes()
+        XCTAssertTrue(Set(codes).isSuperset(of: ["en", "tr"]), "\(codes)")
+        var names: [String] = []
+        for code in codes {
+            let metadata = try Translations.metadata(code)
+            XCTAssertEqual(metadata.code, code, "\(code).json names another language")
+            XCTAssertEqual(metadata.name, metadata.name.trimmingCharacters(in: .whitespacesAndNewlines), code)
+            XCTAssertFalse(metadata.name.isEmpty, "\(code).json has no name")
+            if let readme = metadata.readme { XCTAssertTrue(readme.hasSuffix(".md") && !readme.contains("/"), "\(code): \(readme)") }
+            names.append(metadata.name)
+        }
+        XCTAssertEqual(Set(names).count, names.count, "\(names)")
+        XCTAssertEqual(try Translations.metadata("en"), Translations.Metadata(code: "en", name: "English", readme: "README.md"))
+        XCTAssertEqual(try Translations.metadata("tr"), Translations.Metadata(code: "tr", name: "Türkçe", readme: "README_TR.md"))
+    }
+
+    func testEveryPackHasTheKeysOfEnglish() throws {
+        let english = try Translations.texts("en")
+        for code in try Translations.codes() where code != "en" {
+            let texts = try Translations.texts(code)
+            XCTAssertEqual(Set(english.keys).subtracting(texts.keys), [], "missing in \(code).json")
+            XCTAssertEqual(Set(texts.keys).subtracting(english.keys), [], "in \(code).json but not in en.json")
+        }
     }
 
     func testFormatSpecifiersMatch() throws {
-        let english = try table("en"), turkish = try table("tr")
-        for (key, text) in english {
-            XCTAssertEqual(try specifiers(text), try specifiers(turkish[key] ?? ""), key)
+        let english = try Translations.texts("en")
+        for code in try Translations.codes() where code != "en" {
+            let texts = try Translations.texts(code)
+            for (key, text) in english {
+                XCTAssertEqual(try specifiers(text), try specifiers(texts[key] ?? ""), "\(code): \(key)")
+            }
         }
     }
 
     func testEveryKeyInTheSourcesExists() throws {
-        let english = try table("en")
+        let english = try Translations.texts("en")
         let files = try XCTUnwrap(FileManager.default.enumerator(at: Repository.sources, includingPropertiesForKeys: nil))
         let call = try NSRegularExpression(pattern: #"loc\.t\("([a-z0-9_]+)""#)
         var used = Set<String>()
@@ -46,7 +66,8 @@ final class LocalizationTests: XCTestCase {
     /// The Turkish texts call the Trash what macOS calls it, Çöp Sepeti, as Finder and the Dock do.
     func testTheTurkishTextsCallTheTrashAsMacOSDoes() throws {
         let url = Repository.root.appendingPathComponent("Phantom-Archiver/Localization/translations/tr.json")
-        let texts = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: String])
+        let pack = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let texts = try XCTUnwrap(pack["data"] as? [String: String])
         let trash = texts.filter { $0.value.contains("Çöp") }
         XCTAssertFalse(trash.isEmpty)
         for (key, text) in trash { XCTAssertTrue(text.contains("Çöp Sepeti"), "\(key): \(text)") }
