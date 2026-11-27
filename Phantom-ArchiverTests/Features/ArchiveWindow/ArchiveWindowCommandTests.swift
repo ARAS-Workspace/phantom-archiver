@@ -181,8 +181,6 @@ final class ArchiveWindowCommandTests: XCTestCase {
         XCTAssertEqual(OperationCenter.running, 0, "an operation did not finish", file: file, line: line)
     }
 
-    /// The View menu's Expand All and Collapse All, and Refresh, which reads the archive again once another has taken
-    /// its place.
     /// While an extraction or a test the window started is under way, its extract commands, Test and Close Archive are
     /// off on every surface, and a second one sent as AppKit sends it does not run; they come back once it has ended,
     /// and opening, Quick Look and the rest stay on. Extract Here pressed twice before the progress showed started two
@@ -206,6 +204,8 @@ final class ArchiveWindowCommandTests: XCTestCase {
         }
     }
 
+    /// The View menu's Expand All and Collapse All, and Refresh, which reads the archive again once another has taken
+    /// its place.
     func testTheMenuRunsTheViewCommands() throws {
         let archive = try makeArchive(in: "view")
         let controller = try opened(archive)

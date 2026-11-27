@@ -76,8 +76,6 @@ final class PrefsStoreTests: XCTestCase {
         XCTAssertEqual(self.store().defaultFormat, .sevenZip)
     }
 
-    /// Prefs reads the app's own settings, the argument domain first, as the copies the tests start rely on
-    /// (-RevealAfterExtract NO).
     /// A test run keeps the app's settings in a domain of its own, Phantom-ArchiverTests-Host, so a language switched in
     /// the run leaves the user's choice as it was. The test host wrote the user's own settings and put them back in
     /// tearDown, so that a run stopped halfway left its values there.
@@ -105,6 +103,8 @@ final class PrefsStoreTests: XCTestCase {
         XCTAssertEqual(found, [], "the standard defaults are named")
     }
 
+    /// Prefs reads the app's own settings, the argument domain first, as the copies the tests start rely on
+    /// (-RevealAfterExtract NO).
     func testPrefsIsTheAppsStore() {
         XCTAssertTrue(Prefs.store.defaults === Prefs.defaults)
         let standard = UserDefaults.standard
