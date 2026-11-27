@@ -300,6 +300,7 @@ final class ProgressWindowTests: XCTestCase {
             progress = shown
             Ops.runRar(shown, args: ["-iver"], host: nil) { _ in ran = true }
             window = HostWindow.registered.last as? Window
+            XCTAssertTrue(window?.model === shown, "the rar operation was not shown")
         }
         wait { ran }
         XCTAssertTrue(ran)

@@ -37,6 +37,7 @@ AppDelegate.shared = delegate
 app.delegate = delegate
 
 SevenZipBridge.windowsCodePages = WindowsCodePages(.current)
+MainActor.assumeIsolated { Ops.presenter = ProgressPresenter() }
 
 let launch = LaunchArguments(Array(CommandLine.arguments.dropFirst()))
 delegate.pendingCommand = launch.command

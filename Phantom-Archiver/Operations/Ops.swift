@@ -1,6 +1,8 @@
 import AppKit
 
 enum Ops {
+    /// @witness OperationPresenterTests.testTheAppPresentsItsOperationsWithTheProgressWindowAndTheDock
+    static var presenter: (any OperationPresenter)?
 
     // MARK: Shared job runners (with progress window)
 
@@ -10,14 +12,13 @@ enum Ops {
                        completion: @escaping (OperationResult) -> Void) {
         MainActor.assumeIsolated {
             let end = OperationCenter.begin(progress)
-            let window = ProgressWindow.present(progress, on: host)
-            DockProgress.track(progress)
+            let dismiss = presenter?.begin(progress, on: host) ?? {}
             let job = SevenZipBridge.Job()
             job.onItem = { progress.reached(item: $0) }
             job.onProgress = { done, total in progress.reached(done: done, of: total) }
             progress.onCancel = { job.cancel() }
             job.start(operation) { outcome in
-                finish(progress, window)
+                finish(progress, dismiss)
                 completion(OperationResult(outcome))
                 end()
             }
@@ -30,8 +31,7 @@ enum Ops {
                        completion: @escaping (OperationResult) -> Void) {
         MainActor.assumeIsolated {
             let end = OperationCenter.begin(progress)
-            let window = ProgressWindow.present(progress, on: host)
-            DockProgress.track(progress)
+            let dismiss = presenter?.begin(progress, on: host) ?? {}
             let job = RarJob()
             job.onEvent = { event in
                 switch event {
@@ -41,7 +41,7 @@ enum Ops {
             }
             progress.onCancel = { job.cancel() }
             job.start(args, cwd: cwd, password: password) { result in
-                finish(progress, window)
+                finish(progress, dismiss)
                 completion(result)
                 end()
             }
@@ -49,9 +49,8 @@ enum Ops {
     }
 
     @MainActor
-    private static func finish(_ progress: OperationProgress, _ window: HostWindow) {
-        window.dismiss()
-        DockProgress.untrack(progress)
+    private static func finish(_ progress: OperationProgress, _ dismiss: () -> Void) {
+        dismiss()
         progress.onCancel = nil
     }
 
