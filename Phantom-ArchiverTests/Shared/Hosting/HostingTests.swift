@@ -94,22 +94,11 @@ final class HostingTests: XCTestCase {
 
     /// Once its accessibility tree is woken, SwiftUI's own controls are pressed and read as VoiceOver would: a checkbox
     /// and a button take a press, a shut checkbox refuses it and reads as shut, and a menu picker shows the choice its
-    /// form row names.
+    /// form row names. The form reads the model in a view's body, as the app's views do: built once as a value around a
+    /// local @Bindable, macOS 26 never drew it again, and its checkbox read 0 after the press, to VoiceOver too.
     func testSwiftUIsOwnControlsArePressedAndReadThroughAccessibility() {
         let controls = Controls()
-        @Bindable var bound = controls
-        let form = Form {
-            Toggle(isOn: $bound.on) { Text(verbatim: "On") }
-            Toggle(isOn: $bound.shut) { Text(verbatim: "Shut") }.disabled(true)
-            Button(verbatim: "Press") { controls.pressed += 1 }
-            Picker(selection: $bound.choice) {
-                Text(verbatim: "A").tag(0)
-                Text(verbatim: "B").tag(1)
-            } label: { Text(verbatim: "Choice") }
-            .pickerStyle(.menu)
-        }
-        .formStyle(.columns)
-        let window = Hosting.unseenWindow(NSHostingController(rootView: form))
+        let window = Hosting.unseenWindow(NSHostingController(rootView: ControlsForm(controls: controls)))
         defer { window.close() }
         XCTAssertTrue(Hosting.wakeAccessibility(of: window), "SwiftUI built no accessibility tree")
         XCTAssertTrue(Hosting.press("On", in: window))
@@ -125,6 +114,25 @@ final class HostingTests: XCTestCase {
         Hosting.spin(0.1)
         XCTAssertEqual(Hosting.value("Choice", in: window), "A")
         XCTAssertNil(Hosting.control("Missing", in: window))
+    }
+}
+
+/// The accessibility test's form, reading its controls in its body.
+private struct ControlsForm: View {
+    @Bindable var controls: Controls
+
+    var body: some View {
+        Form {
+            Toggle(isOn: $controls.on) { Text(verbatim: "On") }
+            Toggle(isOn: $controls.shut) { Text(verbatim: "Shut") }.disabled(true)
+            Button(verbatim: "Press") { controls.pressed += 1 }
+            Picker(selection: $controls.choice) {
+                Text(verbatim: "A").tag(0)
+                Text(verbatim: "B").tag(1)
+            } label: { Text(verbatim: "Choice") }
+            .pickerStyle(.menu)
+        }
+        .formStyle(.columns)
     }
 }
 
