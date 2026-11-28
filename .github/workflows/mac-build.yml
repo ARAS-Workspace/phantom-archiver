@@ -101,12 +101,25 @@ jobs:
           echo "No preview or debug variable in $binary ($(lipo -archs "$binary"))"
 
       - name: Build and test (unsigned)
-        # A Swift warning in the app or the tests fails the build here, as it fails the Release build above
+        # A Swift warning in the app or the tests fails the build here, as it fails the Release build above. The whole
+        # output, with what the tests print, goes to build/test.log as well, and the results to build/tests.xcresult
         run: |
           set -o pipefail
           xcodebuild test \
             -scheme "Phantom-Archiver" \
             -destination 'platform=macOS' \
+            -resultBundlePath build/tests.xcresult \
             CODE_SIGNING_ALLOWED=NO \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
-            2>&1 | xcpretty --color
+            2>&1 | tee build/test.log | xcpretty --color
+
+      - name: Keep the test output of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tests-${{ matrix.runner }}
+          path: |
+            build/test.log
+            build/tests.xcresult
+          if-no-files-found: ignore
+          retention-days: 14
