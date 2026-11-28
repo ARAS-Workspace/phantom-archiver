@@ -16,6 +16,7 @@ struct LicencesView: View {
             }
             .pickerStyle(.menu)
             .labelsHidden()
+            .id(loc.current)
             .padding(12)
             Divider()
             ScrollView {
