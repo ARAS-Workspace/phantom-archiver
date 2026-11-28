@@ -121,6 +121,7 @@ final class PromptController: ModelViewController {
         return stack
     }
 
+    /// @witness PromptWindowTests.testThePasswordReachesTheReplyShownOrHidden
     private func password(_ inner: CGFloat) -> NSView {
         for field in [secure, plain] {
             controls.edits(field) { [unowned self] in model.password = $0 }
@@ -128,6 +129,7 @@ final class PromptController: ModelViewController {
         }
         controls.on(showPassword) { [unowned self] in
             model.showsPassword = showPassword.state == .on
+            render()
             view.window?.makeFirstResponder(model.showsPassword ? plain : secure)
         }
         let stack = NSStackView(views: [secure, plain, showPassword])
