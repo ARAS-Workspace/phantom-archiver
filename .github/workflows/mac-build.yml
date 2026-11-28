@@ -8,8 +8,14 @@ permissions: {}
 
 jobs:
   build:
-    name: Unsigned Build + Tests (macOS)
-    runs-on: xcode-27
+    name: Unsigned Build + Tests (${{ matrix.runner }})
+    # The same steps on macOS 27 with Xcode 27 and on macOS 26 with its default Xcode, side by side; one failing
+    # leaves the other to finish
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ xcode-27, macos-26 ]
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
     steps:
@@ -29,7 +35,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: External/rarmacos-*
-          key: rar-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('External/fetch-rar.sh') }}
+          key: rar-${{ matrix.runner }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('External/fetch-rar.sh') }}
 
       - name: Fetch rar for the RAR tests
         # RARLAB's rar, pinned and checksummed, into External/ (ignored by git); the tests use it, the app never ships it.
