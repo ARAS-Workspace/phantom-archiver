@@ -1,0 +1,85 @@
+name: Phantom-Archiver - Tests
+
+on:
+  push:
+    branches: [ "ci/test" ]
+  workflow_dispatch:
+
+permissions: {}
+
+# A newer push to the same branch cancels the run still going
+concurrency:
+  group: mac-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Unsigned Tests (${{ matrix.runner }})
+    # The same steps on macOS 27 with Xcode 27 and on macOS 26 with its default Xcode, side by side; one failing
+    # leaves the other to finish
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ xcode-27, macos-26 ]
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Show the toolchain
+        run: sw_vers && xcodebuild -version && swift --version
+
+      - name: Verify SevenZipKit checksum
+        run: (cd Libraries/SevenZipKit && shasum -a 256 -c CHECKSUM.sha256)
+
+      - name: Restore the fetched rar
+        # Keyed on the script, which pins the release and its SHA-256s: a new pin fetches again
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: External/rarmacos-*
+          key: rar-${{ matrix.runner }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('External/fetch-rar.sh') }}
+
+      - name: Fetch rar for the RAR tests
+        # RARLAB's rar, pinned and checksummed, into External/ (ignored by git); the tests use it, the app never ships it.
+        # A cached copy is checked by its SHA-256 and kept; a missing or different one is downloaded again.
+        run: External/fetch-rar.sh
+
+      - name: Generate the large test files
+        # Incompressible files of 256 MiB, the same on every machine and pinned by SHA-256, into External/ (ignored by
+        # git); quicker to make than to restore from the cache
+        run: External/generate-large-files.sh
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build and test (unsigned)
+        # A Swift warning in the app or the tests fails the build here. The whole output, with what the tests print,
+        # goes to build/test.log as well, and the results to build/tests.xcresult
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild test \
+            -scheme "Phantom-Archiver" \
+            -destination 'platform=macOS' \
+            -resultBundlePath build/tests.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+            2>&1 | tee build/test.log | xcpretty --color
+
+      - name: Keep the test output of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tests-${{ matrix.runner }}
+          path: |
+            build/test.log
+            build/tests.xcresult
+          if-no-files-found: ignore
+          retention-days: 14
