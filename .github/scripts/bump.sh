@@ -52,4 +52,5 @@ fi
 git -C "${REPO_ROOT}" commit --quiet --only -m "Bump v${NEW}" -- "${PROJECT_YML}"
 
 echo "${CURRENT} → ${NEW}"
-echo "Push, then check with gh run list --commit \$(git rev-parse HEAD) that mac-build passed on it."
+echo "Push it to main and to ci/test (git push origin main && git push origin +main:ci/test);"
+echo "release.sh then checks that mac-build and mac-test passed on it."
