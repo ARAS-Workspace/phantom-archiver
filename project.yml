@@ -116,7 +116,7 @@ targets:
         # The app's version, plain SemVer, written here alone: Info.plist and
         # the app read it from here, and .github/scripts/bump.sh rewrites it.
         # The build number counts builds of any version.
-        MARKETING_VERSION: "0.0.0"
+        MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: 1
       configs:
         Debug:
