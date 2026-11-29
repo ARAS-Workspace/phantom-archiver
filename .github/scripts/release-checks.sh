@@ -1,5 +1,5 @@
 # Checks shared by staging.sh and release.sh, sourced by both.
-# Every GitHub question goes through gh over HTTPS; only the tag push uses git.
+# Every GitHub question goes through gh over HTTPS; only the tag push uses git, to origin.
 
 REPO="ARAS-Workspace/phantom-archiver"
 
@@ -12,18 +12,6 @@ read_version() {
         return 1
     fi
     echo "$version"
-}
-
-# The remote that pushes to $REPO, found by its URL: in this clone origin is MacRAR's repository.
-find_remote() {
-    local name
-    name="$(git -C "$1" remote -v | awk -v repo="$REPO" '
-        $3 == "(push)" && ($2 ~ ("[:/]" repo "(\\.git)?$")) { print $1; exit }')"
-    if [[ -z "$name" ]]; then
-        echo "ERROR: no remote of this clone pushes to ${REPO}" >&2
-        return 1
-    fi
-    echo "$name"
 }
 
 # The commit tagged must be the tip of main on GitHub.
