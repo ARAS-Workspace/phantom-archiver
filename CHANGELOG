@@ -4,28 +4,35 @@ Archive viewer and creator for macOS. Each entry is one release,
 versioned MAJOR.MINOR.PATCH.
 
 
-v1.0.0 - 2026-10-30
+v1.0.0 - 2026-11-29
 -------------------
 
 TR:
  - İlk sürüm.
  - RAR, ZIP, 7z, TAR (gz, xz, bz2), ISO, DMG ve 7-Zip'in okuduğu öbür
-   biçimleri, parçalı arşivler dahil, açar ve çıkarır.
+   biçimleri, parçalı arşivler dahil, açar ve çıkartır.
+ - Arşivi Finder'ın bir klasörü gösterdiği gibi gösterir: klasörler,
+   Geri ve İleri, yol çubuğu, önizleme paneli, arama, Quick Look ve
+   Finder'a sürüklenen öğeler.
  - ZIP ve 7z arşivlerini şifreli ve parçalı, TAR arşivlerini düz ya da
    gz, xz, bz2 ile sıkıştırılmış oluşturur; RAR arşivlerini
    kullanıcının kurduğu RARLAB rar aracıyla oluşturur.
- - Finder'da arşivi açmak, çıkarmak, test etmek ve oluşturmak için
+ - Finder'da arşivi açmak, çıkartmak, test etmek ve oluşturmak için
    Hızlı Eylemler sunar.
- - Türkçe ve İngilizce; dil, arşiv penceresindeki bayrakla değişir.
+ - Türkçe ve İngilizce; dil Ayarlar'da seçilir, seçilene kadar
+   sistemin dili izlenir.
 
 EN:
  - Initial Release.
  - Opens and extracts RAR, ZIP, 7z, TAR (gz, xz, bz2), ISO, DMG and
    the other formats 7-Zip reads, split archives included.
+ - Shows an archive the way Finder shows a folder: folders, Back and
+   Forward, a path bar, a preview panel, search, Quick Look and items
+   dragged out to Finder.
  - Creates ZIP and 7z archives, with passwords and split volumes, TAR
    archives, plain or compressed with gz, xz or bz2, and RAR archives
    with RARLAB's rar the user installs.
  - Offers Finder Quick Actions to open, extract, test and create
    archives.
- - English and Turkish; the flag in the archive window switches the
-   language.
+ - English and Turkish; the language is chosen in Settings, and until
+   then the app follows the system's.
